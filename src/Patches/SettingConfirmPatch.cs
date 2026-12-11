@@ -27,6 +27,11 @@ namespace YargAccess.Patches
                     SoundGlossaryPage.Open(page);
                     return false;
                 }
+                if (ModSettings.IsAction(vis.UnlocalizedName))
+                {
+                    ModSettings.RunAction(vis.UnlocalizedName);
+                    return false;
+                }
                 if (SettingsAccess.IsToggle(vis))
                 {
                     if (SettingsAccess.ToggleValue(vis)) MenuAnnouncer.Say(SettingsAccess.ValueOnly(vis));

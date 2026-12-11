@@ -249,13 +249,13 @@ namespace YargAccess.Audio
                     double lowHz = hz * Math.Pow(2, -ModSettings.GlideSemitones / 12.0), highHz = hz * Math.Pow(2, ModSettings.GlideSemitones / 12.0);
                     double gap = ModSettings.TapGapSeconds;
                     bool pre = ModSettings.PreemptiveTaps.Value;
-                    float[] knock = TapKnock(f, gap), tapTone = null;
+                    float[] knock = TapKnock(f, gap, ModSettings.SingleKnockTaps.Value), tapTone = null;
                     strike = Shaped("fivefret", () => Synth.Tone(hz, Math.Max(0.30, 3 * dec), 0.002, dec, 0.8, 0.5));
                     hammer = Shaped("fivefret", () => Synth.Slur(lowHz, hz, Math.Max(0.32, glide + 2.2 * dec), glide, 0.004, dec, 0.3, 0.5));
                     pull = Shaped("fivefret", () => Synth.Slur(highHz, hz, Math.Max(0.32, glide + 2.2 * dec), glide, 0.004, dec, 0.3, 0.5));
                     tapTone = Shaped("fivefret", () => Synth.Tone(hz, Math.Max(0.28, 2.8 * dec), 0.004, dec, 0.5, 0.42));
                     // Preemptive taps: the first knock comes before the note, and the second knock and the note are
-                    // together. Off: the first knock and the note are together, and the second knock comes later.
+                    // together. Off: the first knock and the note are together, and the second knock comes later. One knock: it takes the first knock's place.
                     tap = Synth.Overlay(knock, tapTone, pre ? gap : 0);
                     hold = Shaped("fivefret", () => Synth.Loop(hz, 0.5, 0.2));
                     var hit = Hit(midi, 45 + f);
@@ -377,13 +377,14 @@ namespace YargAccess.Audio
         // tone and second knock land on the cue time. 0 with Preemptive Taps off, where the sound starts on the note.
         public static double TapPreRoll => ModSettings.PreemptiveTaps.Value ? ModSettings.TapGapSeconds : 0;
 
-        static float[] TapKnock(int f, double gap)
+        // A tap's two knocks, or with single is just the second, the one that sounds with the note by default.
+        static float[] TapKnock(int f, double gap, bool single)
         {
             var low = Synth.Overlay(Synth.Glide(1100, 600, 0.05, "fall", 0.5),
                                     Synth.Noise(2600, 0.03, 0.0003, 0.006, 0.45, 71 + f), 0);
             var high = Synth.Overlay(Synth.Glide(1500, 850, 0.05, "fall", 0.5),
                                      Synth.Noise(3400, 0.03, 0.0003, 0.006, 0.45, 77 + f), 0);
-            return Synth.Overlay(low, high, gap);
+            return single ? high : Synth.Overlay(low, high, gap);
         }
 
         // Builds one sound in the waveform chosen for its group (see ModSettings.WaveFor).
