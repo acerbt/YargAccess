@@ -330,7 +330,17 @@ namespace YargAccess
                 while (_ci < _events.Count && _events[_ci].Time <= now)
                 {
                     var e = _events[_ci];
-                    if (!e.Gliss && e.Time > now - 0.05 && (e.HasCall || (e.LeadLen == 0 && e.Gap < e.Lead + 0.02 && e.Gap >= MinClickGap)))
+                    if (!e.Gliss && e.Time > now - 0.05 && e.LeadLen > 0)
+                    {
+                        // Lane lead-in: the fade is cut off by a click at the key's place, at the hit point.
+                        if (e.Gap >= MinClickGap)
+                        {
+                            float sum = 0;
+                            foreach (int key in e.Keys) sum += PanOf(key);
+                            CueBank.PlayClick(e.Keys.Count > 0 ? sum / e.Keys.Count : 0f, 0.7f);
+                        }
+                    }
+                    else if (!e.Gliss && e.Time > now - 0.05 && (e.HasCall || (e.Gap < e.Lead + 0.02 && e.Gap >= MinClickGap)))
                         CueBank.Play("click", 0.7f);
                     _ci++;
                 }

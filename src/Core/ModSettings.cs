@@ -191,7 +191,7 @@ namespace YargAccess
             HitBarCue.Add("lane", Loc.T("Lane lead-in"));
             HitBarCue.Add("classic", Loc.T("Classic sweep"));
             Register("HitBarCue", Loc.T("Hit Bar Cue"),
-                Loc.T("What leads you into the moment to hit a note, for guitar, bass, keys and pro keys, in Play What You Hear. Lane lead-in: the note's hit sound, an octave above the note, swells in from just before the hit, in the note's own lane, and is at its loudest at the moment to hit, just before it drops off. Hit at the peak. Every note gets one, including in fast passages, where it is shortened to fit between notes. Classic sweep: one rising sweep in the centre that ends at the moment to hit, and a click for each note when notes are too close for the sweep. Listen and Repeat always uses the classic sweep."), HitBarCue);
+                Loc.T("What leads you into the moment to hit a note, for guitar, bass, keys and pro keys, in Play What You Hear. Lane lead-in: the note's hit sound, an octave above the note, fades in from just before the hit, in the note's own lane, and is cut off at the moment to hit by a click in that lane. Hit on the click. Every note gets one, including in fast passages, where it is shortened to fit between notes. Classic sweep: one rising sweep in the centre that ends at the moment to hit, and a click for each note when notes are too close for the sweep. Listen and Repeat always uses the classic sweep."), HitBarCue);
 
             var leadStart = _category.CreateEntry("LeadInStart", "20");
             int startPct;
@@ -282,7 +282,7 @@ namespace YargAccess
             Glossary("Vocals", Loc.T("Vocals"), Loc.T("Vocals and harmonies."), vocals);
             var keys = Items(Audio.CueBank.All.FindAll(c => c.Group == "prokeys"));
             keys.Add(new KeyValuePair<string, string>("sweep", Loc.T("Hit bar: runs from a note's sound to the moment it reaches the hit bar: press the key as this ends")));
-            keys.Add(new KeyValuePair<string, string>("leadin", Loc.T("Hit bar, lane lead-in: a note's pitch an octave up, swelling in its lane: hit it at the peak, the moment before it drops off")));
+            keys.Add(new KeyValuePair<string, string>("leadin", Loc.T("Hit bar, lane lead-in: a note's pitch an octave up, fading in its lane and cut off by a click: hit on the click")));
             keys.Add(new KeyValuePair<string, string>("click", Loc.T("Hit bar, fast passages: marks each moment a note reaches the hit bar")));
             keys.Add(new KeyValuePair<string, string>("release", Loc.T("Let go: the hold is complete, let go of the key now or any time after")));
             keys.Add(new KeyValuePair<string, string>("hit", Loc.T("Hit: you hit a key; it plays in that key's place, an octave above it")));

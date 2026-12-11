@@ -762,7 +762,7 @@ namespace YargAccess
                     + "If your hits keep coming late, raise it; if they come early, lower it. In milliseconds, 300 is recommended for guitar, and 200 for drums, which have no fret to reach."))
                 .Page(Loc.T("Hit Bar Cue"),
                     Loc.T("Hit Bar Cue chooses what leads you into the moment to hit, on guitar, bass, keys and pro keys, with Play What You Hear. "
-                    + "Lane lead-in is on at first: each note's hit sound, an octave above the note, swells in from just before the hit, in the note's own lane, and is loudest at the moment to hit, just before it drops off. Hit at the peak. "
+                    + "Lane lead-in is on at first: each note's hit sound, an octave above the note, fades in from just before the hit, in the note's own lane, and is cut off at the moment to hit by a click in that lane. Hit on the click. "
                     + "Every note gets one, even in fast passages, where it is shortened to fit between notes. "
                     + "Lane Lead-in Length sets how long it swells: longer starts it sooner, and the peak always lands on the hit. Lane Lead-in Start Volume sets how loud it starts: 0 percent fades in from silence. "
                     + "Lane Lead-in Noise adds high-frequency noise to it, for players who need more high-frequency energy to hear it; it is off at first. "

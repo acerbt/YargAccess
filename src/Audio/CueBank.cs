@@ -43,7 +43,7 @@ namespace YargAccess.Audio
             new Cue { Id = "sweep", Name = Loc.T("Hit bar"), Pan = 0f,
                       Meaning = Loc.T("runs from a note's sound to the moment the note reaches the hit bar: hit it as this ends") },
             new Cue { Id = "leadin", Name = Loc.T("Hit bar, lane lead-in"), Pan = 0f,
-                      Meaning = Loc.T("a note's pitch an octave up, swelling in its lane and peaking as the note reaches the hit bar: hit it at the peak, the moment before it drops off") },
+                      Meaning = Loc.T("a note's pitch an octave up, fading in its lane and cut off by a click in that lane as the note reaches the hit bar: hit on the click") },
             new Cue { Id = "click", Name = Loc.T("Hit bar, fast passages"), Pan = 0f,
                       Meaning = Loc.T("marks each moment a note reaches the hit bar when notes are too close for the full hit bar sound: strum on each one") },
             new Cue { Id = "beat", Name = Loc.T("Beat"), Pan = 0f,
@@ -609,6 +609,15 @@ namespace YargAccess.Audio
             if (!_leadIns.TryGetValue(key, out sample))
                 _leadIns[key] = sample = CuePlayer.Load(Synth.Swell(hz, ms / 1000.0, startPct / 100.0, noisePct / 100.0, 0.5));
             return CuePlayer.Play(sample, pan, volume * Get("leadin").Volume * MasterVolume);
+        }
+
+        public static float PanOfFret(int fret) => FretPan(fret);
+
+        // The click at a lane lead-in's hit point, in the note's lane (the middle of its lanes for a chord).
+        public static int PlayClick(float pan, float volume)
+        {
+            if (!EnsureLoaded()) return 0;
+            return CuePlayer.Play(Get("click").Sample, pan, volume * Get("click").Volume * MasterVolume);
         }
 
         public static int PlayFretLeadIn(int fret, double seconds, float volume) => PlayLeadIn(FretHz(fret) * 2, FretPan(fret), seconds, volume);
