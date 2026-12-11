@@ -244,13 +244,21 @@ namespace YargAccess.Audio
                     float[] strike, hammer, pull, tap, hold;
                     int midi = f == 0 ? green - 12 : green + steps[f - 1];
                     double hz = Synth.MidiToHz(midi);
-                    strike = Synth.Tone(hz, 0.30, 0.002, 0.10, 0.8, 0.5);
-                    hammer = Synth.Slur(hz / 2, hz, 0.32, 0.10, 0.004, 0.10, 0.3, 0.5);
-                    pull = Synth.Slur(hz * 2, hz, 0.32, 0.10, 0.004, 0.10, 0.3, 0.5);
-                    tap = Synth.Overlay(TapKnock(f), Synth.Tone(hz, 0.28, 0.004, 0.10, 0.5, 0.42), 0.05);
-                    hold = Synth.Loop(hz, 0.5, 0.2);
-                    var hit = Synth.Overlay(Synth.Tone(hz * 2, 0.22, 0.001, 0.07, 0.7, 0.62),
-                                            Synth.Noise(5000, 0.02, 0.0003, 0.004, 0.3, 45 + f), 0);
+                    // Note Decay, Glide Distance, Glide Time and the tap clicks are set in Sound Design.
+                    double dec = ModSettings.NoteDecaySeconds, glide = ModSettings.GlideSeconds;
+                    double lowHz = hz * Math.Pow(2, -ModSettings.GlideSemitones / 12.0), highHz = hz * Math.Pow(2, ModSettings.GlideSemitones / 12.0);
+                    double gap = ModSettings.TapGapSeconds;
+                    bool pre = ModSettings.PreemptiveTaps.Value;
+                    float[] knock = TapKnock(f, gap), tapTone = null;
+                    strike = Shaped("fivefret", () => Synth.Tone(hz, Math.Max(0.30, 3 * dec), 0.002, dec, 0.8, 0.5));
+                    hammer = Shaped("fivefret", () => Synth.Slur(lowHz, hz, Math.Max(0.32, glide + 2.2 * dec), glide, 0.004, dec, 0.3, 0.5));
+                    pull = Shaped("fivefret", () => Synth.Slur(highHz, hz, Math.Max(0.32, glide + 2.2 * dec), glide, 0.004, dec, 0.3, 0.5));
+                    tapTone = Shaped("fivefret", () => Synth.Tone(hz, Math.Max(0.28, 2.8 * dec), 0.004, dec, 0.5, 0.42));
+                    // Preemptive taps: the first knock comes before the note, and the second knock and the note are
+                    // together. Off: the first knock and the note are together, and the second knock comes later.
+                    tap = Synth.Overlay(knock, tapTone, pre ? gap : 0);
+                    hold = Shaped("fivefret", () => Synth.Loop(hz, 0.5, 0.2));
+                    var hit = Hit(midi, 45 + f);
                     _strike[f] = CuePlayer.Load(strike);
                     _hammer[f] = CuePlayer.Load(hammer);
                     _pull[f] = CuePlayer.Load(pull);
@@ -275,7 +283,7 @@ namespace YargAccess.Audio
                 Get("miss").Sample = CuePlayer.Load(Synth.Overlay(Synth.Glide(240, 70, 0.32, "thud", 0.85),
                                                                   Synth.Noise(400, 0.12, 0.001, 0.04, 0.35, 59), 0));
                 Get("overstrum").Sample = CuePlayer.Load(Synth.Glide(260, 200, 0.07, "thud", 0.45));
-                Get("leadin").Sample = CuePlayer.Load(Synth.Swell(Synth.MidiToHz(green + steps[2]) * 2, 0.3, 0.2, 0, 0.5));
+                Get("leadin").Sample = CuePlayer.Load(Shaped("hit", () => Synth.Swell(Synth.MidiToHz(green + steps[2]) * 2, 0.3, 0.2, 0, 0.5)));
                 Get("hammeron").Sample = _hammer[3];
                 Get("pulloff").Sample = _pull[3];
                 Get("tap").Sample = _tap[3];
@@ -340,9 +348,11 @@ namespace YargAccess.Audio
             string[] cyms = { "cymyellow", "cymblue", "cymgreen" };
             for (int i = 0; i < cyms.Length; i++)
             {
-                var shimmer = Synth.Noise(7000, 0.12, 0.001, 0.04, 0.12, 110 + i);
-                var body = Synth.Tone(Synth.MidiToHz(root + steps[i + 1] + 12), 0.4, 0.002, 0.14, 0.4, 0.42);
-                Get(cyms[i]).Sample = CuePlayer.Load(Synth.Overlay(body, shimmer, 0));
+                double level = ModSettings.ShimmerLevel;
+                int cym = i;
+                var body = Shaped("drums", () => Synth.Tone(Synth.MidiToHz(root + steps[cym + 1] + 12), 0.4, 0.002, 0.14, 0.4, 0.42));
+                // Cymbal Shimmer Level scales the noise: 1 is the original level, 0 leaves only the tone.
+                Get(cyms[i]).Sample = CuePlayer.Load(level > 0 ? Synth.Overlay(body, Synth.Noise(7000, 0.12, 0.001, 0.04, 0.12 * level, 110 + i), 0) : body);
                 _drumHits[cyms[i]] = CuePlayer.Load(Hit(root + steps[i + 1] + 12, 126 + i));
                 _padHz[cyms[i]] = Synth.MidiToHz(root + steps[i + 1] + 12);
             }
@@ -363,22 +373,29 @@ namespace YargAccess.Audio
             return Synth.Level(Synth.Overlay(body, Synth.Noise(f * 2.2, 0.012, 0.0001, 0.003, 0.5, seed), 0), peak);
         }
 
-        static float[] TapKnock(int f)
+        static float[] TapKnock(int f, double gap)
         {
             var low = Synth.Overlay(Synth.Glide(1100, 600, 0.05, "fall", 0.5),
                                     Synth.Noise(2600, 0.03, 0.0003, 0.006, 0.45, 71 + f), 0);
             var high = Synth.Overlay(Synth.Glide(1500, 850, 0.05, "fall", 0.5),
                                      Synth.Noise(3400, 0.03, 0.0003, 0.006, 0.45, 77 + f), 0);
-            return Synth.Overlay(low, high, 0.05);
+            return Synth.Overlay(low, high, gap);
         }
 
-        static float[] Hit(int midi, int seed)
+        // Builds one sound in the waveform chosen for its group (see ModSettings.WaveFor).
+        static T Shaped<T>(string group, Func<T> make)
         {
-            return Synth.Overlay(Synth.Tone(Synth.MidiToHz(midi) * 2, 0.22, 0.001, 0.07, 0.7, 0.62),
-                                 Synth.Noise(5000, 0.02, 0.0003, 0.004, 0.3, seed), 0);
+            var before = Synth.Shape;
+            Synth.Shape = ModSettings.WaveFor(group);
+            try { return make(); }
+            finally { Synth.Shape = before; }
         }
 
-        static float[] Guide(int midi) => Synth.Tone(Synth.MidiToHz(midi), 0.4, 0.015, 0.18, 0.2, 0.5);
+        static float[] Hit(int midi, int seed) => Shaped("hit", () =>
+            Synth.Overlay(Synth.Tone(Synth.MidiToHz(midi) * 2, 0.22, 0.001, 0.07, 0.7, 0.62),
+                          Synth.Noise(5000, 0.02, 0.0003, 0.004, 0.3, seed), 0));
+
+        static float[] Guide(int midi) => Shaped("vocals", () => Synth.Tone(Synth.MidiToHz(midi), 0.4, 0.015, 0.18, 0.2, 0.5));
 
         static readonly Dictionary<int, int> _guides = new Dictionary<int, int>();
 
@@ -404,8 +421,12 @@ namespace YargAccess.Audio
             return CuePlayer.Play(sample, pan, volume * Get("hit").Volume * MasterVolume);
         }
 
-        static float[] KeyStrike(int midi) => Synth.Tone(Synth.MidiToHz(midi), 0.32, 0.002, 0.11, 0.7, 0.5);
-        static float[] KeyHold(int midi) => Synth.Loop(Synth.MidiToHz(midi), 0.5, 0.18);
+        static float[] KeyStrike(int midi)
+        {
+            double dec = ModSettings.NoteDecaySeconds * 1.1;
+            return Shaped("prokeys", () => Synth.Tone(Synth.MidiToHz(midi), Math.Max(0.32, 2.9 * dec), 0.002, dec, 0.7, 0.5));
+        }
+        static float[] KeyHold(int midi) => Shaped("prokeys", () => Synth.Loop(Synth.MidiToHz(midi), 0.5, 0.18));
 
         public static float[] Gliss(int fromMidi, int toMidi, double seconds)
         {
@@ -486,7 +507,7 @@ namespace YargAccess.Audio
             var d = new float[n];
             double hz;
             if (!_padHz.TryGetValue(padId, out hz)) hz = 440;
-            var strike = Synth.Tone(hz, 0.07, 0.001, 0.025, 0.6, 0.45);
+            var strike = Shaped("drums", () => Synth.Tone(hz, 0.07, 0.001, 0.025, 0.6, 0.45));
             for (int k = 0; k < 6; k++)
             {
                 int at = (int) ((k + (late ? 0.5 : 0)) * Period * CuePlayer.SampleRate);
@@ -536,7 +557,8 @@ namespace YargAccess.Audio
 
         static float[] Pad(int midi, double bright)
         {
-            return Synth.Tone(Synth.MidiToHz(midi), 0.22, 0.002, 0.07, bright, 0.5);
+            double dec = ModSettings.DrumDecaySeconds;
+            return Shaped("drums", () => Synth.Tone(Synth.MidiToHz(midi), Math.Max(0.22, 3.1 * dec), 0.002, dec, bright, 0.5));
         }
 
         // The ghost whisper or accent crack, in the pad's place.
@@ -595,7 +617,7 @@ namespace YargAccess.Audio
             if (!EnsureLoaded()) return 0;
             int startPct = ModSettings.LeadInStartPercent;
             int noisePct = ModSettings.LeadInNoisePercent;
-            string sig = startPct + ":" + noisePct;
+            string sig = startPct + ":" + noisePct + ":" + ModSettings.WaveFor("hit");
             if (sig != _leadInSig)
             {
                 foreach (var h in _leadIns.Values) CuePlayer.Free(h);
@@ -607,7 +629,7 @@ namespace YargAccess.Audio
             string key = Math.Round(hz * 100) + ":" + ms;
             int sample;
             if (!_leadIns.TryGetValue(key, out sample))
-                _leadIns[key] = sample = CuePlayer.Load(Synth.Swell(hz, ms / 1000.0, startPct / 100.0, noisePct / 100.0, 0.5));
+                _leadIns[key] = sample = CuePlayer.Load(Shaped("hit", () => Synth.Swell(hz, ms / 1000.0, startPct / 100.0, noisePct / 100.0, 0.5)));
             return CuePlayer.Play(sample, pan, volume * Get("leadin").Volume * MasterVolume);
         }
 
@@ -644,6 +666,25 @@ namespace YargAccess.Audio
             foreach (var d in new[] { b.DrumHits, b.Rolls }) { foreach (var h in d.Values) CuePlayer.Free(h); d.Clear(); }
             b.PadHz.Clear();
             b.Loaded = false;
+        }
+
+        // Drops every sound made so far so the next use makes them again, after a Sound Design setting changed.
+        public static void Rebuild()
+        {
+            try
+            {
+                Stash();
+                foreach (var b in _banks.Values) Free(b);
+                foreach (var k in _keys.Values) { CuePlayer.Free(k.Strike); CuePlayer.Free(k.Hold); CuePlayer.Free(k.Hit); }
+                _keys.Clear();
+                foreach (var g in _guides.Values) CuePlayer.Free(g);
+                _guides.Clear();
+                FreeLeadIns();
+                _leadInSig = "";
+                Use(_bank);
+                Generation++;
+            }
+            catch (Exception ex) { ModLog.Warn("CueBank.Rebuild", ex); }
         }
 
         public static int Play(string id, float volume = 1f)

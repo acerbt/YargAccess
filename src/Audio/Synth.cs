@@ -215,8 +215,37 @@ namespace YargAccess.Audio
             return d;
         }
 
-        static double Wave(double phase, double bright) =>
-            (Math.Sin(phase) + bright * 0.35 * Math.Sin(2 * phase) + bright * 0.12 * Math.Sin(3 * phase)) / (1 + bright * 0.47);
+        // The waveform Wave() makes while a group of sounds is built: "regular" (the sine with a little second
+        // and third harmonic that the mod has always used, its brightness set by each sound), "sine",
+        // "triangle", "square" or "saw". The others are built from their first harmonics only, so they do not alias.
+        public static string Shape = "regular";
+
+        static double Wave(double phase, double bright)
+        {
+            switch (Shape)
+            {
+                case "sine": return Math.Sin(phase);
+                case "triangle":
+                {
+                    double x = phase / (2 * Math.PI);
+                    x -= Math.Floor(x);
+                    return 1 - 4 * Math.Abs(x - 0.5);
+                }
+                case "square":
+                {
+                    double v = 0;
+                    for (int k = 1; k <= 9; k += 2) v += Math.Sin(k * phase) / k;
+                    return v * 4 / Math.PI * 0.8;
+                }
+                case "saw":
+                {
+                    double v = 0;
+                    for (int k = 1; k <= 10; k++) v += (k % 2 == 1 ? 1 : -1) * Math.Sin(k * phase) / k;
+                    return v * 2 / Math.PI * 0.9;
+                }
+            }
+            return (Math.Sin(phase) + bright * 0.35 * Math.Sin(2 * phase) + bright * 0.12 * Math.Sin(3 * phase)) / (1 + bright * 0.47);
+        }
 
         static int Frames(double seconds) => Math.Max(1, (int) (Rate * seconds));
 
