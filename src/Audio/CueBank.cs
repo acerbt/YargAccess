@@ -373,6 +373,10 @@ namespace YargAccess.Audio
             return Synth.Level(Synth.Overlay(body, Synth.Noise(f * 2.2, 0.012, 0.0001, 0.003, 0.5, seed), 0), peak);
         }
 
+        // How long before its cue time a tap's sound starts: its first knock comes that much before the note, whose
+        // tone and second knock land on the cue time. 0 with Preemptive Taps off, where the sound starts on the note.
+        public static double TapPreRoll => ModSettings.PreemptiveTaps.Value ? ModSettings.TapGapSeconds : 0;
+
         static float[] TapKnock(int f, double gap)
         {
             var low = Synth.Overlay(Synth.Glide(1100, 600, 0.05, "fall", 0.5),

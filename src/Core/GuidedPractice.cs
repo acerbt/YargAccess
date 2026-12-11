@@ -859,6 +859,8 @@ namespace YargAccess
             int top = open ? 0 : frets[frets.Length - 1];
             var play = open ? new[] { 0 } : frets;
             if (_lr) lead = 0;
+            // A tap's first knock comes before its tone, so its sound starts that much earlier than the cue time.
+            else if (kind == CueBank.Kind.Tap) lead += CueBank.TapPreRoll;
             var s = new Step { Lead = lead, Riser = !_lr, Length = held ? 1.2 : 0, Call = _lr, Click = _lr };
             s.Sound = () =>
             {
