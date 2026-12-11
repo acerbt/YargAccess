@@ -42,6 +42,8 @@ namespace YargAccess.Audio
                       Meaning = Loc.T("press the fret, no strum, even after a miss") },
             new Cue { Id = "sweep", Name = Loc.T("Hit bar"), Pan = 0f,
                       Meaning = Loc.T("runs from a note's sound to the moment the note reaches the hit bar: hit it as this ends") },
+            new Cue { Id = "leadin", Name = Loc.T("Hit bar, lane lead-in"), Pan = 0f,
+                      Meaning = Loc.T("a note's pitch an octave up, swelling in its lane and peaking as the note reaches the hit bar: hit it at the peak, the moment before it drops off") },
             new Cue { Id = "click", Name = Loc.T("Hit bar, fast passages"), Pan = 0f,
                       Meaning = Loc.T("marks each moment a note reaches the hit bar when notes are too close for the full hit bar sound: strum on each one") },
             new Cue { Id = "beat", Name = Loc.T("Beat"), Pan = 0f,
@@ -273,6 +275,7 @@ namespace YargAccess.Audio
                 Get("miss").Sample = CuePlayer.Load(Synth.Overlay(Synth.Glide(240, 70, 0.32, "thud", 0.85),
                                                                   Synth.Noise(400, 0.12, 0.001, 0.04, 0.35, 59), 0));
                 Get("overstrum").Sample = CuePlayer.Load(Synth.Glide(260, 200, 0.07, "thud", 0.45));
+                Get("leadin").Sample = CuePlayer.Load(Synth.Swell(Synth.MidiToHz(green + steps[2]) * 2, 0.3, 0.2, 0.5));
                 Get("hammeron").Sample = _hammer[3];
                 Get("pulloff").Sample = _pull[3];
                 Get("tap").Sample = _tap[3];
@@ -573,6 +576,48 @@ namespace YargAccess.Audio
             int sample;
             if (!_risers.TryGetValue((int) Math.Round(seconds * 1000), out sample)) return 0;
             return CuePlayer.Play(sample, 0f, volume * Get("sweep").Volume * MasterVolume);
+        }
+
+        // Lane lead-ins: a note's hit sound swelling in, so its peak lands on the hit time. One sample per
+        // pitch and setting, made when first needed and dropped when the length or start level changes.
+        static readonly Dictionary<string, int> _leadIns = new Dictionary<string, int>();
+        static string _leadInSig = "";
+
+        static double FretHz(int fret)
+        {
+            var steps = _minor ? MinorSteps : MajorSteps;
+            int green = 69 + ((_tonic - 9 + 12) % 12);
+            return Synth.MidiToHz(fret == 0 ? green - 12 : green + steps[fret - 1]);
+        }
+
+        public static int PlayLeadIn(double hz, float pan, double seconds, float volume)
+        {
+            if (!EnsureLoaded()) return 0;
+            int startPct = ModSettings.LeadInStartPercent;
+            string sig = startPct.ToString();
+            if (sig != _leadInSig)
+            {
+                foreach (var h in _leadIns.Values) CuePlayer.Free(h);
+                _leadIns.Clear();
+                _leadInSig = sig;
+            }
+            int ms = (int) Math.Round(seconds * 100) * 10;
+            if (ms < 10) return 0;
+            string key = Math.Round(hz * 100) + ":" + ms;
+            int sample;
+            if (!_leadIns.TryGetValue(key, out sample))
+                _leadIns[key] = sample = CuePlayer.Load(Synth.Swell(hz, ms / 1000.0, startPct / 100.0, 0.5));
+            return CuePlayer.Play(sample, pan, volume * Get("leadin").Volume * MasterVolume);
+        }
+
+        public static int PlayFretLeadIn(int fret, double seconds, float volume) => PlayLeadIn(FretHz(fret) * 2, FretPan(fret), seconds, volume);
+
+        public static int PlayKeyLeadIn(int midi, float pan, double seconds, float volume) => PlayLeadIn(Synth.MidiToHz(midi) * 2, pan, seconds, volume);
+
+        public static void FreeLeadIns()
+        {
+            foreach (var h in _leadIns.Values) CuePlayer.Free(h);
+            _leadIns.Clear();
         }
 
         static readonly HashSet<string> Shared = new HashSet<string> { "hit", "sweep", "hammeron", "pulloff", "tap", "splevel" };
