@@ -611,20 +611,13 @@ namespace YargAccess.Audio
             return CuePlayer.Play(sample, pan, volume * Get("leadin").Volume * MasterVolume);
         }
 
-        static int _leadClick;
-
         public static float PanOfFret(int fret) => FretPan(fret);
 
         // The click at a lane lead-in's hit point, in the note's lane (the middle of its lanes for a chord).
         public static int PlayClick(float pan, float volume)
         {
             if (!EnsureLoaded()) return 0;
-            // Its own click, louder and brighter than the fast-passage click (which players found too quiet to
-            // notice at full volume): a noise burst and a short tone, near full level. Still follows the click's volume.
-            if (_leadClick == 0)
-                _leadClick = CuePlayer.Load(Synth.Level(Synth.Overlay(Synth.Noise(2600, 0.03, 0.0003, 0.007, 1.0, 53),
-                                                                      Synth.Tone(1900, 0.03, 0.0003, 0.008, 0.4, 0.8), 0), 0.95));
-            return CuePlayer.Play(_leadClick, pan, volume * Get("click").Volume * MasterVolume);
+            return CuePlayer.Play(Get("click").Sample, pan, volume * Get("click").Volume * MasterVolume);
         }
 
         public static int PlayFretLeadIn(int fret, double seconds, float volume) => PlayLeadIn(FretHz(fret) * 2, FretPan(fret), seconds, volume);

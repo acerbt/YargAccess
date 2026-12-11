@@ -413,7 +413,7 @@ namespace YargAccess
                     if (e.Time > now - 0.05 && e.LeadLen > 0)
                     {
                         // Lane lead-in: the fade is cut off by a click in the note's lane, at the hit point.
-                        if (e.Gap >= MinClickGap) CueBank.PlayClick(ModSettings.LeadInClickInLane ? LanePan(e) : 0f, 1f);
+                        if (e.Gap >= MinClickGap) CueBank.PlayClick(ModSettings.LeadInClickInLane ? LanePan(e) : 0f, 0.7f);
                     }
                     else if (e.Time > now - 0.05 && (e.HasCall || (e.Gap < e.Lead + 0.02 && e.Gap >= MinClickGap)))
                         CueBank.Play("click", 0.7f);
