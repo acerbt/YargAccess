@@ -48,6 +48,7 @@ namespace YargAccess.Audio
                 // fires the hit, miss and other engine sounds for all of it at once.
                 if (ReplaySeeking) return 0;
 
+                KeepOutOfMusicVolume();
                 int channel = Bass.SampleGetChannel(sampleHandle);
                 if (channel == 0)
                 {
@@ -71,6 +72,20 @@ namespace YargAccess.Audio
                 ModLog.Warn("CuePlayer.Play", ex);
                 return 0;
             }
+        }
+
+        // YARG's master music volume is a BASS global sample and stream volume, which scales these cues too, so
+        // turning the music down turns the cues down with it. Unless Cues Follow Music Volume is on, the sample
+        // global is put back to full before a cue plays, and the cues' own volumes are all that sets their level.
+        // The stream global, the song and the crowd, is left alone.
+        static void KeepOutOfMusicVolume()
+        {
+            try
+            {
+                if (Speech.Quiet || (ModSettings.CuesFollowMusicVolume != null && ModSettings.CuesFollowMusicVolume.Value)) return;
+                if (Bass.GlobalSampleVolume != 10000) Bass.GlobalSampleVolume = 10000;
+            }
+            catch { }
         }
 
         public static bool Beep(double frequencyHz, double seconds, float pan = 0f, float volume = 0.5f)

@@ -64,6 +64,7 @@ namespace YargAccess
         }
         public static ToggleSetting CueRepeats { get; private set; }
         public static ToggleSetting MonoCues { get; private set; }
+        public static ToggleSetting CuesFollowMusicVolume { get; private set; }
         public static ToggleSetting HoldReleases { get; private set; }
         // Hold Releases Follow Look-ahead applies to Play What You Hear only.
         public static bool HoldReleasesFollowLookAhead => HoldReleases != null && HoldReleases.Value && !ListenAndRepeat;
@@ -293,6 +294,11 @@ namespace YargAccess
             MonoCues = new ToggleSetting(mono.Value, v => { mono.Value = v; Save(); });
             Register("MonoCues", Loc.T("Mono Sound"),
                 Loc.T("On: every accessibility cue plays in the centre, the same in both ears, for players who hear with one ear or play on one speaker. Lanes are still told apart by pitch, which rises from left to right. YARG's own sounds and the song are not changed."), MonoCues);
+
+            var follow = _category.CreateEntry("CuesFollowMusicVolume", false);
+            CuesFollowMusicVolume = new ToggleSetting(follow.Value, v => { follow.Value = v; Save(); });
+            Register("CuesFollowMusicVolume", Loc.T("Cues Follow Music Volume"),
+                Loc.T("Off, the default: the accessibility cues keep their own level when you lower YARG's master music volume, so you can turn the music down to hear the cues better. Use Accessibility Cues Master Volume to set their level. On: the master music volume scales the cues along with everything else. Off works by keeping the cues out of the master music volume's scaling, so some of YARG's own sound effects may also stop following it."), CuesFollowMusicVolume);
 
             // Note sounds always match the song's key; A minor until a song sets one.
             Audio.CueBank.SetKey(9, true);
