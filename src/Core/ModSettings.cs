@@ -72,6 +72,9 @@ namespace YargAccess
         public static NamedDropdown LeadInStart { get; private set; }
         public static NamedDropdown LeadInLength { get; private set; }
         public static NamedDropdown LeadInNoise { get; private set; }
+        public static NamedDropdown LeadInClick { get; private set; }
+        // The click that cuts off a lane lead-in: in the centre, or in the note's lane.
+        public static bool LeadInClickInLane => LeadInClick != null && LeadInClick.Value == "lane";
         public static int LeadInNoisePercent
         {
             get { int n; return LeadInNoise != null && int.TryParse(LeadInNoise.Value, out n) ? n : 0; }
@@ -198,7 +201,7 @@ namespace YargAccess
             if (!int.TryParse(leadStart.Value, out startPct) || startPct < 0 || startPct > 60 || startPct % 10 != 0) leadStart.Value = "20";
             LeadInStart = new NamedDropdown(leadStart.Value, v => { leadStart.Value = v; Save(); });
             for (int pct = 0; pct <= 60; pct += 10) LeadInStart.Add(pct.ToString(), Loc.F("{0} percent", pct));
-            Register("LeadInStart", Loc.T("Lane Lead-in Start Volume"),
+            RegisterAdvanced("LeadInStart", Loc.T("Lane Lead-in Start Volume"),
                 Loc.T("How loud the lane lead-in is when it starts, as a share of its loudest. It rises from here to the peak at the moment to hit. 0 starts from silence, so the note fades in; higher starts louder, so it is easier to notice early but the rise is less marked. 20 percent is the default. Needs Hit Bar Cue on Lane lead-in."), LeadInStart);
 
             var leadLen = _category.CreateEntry("LeadInLength", "300");
@@ -208,7 +211,7 @@ namespace YargAccess
             LeadInLength = new NamedDropdown(leadLen.Value, v => { leadLen.Value = v; Save(); });
             foreach (int ms in leadLengths)
                 LeadInLength.Add(ms.ToString(), ms == 300 ? Loc.F("{0} milliseconds, recommended", ms) : Loc.F("{0} milliseconds", ms));
-            Register("LeadInLength", Loc.T("Lane Lead-in Length"),
+            RegisterAdvanced("LeadInLength", Loc.T("Lane Lead-in Length"),
                 Loc.T("How long the lane lead-in swells before the moment to hit. The peak always lands on the hit, so a longer lead-in starts sooner and a shorter one starts later. It is a fixed length in milliseconds, whatever the tempo, and is shortened to fit when the previous note is closer than this. Needs Hit Bar Cue on Lane lead-in."), LeadInLength);
 
             var leadNoise = _category.CreateEntry("LeadInNoise", "0");
@@ -216,8 +219,16 @@ namespace YargAccess
             if (!int.TryParse(leadNoise.Value, out noisePct) || noisePct < 0 || noisePct > 50 || noisePct % 10 != 0) leadNoise.Value = "0";
             LeadInNoise = new NamedDropdown(leadNoise.Value, v => { leadNoise.Value = v; Save(); });
             for (int pct = 0; pct <= 50; pct += 10) LeadInNoise.Add(pct.ToString(), pct == 0 ? Loc.T("Off") : Loc.F("{0} percent", pct));
-            Register("LeadInNoise", Loc.T("Lane Lead-in Noise"),
+            RegisterAdvanced("LeadInNoise", Loc.T("Lane Lead-in Noise"),
                 Loc.T("Adds a band of high-frequency noise to the lane lead-in, rising and dropping off with it, for players who need more high-frequency energy to hear it. Off is the pure tone. Higher is more noise: it is easier to hear but less musical. Needs Hit Bar Cue on Lane lead-in."), LeadInNoise);
+
+            var leadClick = _category.CreateEntry("LeadInClick", "center");
+            if (leadClick.Value != "center" && leadClick.Value != "lane") leadClick.Value = "center";
+            LeadInClick = new NamedDropdown(leadClick.Value, v => { leadClick.Value = v; Save(); });
+            LeadInClick.Add("center", Loc.T("Centered"));
+            LeadInClick.Add("lane", Loc.T("In its lane"));
+            RegisterAdvanced("LeadInClick", Loc.T("Lane Lead-in Click Position"),
+                Loc.T("Where the click that cuts off each lane lead-in, at the moment to hit, sounds. Centered: always in the centre, the same place every time, so it is an easy fixed marker for when to hit. In its lane: in the note's own lane, so it also tells you which lane. The lead-in itself is always in its lane. Needs Hit Bar Cue on Lane lead-in."), LeadInClick);
 
             var guide = _category.CreateEntry("PitchGuide", true);
             PitchGuide = new ToggleSetting(guide.Value, v => { guide.Value = v; Save(); });
@@ -488,6 +499,14 @@ namespace YargAccess
             _order.Add(key);
         }
 
+        // Rows YARG shows only when its "show advanced settings" is on, so the main ones are not crowded out.
+        static readonly HashSet<string> _advanced = new HashSet<string>();
+        static void RegisterAdvanced(string id, string name, string description, ISettingType setting)
+        {
+            Register(id, name, description, setting);
+            _advanced.Add(Prefix + id);
+        }
+
         public static void InstallTab()
         {
             if (_tabInstalled) return;
@@ -495,7 +514,7 @@ namespace YargAccess
             try
             {
                 var tab = new MetadataTab(TabName, "Sound");
-                foreach (var key in _order) tab.Add(new FieldMetadata(key));
+                foreach (var key in _order) tab.Add(new FieldMetadata(key, isAdvanced: _advanced.Contains(key)));
 
                 var shown = SettingsManager.DisplayedSettingsTabs;
                 int at = shown.Count > 0 && shown[shown.Count - 1] is AllSettingsTab ? shown.Count - 1 : shown.Count;
