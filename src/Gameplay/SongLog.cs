@@ -48,7 +48,10 @@ namespace YargAccess
                 + ", Pitch Guide " + OnOff(ModSettings.PitchGuide.Value)
                 + ", Pitch Feedback " + OnOff(ModSettings.PitchFeedback.Value)
                 + ", Speech During Songs " + ModSettings.InSongSpeech.Value
-                + ", cues master volume " + ModSettings.CueVolume.Value));
+                + ", cues master volume " + ModSettings.CueVolume.Value
+                + ", BASS global volumes (10000 is full): samples " + Try(() => ManagedBass.Bass.GlobalSampleVolume.ToString())
+                + ", streams " + Try(() => ManagedBass.Bass.GlobalStreamVolume.ToString())
+                + ", output " + Try(() => ManagedBass.Bass.Volume.ToString("0.00"))));
 
             lines.Add("YARG settings: " + Try(() =>
             {
