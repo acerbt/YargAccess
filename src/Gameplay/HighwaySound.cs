@@ -410,7 +410,12 @@ namespace YargAccess
                 while (_ci < _events.Count && _events[_ci].Time <= now)
                 {
                     var e = _events[_ci];
-                    if (e.Time > now - 0.05 && (e.HasCall || (e.LeadLen == 0 && e.Gap < e.Lead + 0.02 && e.Gap >= MinClickGap)))
+                    if (e.Time > now - 0.05 && e.LeadLen > 0)
+                    {
+                        // Lane lead-in: the fade is cut off by a click in the note's lane, at the hit point.
+                        if (e.Gap >= MinClickGap) CueBank.PlayClick(LanePan(e), 0.7f);
+                    }
+                    else if (e.Time > now - 0.05 && (e.HasCall || (e.Gap < e.Lead + 0.02 && e.Gap >= MinClickGap)))
                         CueBank.Play("click", 0.7f);
                     _ci++;
                 }
@@ -469,7 +474,18 @@ namespace YargAccess
             _lastCueTime = e.Time;
         }
 
-        // The lane lead-in of a note: its hit sound swelling in each fret's lane, peaking on the hit time.
+        static float LanePan(Event e)
+        {
+            float sum = 0; int n = 0;
+            for (int f = 0; f <= 5; f++)
+            {
+                if (f == 0 ? !e.Open : (e.Open || (e.Mask & (1 << f)) == 0)) continue;
+                sum += CueBank.PanOfFret(f); n++;
+            }
+            return n > 0 ? sum / n : 0f;
+        }
+
+        // The lane lead-in of a note: its hit sound fading in in each fret's lane, cut off at the hit time.
         static void PlayLeadIn(Event e)
         {
             int count = 0;

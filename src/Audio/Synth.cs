@@ -97,13 +97,12 @@ namespace YargAccess.Audio
             return Finish(d, peak);
         }
 
-        // A tone that swells in and peaks at its last moment before a short drop-off. Played so that the peak
-        // lands on a note's hit time: the swell is the lead-in, the drop-off is the note being hit. It starts at
-        // `start` of full level (0 to 1) and rises with a curve that is gentle at first and steepest at the peak.
+        // A tone that fades in and is cut off at its peak. Played so that the cut lands on a note's hit time,
+        // where a click sounds: the fade is the lead-in, the cut is the note arriving. It starts at `start` of
+        // full level (0 to 1) and rises with a curve that is gentle at first and steepest at the end.
         public static float[] Swell(double f, double rise, double start, double noise, double peak)
         {
-            double fall = 0.06;
-            int nr = Frames(rise), n = nr + Frames(fall);
+            int n = Frames(rise), nr = n;
             var d = new float[n];
             double phase = 0;
             // Optional high-frequency energy: a band of noise around 5 kHz under the same envelope, `noise` (0 to 1) of the tone.
