@@ -633,7 +633,7 @@
     "Numbers",
     "Off",
     "Off, the default: a tap is two wooden knocks and the note. On: a tap is one knock that sounds together with the note, which is simpler to read, since one knock is a strong marker by itself. Preemptive Taps and Tap Knock Gap do not apply to it: a knock before the note could be mistaken for a strum note.",
-    "Off, the default: the accessibility cues keep their own level when you lower YARG's master music volume, so you can turn the music down to hear the cues better. Use Accessibility Cues Master Volume to set their level. On: the master music volume scales the cues along with everything else. Off works by keeping the cues out of the master music volume's scaling, so some of YARG's own sound effects may also stop following it.",
+    "Off, the default: the accessibility cues keep their own level when you lower YARG's master music volume, so you can turn the music down to hear the cues better. Use Accessibility Cues Master Volume to set their level. On: the master music volume scales the cues along with everything else. Off works by raising the cues to cancel the master music volume's scaling, so it has a limit: below about 10 percent the cues start to fall again.",
     "On Beginner every note can be hit with any fret or pad, so you only play in time; pro keys has no Beginner, and on vocals Beginner accepts any pitch. On guitar, Easy usually uses three frets, Medium four, and Hard and Expert all five. Each step up adds notes and faster passages.",
     "On a guitar, tilt it up or press Select to turn star power on.",
     "On drums star power turns on in a fill, which comes only while star power is ready. A slow rise plays through the fill and ends on its last note: hit that note to turn star power on. Listen.",

@@ -298,7 +298,7 @@ namespace YargAccess
             var follow = _category.CreateEntry("CuesFollowMusicVolume", false);
             CuesFollowMusicVolume = new ToggleSetting(follow.Value, v => { follow.Value = v; Save(); });
             Register("CuesFollowMusicVolume", Loc.T("Cues Follow Music Volume"),
-                Loc.T("Off, the default: the accessibility cues keep their own level when you lower YARG's master music volume, so you can turn the music down to hear the cues better. Use Accessibility Cues Master Volume to set their level. On: the master music volume scales the cues along with everything else. Off works by keeping the cues out of the master music volume's scaling, so some of YARG's own sound effects may also stop following it."), CuesFollowMusicVolume);
+                Loc.T("Off, the default: the accessibility cues keep their own level when you lower YARG's master music volume, so you can turn the music down to hear the cues better. Use Accessibility Cues Master Volume to set their level. On: the master music volume scales the cues along with everything else. Off works by raising the cues to cancel the master music volume's scaling, so it has a limit: below about 10 percent the cues start to fall again."), CuesFollowMusicVolume);
 
             // Note sounds always match the song's key; A minor until a song sets one.
             Audio.CueBank.SetKey(9, true);

@@ -48,7 +48,6 @@ namespace YargAccess.Audio
                 // fires the hit, miss and other engine sounds for all of it at once.
                 if (ReplaySeeking) return 0;
 
-                KeepOutOfMusicVolume();
                 int channel = Bass.SampleGetChannel(sampleHandle);
                 if (channel == 0)
                 {
@@ -59,7 +58,7 @@ namespace YargAccess.Audio
                 // Mono Sound: every cue in the centre.
                 if (ModSettings.MonoCues != null && ModSettings.MonoCues.Value) pan = 0f;
                 Bass.ChannelSetAttribute(channel, ChannelAttribute.Pan, Clamp(pan, -1f, 1f));
-                Bass.ChannelSetAttribute(channel, ChannelAttribute.Volume, Clamp(volume, 0f, 1f));
+                Bass.ChannelSetAttribute(channel, ChannelAttribute.Volume, Scaled(volume));
                 if (!Bass.ChannelPlay(channel, false))
                 {
                     ModLog.Warn("CuePlayer.Play", "ChannelPlay failed - " + Bass.LastError);
@@ -74,18 +73,21 @@ namespace YargAccess.Audio
             }
         }
 
-        // YARG's master music volume is a BASS global sample and stream volume, which scales these cues too, so
-        // turning the music down turns the cues down with it. Unless Cues Follow Music Volume is on, the sample
-        // global is put back to full before a cue plays, and the cues' own volumes are all that sets their level.
-        // The stream global, the song and the crowd, is left alone.
-        static void KeepOutOfMusicVolume()
+        // YARG's master music volume is a BASS global sample and stream volume, and a channel's level is its own volume
+        // times the global one, so turning the music down turns these cues down with it. YARG's crowd sounds are
+        // samples too, so the global is left alone and each cue's own volume is raised by the opposite amount
+        // instead (BASS takes volumes above 1 as amplification). Unless Cues Follow Music Volume is on. Capped at
+        // ten times, which is a master music volume of 10 percent.
+        static float Scaled(float volume)
         {
             try
             {
-                if (Speech.Quiet || (ModSettings.CuesFollowMusicVolume != null && ModSettings.CuesFollowMusicVolume.Value)) return;
-                if (Bass.GlobalSampleVolume != 10000) Bass.GlobalSampleVolume = 10000;
+                if (ModSettings.CuesFollowMusicVolume == null || ModSettings.CuesFollowMusicVolume.Value) return Clamp(volume, 0f, 1f);
+                int global = Bass.GlobalSampleVolume;
+                float lift = global > 0 && global < 10000 ? Math.Min(10f, 10000f / global) : 1f;
+                return Clamp(volume * lift, 0f, 10f);
             }
-            catch { }
+            catch { return Clamp(volume, 0f, 1f); }
         }
 
         public static bool Beep(double frequencyHz, double seconds, float pan = 0f, float volume = 0.5f)
@@ -173,7 +175,7 @@ namespace YargAccess.Audio
         public static int PlayFadeIn(int sampleHandle, float pan, float volume, int milliseconds)
         {
             int ch = Play(sampleHandle, pan, 0f);
-            try { if (ch != 0) Bass.ChannelSlideAttribute(ch, ChannelAttribute.Volume, Clamp(volume, 0f, 1f), milliseconds); } catch { }
+            try { if (ch != 0) Bass.ChannelSlideAttribute(ch, ChannelAttribute.Volume, Scaled(volume), milliseconds); } catch { }
             return ch;
         }
 
