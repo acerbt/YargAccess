@@ -760,6 +760,13 @@ namespace YargAccess
                     + "Look-ahead Unit and Drums Look-ahead Unit choose how it is measured. Milliseconds is a fixed offset: the same time ahead whatever the tempo. "
                     + "A note length, such as quarter notes, or beats is a dynamic offset: that many note lengths ahead at the song's tempo at that moment, so the time shortens when the song speeds up and lengthens when it slows down. "
                     + "If your hits keep coming late, raise it; if they come early, lower it. In milliseconds, 300 is recommended for guitar, and 200 for drums, which have no fret to reach."))
+                .Page(Loc.T("Hit Bar Cue"),
+                    Loc.T("Hit Bar Cue chooses what leads you into the moment to hit, on guitar, bass, keys and pro keys, with Play What You Hear. "
+                    + "Lane lead-in is on at first: each note's hit sound, an octave above the note, swells in from just before the hit, in the note's own lane, and is loudest at the moment to hit, just before it drops off. Hit at the peak. "
+                    + "Every note gets one, even in fast passages, where it is shortened to fit between notes. "
+                    + "Lane Lead-in Length sets how long it swells: longer starts it sooner, and the peak always lands on the hit. Lane Lead-in Start Volume sets how loud it starts: 0 percent fades in from silence. "
+                    + "Classic sweep is the older cue: one rising sweep in the centre that ends at the moment to hit, and a click for each note in fast passages. "
+                    + "Listen and Repeat always uses the classic sweep."))
                 .Page(Loc.T("Hold Releases Follow Look-ahead"),
                     Loc.T("Hold Releases Follow Look-ahead is on at first, and recommended. On: a held note's tone stops one Look-ahead before the end of the hold, just as it started one Look-ahead before the note, so a hold is cued ahead of time like every other note, and holds on one fret don't pile up and blur. "
                     + "Off: the tone lasts until the end of the hold. "
