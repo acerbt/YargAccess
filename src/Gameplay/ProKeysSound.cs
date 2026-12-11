@@ -337,11 +337,11 @@ namespace YargAccess
                         {
                             float sum = 0;
                             foreach (int key in e.Keys) sum += PanOf(key);
-                            CueBank.PlayClick(ModSettings.LeadInClickInLane && e.Keys.Count > 0 ? sum / e.Keys.Count : 0f, 0.7f);
+                            CueBank.PlayClick(ModSettings.LeadInClickInLane && e.Keys.Count > 0 ? sum / e.Keys.Count : 0f, 1f);
                         }
                     }
                     else if (!e.Gliss && e.Time > now - 0.05 && (e.HasCall || (e.Gap < e.Lead + 0.02 && e.Gap >= MinClickGap)))
-                        CueBank.Play("click", 0.7f);
+                        CueBank.Play("click", 1f);
                     _ci++;
                 }
                 while (_ri < _releases.Count && _releases[_ri] <= now)
