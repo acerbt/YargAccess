@@ -765,6 +765,7 @@ namespace YargAccess
                     + "Lane lead-in is on at first: each note's hit sound, an octave above the note, swells in from just before the hit, in the note's own lane, and is loudest at the moment to hit, just before it drops off. Hit at the peak. "
                     + "Every note gets one, even in fast passages, where it is shortened to fit between notes. "
                     + "Lane Lead-in Length sets how long it swells: longer starts it sooner, and the peak always lands on the hit. Lane Lead-in Start Volume sets how loud it starts: 0 percent fades in from silence. "
+                    + "Lane Lead-in Noise adds high-frequency noise to it, for players who need more high-frequency energy to hear it; it is off at first. "
                     + "Classic sweep is the older cue: one rising sweep in the centre that ends at the moment to hit, and a click for each note in fast passages. "
                     + "Listen and Repeat always uses the classic sweep."))
                 .Page(Loc.T("Hold Releases Follow Look-ahead"),

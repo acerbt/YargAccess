@@ -275,7 +275,7 @@ namespace YargAccess.Audio
                 Get("miss").Sample = CuePlayer.Load(Synth.Overlay(Synth.Glide(240, 70, 0.32, "thud", 0.85),
                                                                   Synth.Noise(400, 0.12, 0.001, 0.04, 0.35, 59), 0));
                 Get("overstrum").Sample = CuePlayer.Load(Synth.Glide(260, 200, 0.07, "thud", 0.45));
-                Get("leadin").Sample = CuePlayer.Load(Synth.Swell(Synth.MidiToHz(green + steps[2]) * 2, 0.3, 0.2, 0.5));
+                Get("leadin").Sample = CuePlayer.Load(Synth.Swell(Synth.MidiToHz(green + steps[2]) * 2, 0.3, 0.2, 0, 0.5));
                 Get("hammeron").Sample = _hammer[3];
                 Get("pulloff").Sample = _pull[3];
                 Get("tap").Sample = _tap[3];
@@ -594,7 +594,8 @@ namespace YargAccess.Audio
         {
             if (!EnsureLoaded()) return 0;
             int startPct = ModSettings.LeadInStartPercent;
-            string sig = startPct.ToString();
+            int noisePct = ModSettings.LeadInNoisePercent;
+            string sig = startPct + ":" + noisePct;
             if (sig != _leadInSig)
             {
                 foreach (var h in _leadIns.Values) CuePlayer.Free(h);
@@ -606,7 +607,7 @@ namespace YargAccess.Audio
             string key = Math.Round(hz * 100) + ":" + ms;
             int sample;
             if (!_leadIns.TryGetValue(key, out sample))
-                _leadIns[key] = sample = CuePlayer.Load(Synth.Swell(hz, ms / 1000.0, startPct / 100.0, 0.5));
+                _leadIns[key] = sample = CuePlayer.Load(Synth.Swell(hz, ms / 1000.0, startPct / 100.0, noisePct / 100.0, 0.5));
             return CuePlayer.Play(sample, pan, volume * Get("leadin").Volume * MasterVolume);
         }
 
