@@ -71,6 +71,11 @@ namespace YargAccess
         public static NamedDropdown HitBarCue { get; private set; }
         public static NamedDropdown LeadInStart { get; private set; }
         public static NamedDropdown LeadInLength { get; private set; }
+        public static NamedDropdown LeadInNoise { get; private set; }
+        public static int LeadInNoisePercent
+        {
+            get { int n; return LeadInNoise != null && int.TryParse(LeadInNoise.Value, out n) ? n : 0; }
+        }
         public static bool LaneLeadIn => HitBarCue != null && HitBarCue.Value == "lane" && !ListenAndRepeat;
         public static int LeadInStartPercent
         {
@@ -205,6 +210,14 @@ namespace YargAccess
                 LeadInLength.Add(ms.ToString(), ms == 300 ? Loc.F("{0} milliseconds, recommended", ms) : Loc.F("{0} milliseconds", ms));
             Register("LeadInLength", Loc.T("Lane Lead-in Length"),
                 Loc.T("How long the lane lead-in swells before the moment to hit. The peak always lands on the hit, so a longer lead-in starts sooner and a shorter one starts later. It is a fixed length in milliseconds, whatever the tempo, and is shortened to fit when the previous note is closer than this. Needs Hit Bar Cue on Lane lead-in."), LeadInLength);
+
+            var leadNoise = _category.CreateEntry("LeadInNoise", "0");
+            int noisePct;
+            if (!int.TryParse(leadNoise.Value, out noisePct) || noisePct < 0 || noisePct > 50 || noisePct % 10 != 0) leadNoise.Value = "0";
+            LeadInNoise = new NamedDropdown(leadNoise.Value, v => { leadNoise.Value = v; Save(); });
+            for (int pct = 0; pct <= 50; pct += 10) LeadInNoise.Add(pct.ToString(), pct == 0 ? Loc.T("Off") : Loc.F("{0} percent", pct));
+            Register("LeadInNoise", Loc.T("Lane Lead-in Noise"),
+                Loc.T("Adds a band of high-frequency noise to the lane lead-in, rising and dropping off with it, for players who need more high-frequency energy to hear it. Off is the pure tone. Higher is more noise: it is easier to hear but less musical. Needs Hit Bar Cue on Lane lead-in."), LeadInNoise);
 
             var guide = _category.CreateEntry("PitchGuide", true);
             PitchGuide = new ToggleSetting(guide.Value, v => { guide.Value = v; Save(); });
