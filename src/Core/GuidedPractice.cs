@@ -498,7 +498,7 @@ namespace YargAccess
                 for (int i = 0; i < s.Offsets.Length; i++)
                 {
                     int n = i;
-                    Later(answer + (float) s.Offsets[n], () => { if (serial == _serial) CueBank.Play("click", 0.7f); });
+                    Later(answer + (float) s.Offsets[n], () => { if (serial == _serial) CueBank.Play("click", 1f); });
                 }
             if (demo)
             {
@@ -526,7 +526,7 @@ namespace YargAccess
             CueBank.Play("listen", 0.7f);
             Later(t0, () => { if (serial == _serial && s.Sound != null) s.Sound(); });
             Later(answer - (float) Swell, () => { if (serial == _serial) CueBank.Play("yourturn", 0.7f); });
-            if (s.Click) Later(answer, () => { if (serial == _serial) CueBank.Play("click", 0.7f); });
+            if (s.Click) Later(answer, () => { if (serial == _serial) CueBank.Play("click", 1f); });
             if (demo)
             {
                 if (s.Hit != null) Later(answer, () => { if (serial == _serial) s.Hit(); });

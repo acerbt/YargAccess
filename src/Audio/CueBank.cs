@@ -264,7 +264,7 @@ namespace YargAccess.Audio
                 for (int k = 0; k < rake.Length; k++)
                     chord = Synth.Overlay(chord, Synth.Noise(rake[k], 0.04, 0.0005, 0.01, 1.0, 51 + k), 0.012 * k);
                 Get("chord").Sample = CuePlayer.Load(Synth.Level(chord, 0.55));
-                Get("click").Sample = CuePlayer.Load(Synth.Noise(1200, 0.04, 0.0005, 0.008, 0.5, 52));
+                Get("click").Sample = CuePlayer.Load(Synth.Noise(1200, 0.04, 0.0005, 0.008, 0.95, 52));
                 // A metronome like a DAW's (user, 2026-11-29: like Ableton's), as a woodblock (user:
                 // pitched clicks were in the hit bells' range, then shrill): one
                 // dry knock, two inharmonic partials and a noise burst, gone in about 20 ms; the first beat
