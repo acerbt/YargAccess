@@ -770,6 +770,12 @@ namespace YargAccess
                     + "Length, Start Volume, Noise and Click Position are advanced settings: turn on show advanced settings in YARG's settings to see them. "
                     + "Classic sweep is the older cue: one rising sweep in the centre that ends at the moment to hit, and a click for each note in fast passages. "
                     + "Listen and Repeat always uses the classic sweep."))
+                .Page(Loc.T("Sound Design"),
+                    Loc.T("Sound Design is a page of advanced settings: turn on show advanced settings in YARG's settings to see it. "
+                    + "Default Waveform and the five waveform settings choose the shape of the tone sounds: Regular is the original, sine is softest, triangle a little brighter, square hollow and buzzy, sawtooth bright and sharp. A waveform left on Same as Default Waveform follows Default Waveform, so one change moves them all. "
+                    + "Note Decay sets how long notes ring. Glide Distance and Glide Time set how far and how fast hammer-ons slide up and pull-offs slide down. "
+                    + "A tap is two wooden knocks and the note. Preemptive Taps is on at first: the first knock comes before the note, and the second knock and the note sound together. Off, the first knock and the note sound together and the second knock comes later. Tap Knock Gap sets the time between the knocks. "
+                    + "Drum Pad Decay sets how long drum pads ring, and Cymbal Shimmer Level sets how loud the noise shimmer on pro drums cymbals is."))
                 .Page(Loc.T("Hold Releases Follow Look-ahead"),
                     Loc.T("Hold Releases Follow Look-ahead is on at first, and recommended. On: a held note's tone stops one Look-ahead before the end of the hold, just as it started one Look-ahead before the note, so a hold is cued ahead of time like every other note, and holds on one fret don't pile up and blur. "
                     + "Off: the tone lasts until the end of the hold. "
