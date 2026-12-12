@@ -9,6 +9,19 @@ the mod and its speech files, keeps them up to date, and downloads songs for you
 covers both. The mod's code is in `MichaelJohann1/YargAccess` and the launcher's in
 `MichaelJohann1/YargAccessLauncher`.
 
+## About this fork
+
+This copy of YargAccess is Acer's fork (`acerbt/YargAccess`) of `MichaelJohann1/YargAccess`, the original. Its `acer-build` branch is the presentation build: YargAccess 0.1.9 plus settings for how the cues are presented. Michael's repository is the official mod, and this fork is a separate build of it; if you want the official one, use his.
+
+What it adds, listed in full in the changelog:
+
+- Look-ahead Count and Drums Look-ahead Count, for a wider look-ahead window.
+- Hold Releases Follow Look-ahead, so a hold's tone stops one look-ahead early and its end is cued ahead of time.
+- Hit Bar Cue, with a lane lead-in for every note.
+- A Sound Design page of advanced settings for the waveforms, decay, glide, taps and drums.
+
+To use it with the launcher, open the launcher's Settings tab, enter `acerbt/YargAccess` in Mod GitHub repository, choose Save settings, then update the mod on the Game tab. To go back to the official mod, enter `MichaelJohann1/YargAccess` there and update again. The launcher's Documents tab still shows the official changelog, so this fork's changes are in this repository's changelog and in each release's notes.
+
 ## Using the launcher
 
 1. Download `YargAccessLauncher-<version>.zip` from the launcher's latest release and unzip it

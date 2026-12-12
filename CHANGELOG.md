@@ -1,5 +1,16 @@
 # Changelog
 
+12/12/2026 (0.1.9.1, the presentation build from the acerbt/YargAccess fork):
+
+- Based on YargAccess 0.1.9. The mod still reports its version as 0.1.9.
+- New: Look-ahead Count and Drums Look-ahead Count, 1 to 8. The look-ahead is that many of its note value (a sixteenth, eighth or quarter note), so a quarter note with a count of 4 is one bar of 4/4, whatever the tempo. The count is 1 at first, which is exactly the 0.1.9 look-ahead.
+- New: Hold Releases Follow Look-ahead, on at first. A held note's tone stops one look-ahead before the end of the hold, just as it started one look-ahead before the note, so the end of a hold is cued ahead of time like every note and holds on one fret don't pile up and mask each other. The Let go chime still plays at the real end of the hold: that is when to let go. With Cue Repeated Notes off, a run of one fret held as one tone lasts until its last note. Play What You Hear only.
+- New: Hit Bar Cue, with Lane lead-in on at first and Classic sweep as the other choice. A lane lead-in is each note's hit sound, an octave up, fading in from just before the hit in the note's own lane and cut off by a click at the moment to hit. Every note gets one, including in fast passages, where it is shortened to fit between notes. Lane Lead-in Length, Start Volume, Noise and Click Position are advanced settings. Play What You Hear only; Listen and Repeat keeps the classic sweep.
+- The hit bar click is louder, with the same sound.
+- New: a Sound Design page of advanced settings: a waveform for each group of sounds with a default, note decay, glide distance and time, preemptive taps and the tap knock gap, drum pad decay and cymbal shimmer level, with Restore Defaults at the bottom.
+- The new settings that do nothing in Listen and Repeat say "disabled" and why, like the other settings.
+- The tutorials explain Hit Bar Cue, Hold Releases Follow Look-ahead, the count and the Sound Design page.
+
 12/12/2026 (0.1.9):
 
 - Improved logging for profiles. The log lists every profile when the game starts, each profile's binds when it connects, the controller type picked for a gamepad, binds added or removed in the binding editor, and how many times each button was pressed in a song. This helps find out why a controller isn't working.
