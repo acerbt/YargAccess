@@ -24,7 +24,7 @@ namespace YargAccess
 
         class Event
         {
-            public double Time, End, Safe, RunEnd, RunSafe, Cue, Lead, LeadLen, LeadAt, Gap = double.PositiveInfinity;
+            public double Time, End, Safe, RunEnd, RunSafe, RunLast, Cue, Lead, LeadLen, LeadAt, Gap = double.PositiveInfinity;
             public readonly List<int> Keys = new List<int>();
             public readonly List<double> KeySafe = new List<double>();
             public int Mask;
@@ -209,7 +209,7 @@ namespace YargAccess
                 }
                 if (e.Keys.Count == 0) continue;
                 if (e.Safe < e.Time) e.Safe = e.Time;
-                e.RunEnd = e.End; e.RunSafe = e.Safe;
+                e.RunEnd = e.End; e.RunSafe = e.Safe; e.RunLast = e.Time;
                 _events.Add(e);
                 if (e.End - e.Time >= MinHold) _releases.Add(e.Safe);
             }
@@ -240,6 +240,7 @@ namespace YargAccess
                 {
                     _events[runStart].RunEnd = Math.Max(_events[runStart].RunEnd, e.End);
                     _events[runStart].RunSafe = Math.Max(_events[runStart].RunSafe, e.Safe);
+                    _events[runStart].RunLast = Math.Max(_events[runStart].RunLast, e.Time);
                 }
                 else runStart = i;
                 prevEnd = Math.Max(prevEnd, e.End);
@@ -384,8 +385,8 @@ namespace YargAccess
                 if (end - e.Time >= MinHold && stop > (e.HasCall ? e.Call : e.Time))
                 {
                     int hc = CueBank.StartKeyHold(MidiOf(key), PanOf(key));
-                    // Hold Releases Follow Look-ahead: see HighwaySound.PlayEvent.
-                    if (hc != 0) _holds.Add(new Hold { Channel = hc, StopAt = !e.HasCall && ModSettings.HoldReleasesFollowLookAhead ? stop - e.Lead : stop });
+                    // Hold Releases Follow Look-ahead: see HighwaySound.PlayEvent. A run held as one tone lasts to its last note.
+                    if (hc != 0) _holds.Add(new Hold { Channel = hc, StopAt = !e.HasCall && ModSettings.HoldReleasesFollowLookAhead ? (runs ? Math.Max(stop - e.Lead, e.RunLast) : stop - e.Lead) : stop });
                 }
             }
             _lastCueTime = e.Time;

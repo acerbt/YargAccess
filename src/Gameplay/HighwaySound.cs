@@ -35,6 +35,7 @@ namespace YargAccess
             public bool StarStart;
             public double Safe;
             public double RunSafe;
+            public double RunLast;
             public double Cue;
             public double Pre;
             public double Lead;
@@ -267,6 +268,7 @@ namespace YargAccess
                 prevTop = topFret;
                 e.RunEnd = e.End;
                 e.RunSafe = e.Safe;
+                e.RunLast = e.Time;
                 _events.Add(e);
                 if (e.End - e.Time >= MinHold) _releases.Add(e.Safe);
             }
@@ -286,6 +288,7 @@ namespace YargAccess
                 {
                     _events[runStart].RunEnd = Math.Max(_events[runStart].RunEnd, e.End);
                     _events[runStart].RunSafe = Math.Max(_events[runStart].RunSafe, e.Safe);
+                    _events[runStart].RunLast = Math.Max(_events[runStart].RunLast, e.Time);
                 }
                 else runStart = i;
                 prevEnd = Math.Max(prevEnd, e.End);
@@ -468,7 +471,9 @@ namespace YargAccess
             bool held = holdEnd - e.Time >= MinHold && holdStop > (e.HasCall ? e.Call : e.Time);
             // Hold Releases Follow Look-ahead: the tone lets go as far before the Let go chime as it started before
             // the note, so the whole hold is cued ahead and holds on one fret do not pile up.
-            if (!e.HasCall && ModSettings.HoldReleasesFollowLookAhead) holdStop -= e.Lead;
+            // A run of one fret held as one tone (Cue Repeated Notes off) keeps sounding until its last note, so the
+            // hit bar sounds of its later notes always have the tone under them.
+            if (!e.HasCall && ModSettings.HoldReleasesFollowLookAhead) holdStop = each ? holdStop - e.Lead : Math.Max(holdStop - e.Lead, e.RunLast);
             for (int f = 0; f <= 5; f++)
             {
                 if (f == 0 ? !e.Open : (e.Open || (e.Mask & (1 << f)) == 0)) continue;
