@@ -46,6 +46,7 @@ namespace YargAccess
                 + ", Drums Look-ahead " + CueLead.Describe(true)
                 + ", Beat Ticks " + OnOff(ModSettings.BeatTicks.Value)
                 + ", Cue Repeated Notes " + OnOff(ModSettings.CueRepeats.Value)
+                + ", hit bar " + (ModSettings.LaneLeadIn ? "lane lead-in " + ModSettings.LeadInSeconds * 1000 + " ms from " + ModSettings.LeadInStartPercent + "%, noise " + ModSettings.LeadInNoisePercent + "%, click " + (ModSettings.LeadInClickInLane ? "in lane" : "centred") : "classic sweep")
                 + ", Mono Sound " + OnOff(ModSettings.MonoCues.Value)
                 + ", Announce Time Signatures " + OnOff(ModSettings.TimeSignatureSpeech.Value)
                 + ", Pitch Guide " + OnOff(ModSettings.PitchGuide.Value)

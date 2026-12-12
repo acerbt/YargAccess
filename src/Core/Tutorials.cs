@@ -771,6 +771,16 @@ namespace YargAccess
                     + "Drums Look-ahead does the same on drums: you have {drumlookahead}. "
                     + "Both are a sixteenth, eighth or quarter note at the song's tempo, so the time follows the song: longer in a slow song, shorter in a fast one. "
                     + "If your hits keep coming late, raise it; if they come early, lower it. An eighth note is recommended."))
+                .Page(Loc.T("Hit Bar Cue"),
+                    Loc.T("Hit Bar Cue chooses what leads you into the moment to hit, on guitar, bass, keys and pro keys, with Play What You Hear. "
+                    + "Lane lead-in is on at first: each note's hit sound, an octave above the note, fades in from just before the hit, in the note's own lane, and is cut off at the moment to hit by a click in that lane. Hit on the click. "
+                    + "Every note gets one, even in fast passages, where it is shortened to fit between notes. "
+                    + "Lane Lead-in Length sets how long it swells: longer starts it sooner, and the peak always lands on the hit. Lane Lead-in Start Volume sets how loud it starts: 0 percent fades in from silence. "
+                    + "Lane Lead-in Noise adds high-frequency noise to it, for players who need more high-frequency energy to hear it; it is off at first. "
+                    + "Lane Lead-in Click Position puts the click in the centre, which is the default, or in the note's lane. "
+                    + "Length, Start Volume, Noise and Click Position are advanced settings: turn on show advanced settings in YARG's settings to see them. "
+                    + "Classic sweep is the older cue: one rising sweep in the centre that ends at the moment to hit, and a click for each note in fast passages. "
+                    + "Listen and Repeat always uses the classic sweep."))
                 .Page(Loc.T("Vocals"),
                     Loc.T("Pitch Guide plays a soft tone at each new note's pitch just before you sing it. "
                     + "Pitch Feedback plays a repeating sweep while you are too far off the note to score: rising means sing higher, falling means sing lower, and silence means you are on pitch. "

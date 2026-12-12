@@ -61,6 +61,29 @@ namespace YargAccess
         }
         public static ToggleSetting CueRepeats { get; private set; }
         public static ToggleSetting MonoCues { get; private set; }
+        // The hit bar cue: Classic sweep or Lane lead-in (Play What You Hear only; Listen and Repeat keeps the classic sweep).
+        public static NamedDropdown HitBarCue { get; private set; }
+        public static NamedDropdown LeadInStart { get; private set; }
+        public static NamedDropdown LeadInLength { get; private set; }
+        public static NamedDropdown LeadInNoise { get; private set; }
+        public static NamedDropdown LeadInClick { get; private set; }
+        // The click that cuts off a lane lead-in: in the centre, or in the note's lane.
+        public static bool LeadInClickInLane => LeadInClick != null && LeadInClick.Value == "lane";
+        public static int LeadInNoisePercent
+        {
+            get { int n; return LeadInNoise != null && int.TryParse(LeadInNoise.Value, out n) ? n : 0; }
+        }
+        public static bool LaneLeadIn => HitBarCue != null && HitBarCue.Value == "lane" && !ListenAndRepeat;
+        public static int LeadInStartPercent
+        {
+            get { int n; return LeadInStart != null && int.TryParse(LeadInStart.Value, out n) ? n : 20; }
+        }
+        public static double LeadInSeconds
+        {
+            get { int n; return (LeadInLength != null && int.TryParse(LeadInLength.Value, out n) ? n : 300) / 1000.0; }
+        }
+        // Changes when anything the lead-ins are scheduled or made from changes.
+        public static string LeadInKey => (LaneLeadIn ? "lane" : "classic") + ":" + LeadInStartPercent + ":" + (int) Math.Round(LeadInSeconds * 1000);
         public static ToggleSetting TimeSignatureSpeech { get; private set; }
         public static ToggleSetting BeatTicks { get; private set; }
         public static ToggleSetting PitchGuide { get; private set; }
@@ -170,6 +193,53 @@ namespace YargAccess
             Disable("DuckAmount", () => lrOnly() ?? (DuckMusic.Value ? null : Loc.T("Duck Music During Listen is off")));
             Disable("LookAhead", hearOnly);
             Disable("DrumLookAhead", hearOnly);
+            Disable("HitBarCue", hearOnly);
+            Disable("LeadInStart", hearOnly);
+            Disable("LeadInLength", hearOnly);
+            Disable("LeadInNoise", hearOnly);
+            Disable("LeadInClick", hearOnly);
+
+            var hitCue = _category.CreateEntry("HitBarCue", "lane");
+            if (hitCue.Value != "lane" && hitCue.Value != "classic") hitCue.Value = "lane";
+            HitBarCue = new NamedDropdown(hitCue.Value, v => { hitCue.Value = v; Save(); });
+            HitBarCue.Add("lane", Loc.T("Lane lead-in"));
+            HitBarCue.Add("classic", Loc.T("Classic sweep"));
+            Register("HitBarCue", Loc.T("Hit Bar Cue"),
+                Loc.T("What leads you into the moment to hit a note, for guitar, bass, keys and pro keys, in Play What You Hear. Lane lead-in: the note's hit sound, an octave above the note, fades in from just before the hit, in the note's own lane, and is cut off at the moment to hit by a click in that lane. Hit on the click. Every note gets one, including in fast passages, where it is shortened to fit between notes. Classic sweep: one rising sweep in the centre that ends at the moment to hit, and a click for each note when notes are too close for the sweep. Listen and Repeat always uses the classic sweep."), HitBarCue);
+
+            var leadStart = _category.CreateEntry("LeadInStart", "20");
+            int startPct;
+            if (!int.TryParse(leadStart.Value, out startPct) || startPct < 0 || startPct > 60 || startPct % 10 != 0) leadStart.Value = "20";
+            LeadInStart = new NamedDropdown(leadStart.Value, v => { leadStart.Value = v; Save(); });
+            for (int pct = 0; pct <= 60; pct += 10) LeadInStart.Add(pct.ToString(), Loc.F("{0} percent", pct));
+            RegisterAdvanced("LeadInStart", Loc.T("Lane Lead-in Start Volume"),
+                Loc.T("How loud the lane lead-in is when it starts, as a share of its loudest. It rises from here to the peak at the moment to hit. 0 starts from silence, so the note fades in; higher starts louder, so it is easier to notice early but the rise is less marked. 20 percent is the default. Needs Hit Bar Cue on Lane lead-in."), LeadInStart);
+
+            var leadLen = _category.CreateEntry("LeadInLength", "300");
+            int[] leadLengths = { 100, 150, 200, 250, 300, 400, 500, 600, 800, 1000 };
+            int lenMs;
+            if (!int.TryParse(leadLen.Value, out lenMs) || Array.IndexOf(leadLengths, lenMs) < 0) leadLen.Value = "300";
+            LeadInLength = new NamedDropdown(leadLen.Value, v => { leadLen.Value = v; Save(); });
+            foreach (int ms in leadLengths)
+                LeadInLength.Add(ms.ToString(), ms == 300 ? Loc.F("{0} milliseconds, recommended", ms) : Loc.F("{0} milliseconds", ms));
+            RegisterAdvanced("LeadInLength", Loc.T("Lane Lead-in Length"),
+                Loc.T("How long the lane lead-in swells before the moment to hit. The peak always lands on the hit, so a longer lead-in starts sooner and a shorter one starts later. It is a fixed length in milliseconds, whatever the tempo, and is shortened to fit when the previous note is closer than this. Needs Hit Bar Cue on Lane lead-in."), LeadInLength);
+
+            var leadNoise = _category.CreateEntry("LeadInNoise", "0");
+            int noisePct;
+            if (!int.TryParse(leadNoise.Value, out noisePct) || noisePct < 0 || noisePct > 50 || noisePct % 10 != 0) leadNoise.Value = "0";
+            LeadInNoise = new NamedDropdown(leadNoise.Value, v => { leadNoise.Value = v; Save(); });
+            for (int pct = 0; pct <= 50; pct += 10) LeadInNoise.Add(pct.ToString(), pct == 0 ? Loc.T("Off") : Loc.F("{0} percent", pct));
+            RegisterAdvanced("LeadInNoise", Loc.T("Lane Lead-in Noise"),
+                Loc.T("Adds a band of high-frequency noise to the lane lead-in, rising and dropping off with it, for players who need more high-frequency energy to hear it. Off is the pure tone. Higher is more noise: it is easier to hear but less musical. Needs Hit Bar Cue on Lane lead-in."), LeadInNoise);
+
+            var leadClick = _category.CreateEntry("LeadInClick", "center");
+            if (leadClick.Value != "center" && leadClick.Value != "lane") leadClick.Value = "center";
+            LeadInClick = new NamedDropdown(leadClick.Value, v => { leadClick.Value = v; Save(); });
+            LeadInClick.Add("center", Loc.T("Centered"));
+            LeadInClick.Add("lane", Loc.T("In its lane"));
+            RegisterAdvanced("LeadInClick", Loc.T("Lane Lead-in Click Position"),
+                Loc.T("Where the click that cuts off each lane lead-in, at the moment to hit, sounds. Centered: always in the centre, the same place every time, so it is an easy fixed marker for when to hit. In its lane: in the note's own lane, so it also tells you which lane. The lead-in itself is always in its lane. Needs Hit Bar Cue on Lane lead-in."), LeadInClick);
 
             var guide = _category.CreateEntry("PitchGuide", true);
             PitchGuide = new ToggleSetting(guide.Value, v => { guide.Value = v; Save(); });
@@ -230,6 +300,7 @@ namespace YargAccess
             Glossary("Vocals", Loc.T("Vocals"), Loc.T("Vocals and harmonies."), vocals);
             var keys = Items(Audio.CueBank.All.FindAll(c => c.Group == "prokeys"));
             keys.Add(new KeyValuePair<string, string>("sweep", Loc.T("Hit bar: runs from a note's sound to the moment it reaches the hit bar: press the key as this ends")));
+            keys.Add(new KeyValuePair<string, string>("leadin", Loc.T("Hit bar, lane lead-in: a note's pitch an octave up, fading in its lane and cut off by a click: hit on the click")));
             keys.Add(new KeyValuePair<string, string>("click", Loc.T("Hit bar, fast passages: marks each moment a note reaches the hit bar")));
             keys.Add(new KeyValuePair<string, string>("release", Loc.T("Let go: the hold is complete, let go of the key now or any time after")));
             keys.Add(new KeyValuePair<string, string>("hit", Loc.T("Hit: you hit a key; it plays in that key's place, an octave above it")));
@@ -288,7 +359,7 @@ namespace YargAccess
             }
         }
 
-        static readonly HashSet<string> SharedCues = new HashSet<string> { "sweep", "click", "beat", "measure", "spstart", "spready", "spnote", "splevel", "splost", "hit", "miss", "overstrum", "listen", "yourturn" };
+        static readonly HashSet<string> SharedCues = new HashSet<string> { "sweep", "leadin", "click", "beat", "measure", "spstart", "spready", "spnote", "splevel", "splost", "hit", "miss", "overstrum", "listen", "yourturn" };
 
         // The Listen and Repeat start and stop sounds, in every mode's glossary.
         static void AddListenRepeat(List<KeyValuePair<string, string>> items, string listenLine)
@@ -414,6 +485,14 @@ namespace YargAccess
             _order.Add(key);
         }
 
+        // Rows YARG shows only when its "show advanced settings" is on, so the main ones are not crowded out.
+        static readonly HashSet<string> _advanced = new HashSet<string>();
+        static void RegisterAdvanced(string id, string name, string description, ISettingType setting)
+        {
+            Register(id, name, description, setting);
+            _advanced.Add(Prefix + id);
+        }
+
         public static void InstallTab()
         {
             if (_tabInstalled) return;
@@ -421,7 +500,7 @@ namespace YargAccess
             try
             {
                 var tab = new MetadataTab(TabName, "Sound");
-                foreach (var key in _order) tab.Add(new FieldMetadata(key));
+                foreach (var key in _order) tab.Add(new FieldMetadata(key, isAdvanced: _advanced.Contains(key)));
 
                 var shown = SettingsManager.DisplayedSettingsTabs;
                 int at = shown.Count > 0 && shown[shown.Count - 1] is AllSettingsTab ? shown.Count - 1 : shown.Count;

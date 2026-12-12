@@ -22,6 +22,7 @@ namespace YargAccess
 
         const double MinHold = 0.25;
         const double MinClickGap = 0.07;
+        const double MinLeadIn = 0.03;
 
         class Event
         {
@@ -36,6 +37,8 @@ namespace YargAccess
             public double RunSafe;
             public double Cue;
             public double Lead;
+            public double LeadLen;
+            public double LeadAt;
             public bool Repeat;
             public bool Open;
             public double Gap;
@@ -54,7 +57,7 @@ namespace YargAccess
         static readonly List<Event> _events = new List<Event>();
         static readonly List<double> _releases = new List<double>();
         static readonly List<Hold> _holds = new List<Hold>();
-        static int _ei, _ci, _ri;
+        static int _ei, _ci, _ri, _li;
         static double _lastTime = double.NaN;
         static readonly List<int> _lastCue = new List<int>();
         static double _lastCueTime = -999;
@@ -68,6 +71,7 @@ namespace YargAccess
         static object _notesRef;
 
         static readonly List<int> _order = new List<int>();
+        static readonly List<int> _leadOrder = new List<int>();
         static string _builtLook;
         static double _builtSpeed = -1;
 
@@ -79,10 +83,10 @@ namespace YargAccess
             Detach();
             _gm = null;
             _player = null;
-            _events.Clear(); _releases.Clear(); _order.Clear();
+            _events.Clear(); _releases.Clear(); _order.Clear(); _leadOrder.Clear();
             _builtLook = null;
             _builtSpeed = -1;
-            _ei = _ci = _ri = 0;
+            _ei = _ci = _ri = _li = 0;
             _lastTime = double.NaN;
             _lastCue.Clear();
         }
@@ -292,10 +296,21 @@ namespace YargAccess
         {
             double speed = SongSpeed();
             var sync = _gm.Chart.SyncTrack;
+            bool lane = ModSettings.LaneLeadIn;
+            double wanted = ModSettings.LeadInSeconds;
             foreach (var e in _events)
             {
                 e.Lead = CueLead.Before(sync, false, e.Time, speed);
                 e.Cue = e.HasCall ? e.Call : e.Time - e.Lead;
+                // Lane lead-in: as long as set (real time), shortened to fit after the previous note, with its
+                // peak on the hit. None where notes are too close for it to be heard.
+                e.LeadLen = 0;
+                if (lane && !e.HasCall)
+                {
+                    double len = Math.Min(wanted * speed, e.Gap);
+                    if (len / speed >= MinLeadIn) e.LeadLen = len;
+                }
+                e.LeadAt = e.Time - e.LeadLen;
             }
             _order.Clear();
             for (int i = 0; i < _events.Count; i++) _order.Add(i);
@@ -304,10 +319,17 @@ namespace YargAccess
                 int c = _events[a].Cue.CompareTo(_events[b].Cue);
                 return c != 0 ? c : a.CompareTo(b);
             });
+            _leadOrder.Clear();
+            for (int i = 0; i < _events.Count; i++) if (_events[i].LeadLen > 0) _leadOrder.Add(i);
+            _leadOrder.Sort((a, b) =>
+            {
+                int c = _events[a].LeadAt.CompareTo(_events[b].LeadAt);
+                return c != 0 ? c : a.CompareTo(b);
+            });
             CueBank.EnsureRiser(_events.Count > 0 ? CueLead.RiserSeconds(_events[0].Lead, speed) : CueLead.NominalSeconds(false));
-            _builtLook = CueLead.Key(false);
+            _builtLook = CueLead.Key(false) + "|" + ModSettings.LeadInKey;
             _builtSpeed = speed;
-            _ei = _ci = _ri = 0;
+            _ei = _ci = _ri = _li = 0;
             _lastTime = double.NaN;
         }
 
@@ -351,7 +373,7 @@ namespace YargAccess
             try
             {
                 double now = GameplayContext.CueTime(_gm, _player);
-                if (CueLead.Key(false) != _builtLook || SongSpeed() != _builtSpeed) { Silence(); Schedule(); }
+                if (CueLead.Key(false) + "|" + ModSettings.LeadInKey != _builtLook || SongSpeed() != _builtSpeed) { Silence(); Schedule(); }
 
                 if (double.IsNaN(_lastTime) || now < _lastTime - 0.05 || now > _lastTime + 0.5) Seek(now);
                 _lastTime = now;
@@ -375,15 +397,26 @@ namespace YargAccess
                     {
                         if (ModSettings.CueRepeats.Value || !e.Repeat || e.HasCall) PlayEvent(i, e.Lead);
                         else if (e.Star) Sparkle(e);
-                        if (!e.HasCall && e.Gap >= e.Lead + 0.02) CueBank.PlayRiser(CueLead.RiserSeconds(e.Lead, _builtSpeed), 0.8f);
+                        if (!e.HasCall && e.LeadLen == 0 && e.Gap >= e.Lead + 0.02) CueBank.PlayRiser(CueLead.RiserSeconds(e.Lead, _builtSpeed), 0.8f);
                     }
                     _ei++;
+                }
+                while (_li < _leadOrder.Count && _events[_leadOrder[_li]].LeadAt <= now)
+                {
+                    var e = _events[_leadOrder[_li]];
+                    if (e.Time > now + 0.02 && e.LeadAt > now - 0.05) PlayLeadIn(e);
+                    _li++;
                 }
                 while (_ci < _events.Count && _events[_ci].Time <= now)
                 {
                     var e = _events[_ci];
-                    if (e.Time > now - 0.05 && (e.HasCall || (e.Gap < e.Lead + 0.02 && e.Gap >= MinClickGap)))
-                        CueBank.Play("click", 0.7f);
+                    if (e.Time > now - 0.05 && e.LeadLen > 0)
+                    {
+                        // Lane lead-in: the fade is cut off by a click in the note's lane, at the hit point.
+                        if (e.Gap >= MinClickGap) CueBank.PlayClick(ModSettings.LeadInClickInLane ? LanePan(e) : 0f, 1f);
+                    }
+                    else if (e.Time > now - 0.05 && (e.HasCall || (e.Gap < e.Lead + 0.02 && e.Gap >= MinClickGap)))
+                        CueBank.Play("click", 1f);
                     _ci++;
                 }
                 while (_ri < _releases.Count && _releases[_ri] <= now)
@@ -399,6 +432,7 @@ namespace YargAccess
         {
             Silence();
             _ei = 0; while (_ei < _order.Count && _events[_order[_ei]].Cue <= now) _ei++;
+            _li = 0; while (_li < _leadOrder.Count && _events[_leadOrder[_li]].LeadAt <= now) _li++;
             _ci = 0; while (_ci < _events.Count && _events[_ci].Time <= now) _ci++;
             _ri = 0; while (_ri < _releases.Count && _releases[_ri] <= now) _ri++;
             _lastCue.Clear();
@@ -435,6 +469,32 @@ namespace YargAccess
             if (e.Star) Sparkle(e);
             if (!e.Open && (e.Mask & (e.Mask - 1)) != 0) CueBank.Play("chord", 0.8f);
             _lastCueTime = e.Time;
+        }
+
+        static float LanePan(Event e)
+        {
+            float sum = 0; int n = 0;
+            for (int f = 0; f <= 5; f++)
+            {
+                if (f == 0 ? !e.Open : (e.Open || (e.Mask & (1 << f)) == 0)) continue;
+                sum += CueBank.PanOfFret(f); n++;
+            }
+            return n > 0 ? sum / n : 0f;
+        }
+
+        // The lane lead-in of a note: its hit sound fading in in each fret's lane, cut off at the hit time.
+        static void PlayLeadIn(Event e)
+        {
+            int count = 0;
+            for (int f = 0; f <= 5; f++) if (f == 0 ? e.Open : (!e.Open && (e.Mask & (1 << f)) != 0)) count++;
+            if (count == 0) return;
+            float volume = 0.8f / (float) Math.Sqrt(count);
+            double seconds = e.LeadLen / (_builtSpeed > 0 ? _builtSpeed : 1.0);
+            for (int f = 0; f <= 5; f++)
+            {
+                if (f == 0 ? !e.Open : (e.Open || (e.Mask & (1 << f)) == 0)) continue;
+                CueBank.PlayFretLeadIn(f, seconds, volume);
+            }
         }
 
         static void Sparkle(Event e)

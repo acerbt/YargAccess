@@ -97,6 +97,34 @@ namespace YargAccess.Audio
             return Finish(d, peak);
         }
 
+        // A tone that fades in and is cut off at its peak. Played so that the cut lands on a note's hit time,
+        // where a click sounds: the fade is the lead-in, the cut is the note arriving. It starts at `start` of
+        // full level (0 to 1) and rises with a curve that is gentle at first and steepest at the end.
+        public static float[] Swell(double f, double rise, double start, double noise, double peak)
+        {
+            int n = Frames(rise), nr = n;
+            var d = new float[n];
+            double phase = 0;
+            // Optional high-frequency energy: a band of noise around 5 kHz under the same envelope, `noise` (0 to 1) of the tone.
+            var hiss = new double[noise > 0 ? n : 0];
+            if (noise > 0)
+            {
+                var bp = new BandPass(5000, 3.0);
+                var rnd = new Random(77);
+                double top = 1e-9;
+                for (int i = 0; i < n; i++) { hiss[i] = bp.Next(rnd.NextDouble() * 2 - 1); top = Math.Max(top, Math.Abs(hiss[i])); }
+                for (int i = 0; i < n; i++) hiss[i] /= top;
+            }
+            for (int i = 0; i < n; i++)
+            {
+                double t = (double) i / Rate;
+                double env = i < nr ? start + (1 - start) * Math.Pow(t / rise, 2) : Math.Exp(-(t - rise) / 0.018);
+                phase += 2 * Math.PI * f / Rate;
+                d[i] = (float) (env * (Wave(phase, 0.7) + (noise > 0 ? noise * hiss[i] : 0)));
+            }
+            return Finish(d, peak);
+        }
+
         public static float[] Slur(double f0, double f1, double seconds, double glide, double attack, double decay, double bright, double peak)
         {
             int n = Frames(seconds);
