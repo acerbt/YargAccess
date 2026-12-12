@@ -36,7 +36,8 @@ namespace YargAccess
                 || vis is HitWindowSettingVisual || vis is DurationSettingVisual || vis is IntSettingVisual
                 || vis is FileInfoSettingVisual
                 || ModSettings.IsGlossaryDropdown(vis.UnlocalizedName)
-                || ModSettings.PageForRow(vis.UnlocalizedName) != null;
+                || ModSettings.PageForRow(vis.UnlocalizedName) != null
+                || ModSettings.IsAction(vis.UnlocalizedName);
         }
 
         public static string GetName(BaseSettingVisual vis)
@@ -238,6 +239,7 @@ namespace YargAccess
             if (ModSettings.IsGlossaryDropdown(vis.UnlocalizedName)) { ModSettings.PlayGlossary(vis.UnlocalizedName); return true; }
             var page = ModSettings.PageForRow(vis.UnlocalizedName);
             if (page != null) { SoundGlossaryPage.Open(page); return true; }
+            if (ModSettings.IsAction(vis.UnlocalizedName)) { ModSettings.RunAction(vis.UnlocalizedName); return true; }
             var name = GetName(vis);
             var fields = new System.Collections.Generic.List<KeyValuePair<TMP_InputField, string>>();
             Action after = null;

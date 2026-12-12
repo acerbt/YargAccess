@@ -66,6 +66,33 @@ namespace YargAccess
         public static NamedDropdown LeadInStart { get; private set; }
         public static NamedDropdown LeadInLength { get; private set; }
         public static NamedDropdown LeadInNoise { get; private set; }
+
+        // Sound Design: the waveform of the tone sounds, and how long notes ring, glide and tap.
+        public static NamedDropdown DefaultWave { get; private set; }
+        static readonly Dictionary<string, NamedDropdown> _waves = new Dictionary<string, NamedDropdown>();
+        // What "Restore Defaults" on the Sound Design page runs, one entry per setting there, and the rows that do something when chosen.
+        static readonly List<Action> _restore = new List<Action>();
+        static readonly Dictionary<string, Action> _actions = new Dictionary<string, Action>();
+        static bool _restoring;
+        static NamedDropdown _noteDecay, _glideDistance, _glideTime, _tapGap, _drumDecay, _shimmer;
+        public static ToggleSetting PreemptiveTaps { get; private set; }
+        static int IntOf(NamedDropdown d, int fallback) { int n; return d != null && int.TryParse(d.Value, out n) ? n : fallback; }
+        public static double NoteDecaySeconds => IntOf(_noteDecay, 100) / 1000.0;
+        public static int GlideSemitones => IntOf(_glideDistance, 12);
+        public static double GlideSeconds => IntOf(_glideTime, 100) / 1000.0;
+        public static double TapGapSeconds => IntOf(_tapGap, 50) / 1000.0;
+        public static double DrumDecaySeconds => IntOf(_drumDecay, 70) / 1000.0;
+        public static double ShimmerLevel => IntOf(_shimmer, 100) / 100.0;
+
+        // The waveform for a group of sounds: regular, sine, triangle, square or saw. A group left on
+        // "default" follows Default Waveform, so one change moves every such group.
+        public static string WaveFor(string group)
+        {
+            NamedDropdown d;
+            string v = _waves.TryGetValue(group, out d) ? d.Value : "default";
+            if (v == "default") v = DefaultWave != null ? DefaultWave.Value : "regular";
+            return v;
+        }
         public static NamedDropdown LeadInClick { get; private set; }
         // The click that cuts off a lane lead-in: in the centre, or in the note's lane.
         public static bool LeadInClickInLane => LeadInClick != null && LeadInClick.Value == "lane";
@@ -241,6 +268,8 @@ namespace YargAccess
             RegisterAdvanced("LeadInClick", Loc.T("Lane Lead-in Click Position"),
                 Loc.T("Where the click that cuts off each lane lead-in, at the moment to hit, sounds. Centered: always in the centre, the same place every time, so it is an easy fixed marker for when to hit. In its lane: in the note's own lane, so it also tells you which lane. The lead-in itself is always in its lane. Needs Hit Bar Cue on Lane lead-in."), LeadInClick);
 
+            AddSoundDesign();
+
             var guide = _category.CreateEntry("PitchGuide", true);
             PitchGuide = new ToggleSetting(guide.Value, v => { guide.Value = v; Save(); });
             Register("PitchGuide", Loc.T("Pitch Guide"),
@@ -366,6 +395,125 @@ namespace YargAccess
         {
             items.Add(new KeyValuePair<string, string>("listen", listenLine));
             items.Add(new KeyValuePair<string, string>("yourturn", Loc.T("Your turn: Listen and Repeat, your turn starts as this ends. Play the pattern back in the same rhythm")));
+        }
+
+        static void Redo(string preview)
+        {
+            if (_restoring) return;
+            Audio.CueBank.Rebuild();
+            PlayPreview(preview);
+        }
+
+        static NamedDropdown WaveRow(Page page, string id, string name, string description, bool isDefault, string preview)
+        {
+            var pref = _category.CreateEntry("Wave_" + id, isDefault ? "regular" : "default");
+            string[] ok = { "default", "regular", "sine", "triangle", "square", "saw" };
+            if (Array.IndexOf(ok, pref.Value) < 0 || (isDefault && pref.Value == "default")) pref.Value = isDefault ? "regular" : "default";
+            var d = new NamedDropdown(pref.Value, v => { pref.Value = v; Save(); Redo(preview); });
+            string def = isDefault ? "regular" : "default";
+            _restore.Add(() => { pref.Value = def; d.Value = def; });
+            if (!isDefault) d.Add("default", Loc.T("Same as Default Waveform"));
+            d.Add("regular", Loc.T("Regular"));
+            d.Add("sine", Loc.T("Sine wave"));
+            d.Add("triangle", Loc.T("Triangle wave"));
+            d.Add("square", Loc.T("Square wave"));
+            d.Add("saw", Loc.T("Sawtooth wave"));
+            RegisterIn(page, id, name, description, d);
+            return d;
+        }
+
+        static NamedDropdown ChoiceRow(Page page, string id, string name, string description, int[] values, int fallback, Func<int, string> label, string preview)
+        {
+            var pref = _category.CreateEntry(id, fallback.ToString());
+            int now;
+            if (!int.TryParse(pref.Value, out now) || Array.IndexOf(values, now) < 0) pref.Value = fallback.ToString();
+            var d = new NamedDropdown(pref.Value, v => { pref.Value = v; Save(); Redo(preview); });
+            foreach (int n in values) { int k = n; d.Add(k.ToString(), () => label(k)); }
+            _restore.Add(() => { pref.Value = fallback.ToString(); d.Value = fallback.ToString(); });
+            RegisterIn(page, id, name, description, d);
+            return d;
+        }
+
+        static string Ms(int n) { return Loc.F("{0} milliseconds", n); }
+        static string Percent(int n) { return Loc.F("{0} percent", n); }
+        static string Semitones(int n) { return n == 1 ? Loc.F("{0} semitone", n) : Loc.F("{0} semitones", n); }
+
+        // The Sound Design page, behind one advanced row so the main list is not crowded.
+        static void AddSoundDesign()
+        {
+            var page = AddPage("SoundDesign", Prefix + "PageSoundDesign", Loc.T("Sound Design"),
+                Loc.T("The waveform of the tone sounds, how long notes ring, how hammer-ons and pull-offs glide, how taps knock, and the cymbal shimmer."));
+            _advanced.Add(Prefix + "SoundDesign");
+            string wavesLine = " " + Loc.T("Regular is the mod's original sound. Sine is the purest and softest, triangle is a little brighter, square is hollow and buzzy, and sawtooth is bright and sharp.");
+            DefaultWave = WaveRow(page, "DefaultWave", Loc.T("Default Waveform"),
+                Loc.T("The waveform of every tone sound whose own waveform is left on Same as Default Waveform, so one change here moves all of them at once. Clicks, knocks and the cymbal shimmer are noise, not tones, and are not changed.") + wavesLine, true, "green");
+            _waves["fivefret"] = WaveRow(page, "WaveFiveFret", Loc.T("Five-Fret Waveform"),
+                Loc.T("The waveform of guitar, bass and keys notes, held tones, hammer-ons, pull-offs and taps."), false, "green");
+            _waves["prokeys"] = WaveRow(page, "WaveProKeys", Loc.T("Pro Keys Waveform"),
+                Loc.T("The waveform of pro keys' key tones and held tones."), false, "keynote");
+            _waves["drums"] = WaveRow(page, "WaveDrums", Loc.T("Drum Pad Waveform"),
+                Loc.T("The waveform of the drum pad and kick tones, the cymbal bodies and the rolls. Noise, such as the cymbal shimmer, is not changed."), false, "padred");
+            _waves["vocals"] = WaveRow(page, "WaveVocals", Loc.T("Pitch Guide Waveform"),
+                Loc.T("The waveform of the vocals pitch guide tone."), false, "vocalguide");
+            _waves["hit"] = WaveRow(page, "WaveHit", Loc.T("Hit and Lead-in Waveform"),
+                Loc.T("The waveform of the sound you make when you hit a note, and of the lane lead-in."), false, "hit");
+
+            _noteDecay = ChoiceRow(page, "NoteDecay", Loc.T("Note Decay"),
+                Loc.T("How long a guitar, bass, keys or pro keys note rings before it fades. Shorter is more percussive and clearer in fast passages; longer is smoother. Hammer-ons, pull-offs and taps follow it. 100 milliseconds is the default."),
+                new[] { 50, 75, 100, 150, 200, 300 }, 100, Ms, "green");
+            _glideDistance = ChoiceRow(page, "GlideDistance", Loc.T("Glide Distance"),
+                Loc.T("How far, in semitones, a hammer-on slides up into its note and a pull-off slides down into its note. Smaller is gentler; larger is more obvious. 12, an octave, is the default."),
+                new[] { 1, 2, 3, 4, 5, 7, 12, 24 }, 12, Semitones, "hammeron");
+            _glideTime = ChoiceRow(page, "GlideTime", Loc.T("Glide Time"),
+                Loc.T("How long the hammer-on and pull-off slide takes, ending on the note's pitch. Shorter is snappier; longer is a slower, more obvious slide. 100 milliseconds is the default."),
+                new[] { 30, 50, 75, 100, 150, 200, 300 }, 100, Ms, "pulloff");
+            var pre = _category.CreateEntry("PreemptiveTaps", true);
+            PreemptiveTaps = new ToggleSetting(pre.Value, v => { pre.Value = v; Save(); Redo("tap"); });
+            _restore.Add(() => { pre.Value = true; PreemptiveTaps.Value = true; });
+            RegisterIn(page, "PreemptiveTaps", Loc.T("Preemptive Taps"),
+                Loc.T("A tap is two wooden knocks and the note. On, the default: the first knock comes before the note, so the second knock and the note sound together, and the first knock warns you it is a tap. Off: the first knock and the note sound together, and the second knock comes later, while the note rings. The note itself always sounds at its cue time, a Look-ahead before the hit, and the knock before it starts a little earlier. Hammer-ons and pull-offs are not changed."), PreemptiveTaps);
+            _tapGap = ChoiceRow(page, "TapGap", Loc.T("Tap Knock Gap"),
+                Loc.T("The time between a tap's two knocks. With Preemptive Taps on, a smaller gap puts the first knock closer to the note, so it comes less far before it. With Preemptive Taps off, a smaller gap brings the second knock sooner after the note. 50 milliseconds is the default."),
+                new[] { 20, 30, 40, 50, 60, 80, 100 }, 50, Ms, "tap");
+            _drumDecay = ChoiceRow(page, "DrumDecay", Loc.T("Drum Pad Decay"),
+                Loc.T("How long a drum pad's tone rings before it fades. Shorter is tighter and clearer in fast passages. 70 milliseconds is the default."),
+                new[] { 40, 55, 70, 100, 150, 200 }, 70, Ms, "padred");
+            _shimmer = ChoiceRow(page, "CymbalShimmer", Loc.T("Cymbal Shimmer Level"),
+                Loc.T("How loud the noise shimmer is on the pro drums cymbal sounds, as a share of the original level. 0 leaves only the tone, for the clearest pitch; higher is brighter and easier to tell from the toms. 100 percent is the default."),
+                new[] { 0, 25, 50, 75, 100, 150, 200 }, 100, Percent, "cymyellow");
+            ActionRow(page, "SoundDesignRestore", Loc.T("Restore Defaults"),
+                Loc.T("Sets every Sound Design setting back to its default: the regular waveform everywhere, and the original decay, glide, tap, drum and shimmer settings. Your other YargAccess settings are not changed."),
+                () => Loc.F("{0} to restore defaults", Keys.Ok), () => RestoreSoundDesign(page));
+        }
+
+        // A row on a page that does something when chosen, like the pages' "to open" rows.
+        static void ActionRow(Page page, string id, string name, string description, Func<string> label, Action run)
+        {
+            var d = new NamedDropdown("go", v => { });
+            d.Add("go", label);
+            RegisterIn(page, id, name, description, d);
+            _actions[Prefix + id] = run;
+        }
+
+        public static bool IsAction(string row) { return row != null && _actions.ContainsKey(row); }
+
+        public static void RunAction(string row)
+        {
+            Action run;
+            if (row != null && _actions.TryGetValue(row, out run)) run();
+        }
+
+        // Every Sound Design setting back to its default at once: one rebuild of the sounds, no preview for each.
+        static void RestoreSoundDesign(Page page)
+        {
+            _restoring = true;
+            try { foreach (var reset in _restore) reset(); }
+            catch (Exception ex) { ModLog.Warn("ModSettings.RestoreSoundDesign", ex); }
+            finally { _restoring = false; }
+            Save();
+            Audio.CueBank.Rebuild();
+            SoundGlossaryPage.Refresh(page, page.Keys.Count - 1);
+            Speech.Say(Loc.T("Sound Design restored to its defaults."));
         }
 
         static Page AddPage(string id, string tabName, string title, string description)

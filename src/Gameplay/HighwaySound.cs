@@ -36,6 +36,7 @@ namespace YargAccess
             public double Safe;
             public double RunSafe;
             public double Cue;
+            public double Pre;
             public double Lead;
             public double LeadLen;
             public double LeadAt;
@@ -46,7 +47,7 @@ namespace YargAccess
             public bool HasCall => !double.IsNaN(Call);
         }
 
-        class Hold { public int Channel; public double StopAt; }
+        class Hold { public int Channel; public double StopAt; public double StartAt; public int Fret; }
 
         static TrackPlayer _player;
         static GuitarEngine _engine;
@@ -96,7 +97,7 @@ namespace YargAccess
             _lastTime = double.NaN;
             _levelAt = _dropAt = -1;
             if (_holds.Count == 0) return;
-            foreach (var h in _holds) CuePlayer.FadeOut(h.Channel, 30);
+            foreach (var h in _holds) if (h.Channel != 0) CuePlayer.FadeOut(h.Channel, 30);
             _holds.Clear();
         }
 
@@ -292,6 +293,8 @@ namespace YargAccess
             Schedule();
         }
 
+        static string LookKey() => CueLead.Key(false) + "|" + ModSettings.LeadInKey + "|" + CueBank.TapPreRoll;
+
         static void Schedule()
         {
             double speed = SongSpeed();
@@ -301,7 +304,10 @@ namespace YargAccess
             foreach (var e in _events)
             {
                 e.Lead = CueLead.Before(sync, false, e.Time, speed);
-                e.Cue = e.HasCall ? e.Call : e.Time - e.Lead;
+                // The note's tone always lands on its cue time. A tap's first knock comes before it (Preemptive
+                // Taps), so that sound starts Pre earlier.
+                e.Pre = e.Kind == CueBank.Kind.Tap ? CueBank.TapPreRoll : 0;
+                e.Cue = (e.HasCall ? e.Call : e.Time - e.Lead) - e.Pre;
                 // Lane lead-in: as long as set (real time), shortened to fit after the previous note, with its
                 // peak on the hit. None where notes are too close for it to be heard.
                 e.LeadLen = 0;
@@ -327,7 +333,7 @@ namespace YargAccess
                 return c != 0 ? c : a.CompareTo(b);
             });
             CueBank.EnsureRiser(_events.Count > 0 ? CueLead.RiserSeconds(_events[0].Lead, speed) : CueLead.NominalSeconds(false));
-            _builtLook = CueLead.Key(false) + "|" + ModSettings.LeadInKey;
+            _builtLook = LookKey();
             _builtSpeed = speed;
             _ei = _ci = _ri = _li = 0;
             _lastTime = double.NaN;
@@ -373,7 +379,7 @@ namespace YargAccess
             try
             {
                 double now = GameplayContext.CueTime(_gm, _player);
-                if (CueLead.Key(false) + "|" + ModSettings.LeadInKey != _builtLook || SongSpeed() != _builtSpeed) { Silence(); Schedule(); }
+                if (LookKey() != _builtLook || SongSpeed() != _builtSpeed) { Silence(); Schedule(); }
 
                 if (double.IsNaN(_lastTime) || now < _lastTime - 0.05 || now > _lastTime + 0.5) Seek(now);
                 _lastTime = now;
@@ -387,7 +393,12 @@ namespace YargAccess
                 if (_dropAt > 0 && real >= _dropAt) { _dropAt = -1; CueBank.Play("dropped", 0.6f); }
 
                 for (int h = _holds.Count - 1; h >= 0; h--)
-                    if (_holds[h].StopAt <= now) { CuePlayer.FadeOut(_holds[h].Channel, 25); _holds.RemoveAt(h); }
+                {
+                    var hold = _holds[h];
+                    // A hold that waits for its note's tone (the tone is later than its tap's first knock).
+                    if (hold.Channel == 0 && hold.StartAt <= now && hold.StopAt > now) hold.Channel = CueBank.StartHold(hold.Fret);
+                    if (hold.StopAt <= now) { if (hold.Channel != 0) CuePlayer.FadeOut(hold.Channel, 25); _holds.RemoveAt(h); }
+                }
 
                 while (_ei < _order.Count && _events[_order[_ei]].Cue <= now)
                 {
@@ -462,8 +473,12 @@ namespace YargAccess
                 if (ch != 0) _lastCue.Add(ch);
                 if (held)
                 {
-                    int hc = CueBank.StartHold(f);
-                    if (hc != 0) _holds.Add(new Hold { Channel = hc, StopAt = holdStop });
+                    if (e.Pre > 0) _holds.Add(new Hold { Fret = f, StartAt = e.Cue + e.Pre, StopAt = holdStop });
+                    else
+                    {
+                        int hc = CueBank.StartHold(f);
+                        if (hc != 0) _holds.Add(new Hold { Channel = hc, StopAt = holdStop });
+                    }
                 }
             }
             if (e.Star) Sparkle(e);
