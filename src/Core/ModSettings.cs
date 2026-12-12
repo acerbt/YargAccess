@@ -64,6 +64,9 @@ namespace YargAccess
         }
         public static ToggleSetting CueRepeats { get; private set; }
         public static ToggleSetting MonoCues { get; private set; }
+        public static ToggleSetting HoldReleases { get; private set; }
+        // Hold Releases Follow Look-ahead applies to Play What You Hear only.
+        public static bool HoldReleasesFollowLookAhead => HoldReleases != null && HoldReleases.Value && !ListenAndRepeat;
         // The hit bar cue: Classic sweep or Lane lead-in (Play What You Hear only; Listen and Repeat keeps the classic sweep).
         public static NamedDropdown HitBarCue { get; private set; }
         public static NamedDropdown LeadInStart { get; private set; }
@@ -221,6 +224,9 @@ namespace YargAccess
             DrumLookAheadCount = Count("DrumLookAheadCount");
             Register("DrumLookAheadCount", Loc.T("Drums Look-ahead Count"),
                 Loc.T("How many of the Drums Look-ahead's note value, from 1 to 8. 1 is one note value ahead. A larger count gives you more time to hear a drum note and reach its pad. Like the note value, it follows the song's tempo."), DrumLookAheadCount);
+            HoldReleases = Toggle("HoldReleasesFollowLookAhead", true);
+            Register("HoldReleasesFollowLookAhead", Loc.T("Hold Releases Follow Look-ahead"),
+                Loc.T("Recommended on. On: a held note's tone follows the Look-ahead you set for the mode: it stops one Look-ahead before the end of the hold, just as it started one Look-ahead before the note, so the whole hold is cued ahead of time and holds on one fret don't pile up and blur. Off: the tone doesn't follow the Look-ahead at its end and lasts until the end of the hold. This does not change how long you must hold a note: the Let go chime still plays at the real end of the hold, and you keep holding until you hear it. For guitar, bass, keys and pro keys, in Play What You Hear only. Listen and Repeat is not changed."), HoldReleases);
 
             // Rows that do nothing with the other settings as they are: they stay in the list, and their
             // name says why they are disabled.
@@ -233,6 +239,7 @@ namespace YargAccess
             Disable("DrumLookAhead", hearOnly);
             Disable("LookAheadCount", hearOnly);
             Disable("DrumLookAheadCount", hearOnly);
+            Disable("HoldReleasesFollowLookAhead", hearOnly);
             Disable("HitBarCue", hearOnly);
             Disable("LeadInStart", hearOnly);
             Disable("LeadInLength", hearOnly);

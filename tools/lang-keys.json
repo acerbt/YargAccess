@@ -1,4 +1,6 @@
 [
+    " Hold Releases Follow Look-ahead is on: a held key\u0027s tone stops before the end of the hold, as far ahead of it as the note\u0027s sound plays ahead of the hit. That is not the signal to let go. Keep the key down until the Let go chimes play.",
+    " Hold Releases Follow Look-ahead is on: a held note\u0027s tone stops before the end of the hold, as far ahead of it as the note\u0027s sound plays ahead of the hit. That is not the signal to let go. Keep the fret down until the Let go chimes play.",
     " With Listen and Repeat on, the percussion note plays as a call to play back, and a pattern of knocks comes last.",
     " With Listen and Repeat on, the practice teaches that play style: each note plays as a call after the listen sound, you play it back when the your-turn sound ends, and two patterns come last.",
     " of ",
@@ -438,6 +440,8 @@
     "Hold 1",
     "Hold A",
     "Hold Green",
+    "Hold Releases Follow Look-ahead",
+    "Hold Releases Follow Look-ahead is on at first, and recommended. On: a held note\u0027s tone stops one Look-ahead before the end of the hold, just as it started one Look-ahead before the note, so a hold is cued ahead of time like every other note, and holds on one fret don\u0027t pile up and blur. Off: the tone lasts until the end of the hold. Either way, the Let go chimes play at the real end of the hold, and the setting doesn\u0027t change how long you must hold a note. Wait for the chimes, not for the tone to stop, before you let go. It works in Play What You Hear only; Listen and Repeat is not changed.",
     "Hold Select and press Green",
     "Hold Select and press Yellow or Blue",
     "Hold Select and press Yellow or Blue to step through the last thing spoken, a piece at a time; Select and Green reads all of it again.",
@@ -779,6 +783,7 @@
     "RT reads YARG\u0027s message of the day, what is new in this version.",
     "Read Control Types",
     "Read Position In Lists",
+    "Recommended on. On: a held note\u0027s tone follows the Look-ahead you set for the mode: it stops one Look-ahead before the end of the hold, just as it started one Look-ahead before the note, so the whole hold is cued ahead of time and holds on one fret don\u0027t pile up and blur. Off: the tone doesn\u0027t follow the Look-ahead at its end and lasts until the end of the hold. This does not change how long you must hold a note: the Let go chime still plays at the real end of the hold, and you keep holding until you hear it. For guitar, bass, keys and pro keys, in Play What You Hear only. Listen and Repeat is not changed.",
     "Red",
     "Red fret",
     "Red fret or Select: close this help",

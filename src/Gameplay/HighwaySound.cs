@@ -466,6 +466,9 @@ namespace YargAccess
             double holdStop = each ? e.Safe : e.RunSafe;
             if (e.HasCall) holdStop = Math.Min(holdStop - (e.Time - e.Call), e.Response - 0.05);
             bool held = holdEnd - e.Time >= MinHold && holdStop > (e.HasCall ? e.Call : e.Time);
+            // Hold Releases Follow Look-ahead: the tone lets go as far before the Let go chime as it started before
+            // the note, so the whole hold is cued ahead and holds on one fret do not pile up.
+            if (!e.HasCall && ModSettings.HoldReleasesFollowLookAhead) holdStop -= e.Lead;
             for (int f = 0; f <= 5; f++)
             {
                 if (f == 0 ? !e.Open : (e.Open || (e.Mask & (1 << f)) == 0)) continue;

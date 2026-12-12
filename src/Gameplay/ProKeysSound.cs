@@ -384,7 +384,8 @@ namespace YargAccess
                 if (end - e.Time >= MinHold && stop > (e.HasCall ? e.Call : e.Time))
                 {
                     int hc = CueBank.StartKeyHold(MidiOf(key), PanOf(key));
-                    if (hc != 0) _holds.Add(new Hold { Channel = hc, StopAt = stop });
+                    // Hold Releases Follow Look-ahead: see HighwaySound.PlayEvent.
+                    if (hc != 0) _holds.Add(new Hold { Channel = hc, StopAt = !e.HasCall && ModSettings.HoldReleasesFollowLookAhead ? stop - e.Lead : stop });
                 }
             }
             _lastCueTime = e.Time;
