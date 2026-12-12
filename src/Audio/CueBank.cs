@@ -249,14 +249,15 @@ namespace YargAccess.Audio
                     double lowHz = hz * Math.Pow(2, -ModSettings.GlideSemitones / 12.0), highHz = hz * Math.Pow(2, ModSettings.GlideSemitones / 12.0);
                     double gap = ModSettings.TapGapSeconds;
                     bool pre = ModSettings.PreemptiveTaps.Value;
-                    float[] knock = TapKnock(f, gap), tapTone = null;
+                    float[] tapKnock = TapKnock(f, gap), tapTone = null;
                     strike = Shaped("fivefret", () => Synth.Tone(hz, Math.Max(0.30, 3 * dec), 0.002, dec, 0.8, 0.5));
                     hammer = Shaped("fivefret", () => Synth.Slur(lowHz, hz, Math.Max(0.32, glide + 2.2 * dec), glide, 0.004, dec, 0.3, 0.5));
                     pull = Shaped("fivefret", () => Synth.Slur(highHz, hz, Math.Max(0.32, glide + 2.2 * dec), glide, 0.004, dec, 0.3, 0.5));
                     tapTone = Shaped("fivefret", () => Synth.Tone(hz, Math.Max(0.28, 2.8 * dec), 0.004, dec, 0.5, 0.42));
                     // Preemptive taps: the first knock comes before the note, and the second knock and the note are
-                    // together. Off: the first knock and the note are together, and the second knock comes later.
-                    tap = Synth.Overlay(knock, tapTone, pre ? gap : 0);
+                    // together. Off: the first knock and the note are together, and the second knock comes later. Single knock:
+                    // always with the note, so it is not heard first and taken for a strum note.
+                    tap = Synth.Overlay(tapKnock, tapTone, pre ? gap : 0);
                     hold = Shaped("fivefret", () => Synth.Loop(hz, 0.5, 0.2));
                     var hit = Hit(midi, 45 + f);
                     _strike[f] = CuePlayer.Load(strike);
@@ -373,6 +374,11 @@ namespace YargAccess.Audio
             return Synth.Level(Synth.Overlay(body, Synth.Noise(f * 2.2, 0.012, 0.0001, 0.003, 0.5, seed), 0), peak);
         }
 
+        // How long before its cue time a tap's sound starts: its first knock comes that much before the note, whose
+        // tone and second knock land on the cue time. 0 with Preemptive Taps off, where the sound starts on the note.
+        public static double TapPreRoll => ModSettings.PreemptiveTaps.Value ? ModSettings.TapGapSeconds : 0;
+
+        // A tap's two knocks: a low one, then a high one the gap later.
         static float[] TapKnock(int f, double gap)
         {
             var low = Synth.Overlay(Synth.Glide(1100, 600, 0.05, "fall", 0.5),

@@ -76,6 +76,10 @@ namespace YargAccess
         // Sound Design: the waveform of the tone sounds, and how long notes ring, glide and tap.
         public static NamedDropdown DefaultWave { get; private set; }
         static readonly Dictionary<string, NamedDropdown> _waves = new Dictionary<string, NamedDropdown>();
+        // What "Restore Defaults" on the Sound Design page runs, one entry per setting there, and the rows that do something when chosen.
+        static readonly List<Action> _restore = new List<Action>();
+        static readonly Dictionary<string, Action> _actions = new Dictionary<string, Action>();
+        static bool _restoring;
         static NamedDropdown _noteDecay, _glideDistance, _glideTime, _tapGap, _drumDecay, _shimmer;
         public static ToggleSetting PreemptiveTaps { get; private set; }
         static int IntOf(NamedDropdown d, int fallback) { int n; return d != null && int.TryParse(d.Value, out n) ? n : fallback; }
@@ -388,6 +392,7 @@ namespace YargAccess
 
         static void Redo(string preview)
         {
+            if (_restoring) return;
             Audio.CueBank.Rebuild();
             PlayPreview(preview);
         }
@@ -398,6 +403,8 @@ namespace YargAccess
             string[] ok = { "default", "regular", "sine", "triangle", "square", "saw" };
             if (Array.IndexOf(ok, pref.Value) < 0 || (isDefault && pref.Value == "default")) pref.Value = isDefault ? "regular" : "default";
             var d = new NamedDropdown(pref.Value, v => { pref.Value = v; Save(); Redo(preview); });
+            string def = isDefault ? "regular" : "default";
+            _restore.Add(() => { pref.Value = def; d.Value = def; });
             if (!isDefault) d.Add("default", Loc.T("Same as Default Waveform"));
             d.Add("regular", Loc.T("Regular"));
             d.Add("sine", Loc.T("Sine wave"));
@@ -415,6 +422,7 @@ namespace YargAccess
             if (!int.TryParse(pref.Value, out now) || Array.IndexOf(values, now) < 0) pref.Value = fallback.ToString();
             var d = new NamedDropdown(pref.Value, v => { pref.Value = v; Save(); Redo(preview); });
             foreach (int n in values) { int k = n; d.Add(k.ToString(), () => label(k)); }
+            _restore.Add(() => { pref.Value = fallback.ToString(); d.Value = fallback.ToString(); });
             RegisterIn(page, id, name, description, d);
             return d;
         }
@@ -454,8 +462,9 @@ namespace YargAccess
                 new[] { 30, 50, 75, 100, 150, 200, 300 }, 100, Ms, "pulloff");
             var pre = _category.CreateEntry("PreemptiveTaps", true);
             PreemptiveTaps = new ToggleSetting(pre.Value, v => { pre.Value = v; Save(); Redo("tap"); });
+            _restore.Add(() => { pre.Value = true; PreemptiveTaps.Value = true; });
             RegisterIn(page, "PreemptiveTaps", Loc.T("Preemptive Taps"),
-                Loc.T("A tap is two wooden knocks and the note. On, the default: the first knock comes before the note, so the second knock and the note sound together, and the first knock warns you it is a tap. Off: the first knock and the note sound together, and the second knock comes later, while the note rings. Hammer-ons and pull-offs are not changed."), PreemptiveTaps);
+                Loc.T("A tap is two wooden knocks and the note. On, the default: the first knock comes before the note, so the second knock and the note sound together, and the first knock warns you it is a tap. Off: the first knock and the note sound together, and the second knock comes later, while the note rings. The note itself always sounds at its cue time, a Look-ahead before the hit, and the knock before it starts a little earlier. Hammer-ons and pull-offs are not changed."), PreemptiveTaps);
             _tapGap = ChoiceRow(page, "TapGap", Loc.T("Tap Knock Gap"),
                 Loc.T("The time between a tap's two knocks. With Preemptive Taps on, a smaller gap puts the first knock closer to the note, so it comes less far before it. With Preemptive Taps off, a smaller gap brings the second knock sooner after the note. 50 milliseconds is the default."),
                 new[] { 20, 30, 40, 50, 60, 80, 100 }, 50, Ms, "tap");
@@ -465,6 +474,39 @@ namespace YargAccess
             _shimmer = ChoiceRow(page, "CymbalShimmer", Loc.T("Cymbal Shimmer Level"),
                 Loc.T("How loud the noise shimmer is on the pro drums cymbal sounds, as a share of the original level. 0 leaves only the tone, for the clearest pitch; higher is brighter and easier to tell from the toms. 100 percent is the default."),
                 new[] { 0, 25, 50, 75, 100, 150, 200 }, 100, Percent, "cymyellow");
+            ActionRow(page, "SoundDesignRestore", Loc.T("Restore Defaults"),
+                Loc.T("Sets every Sound Design setting back to its default: the regular waveform everywhere, and the original decay, glide, tap, drum and shimmer settings. Your other YargAccess settings are not changed."),
+                () => Loc.F("{0} to restore defaults", Keys.Ok), () => RestoreSoundDesign(page));
+        }
+
+        // A row on a page that does something when chosen, like the pages' "to open" rows.
+        static void ActionRow(Page page, string id, string name, string description, Func<string> label, Action run)
+        {
+            var d = new NamedDropdown("go", v => { });
+            d.Add("go", label);
+            RegisterIn(page, id, name, description, d);
+            _actions[Prefix + id] = run;
+        }
+
+        public static bool IsAction(string row) { return row != null && _actions.ContainsKey(row); }
+
+        public static void RunAction(string row)
+        {
+            Action run;
+            if (row != null && _actions.TryGetValue(row, out run)) run();
+        }
+
+        // Every Sound Design setting back to its default at once: one rebuild of the sounds, no preview for each.
+        static void RestoreSoundDesign(Page page)
+        {
+            _restoring = true;
+            try { foreach (var reset in _restore) reset(); }
+            catch (Exception ex) { ModLog.Warn("ModSettings.RestoreSoundDesign", ex); }
+            finally { _restoring = false; }
+            Save();
+            Audio.CueBank.Rebuild();
+            SoundGlossaryPage.Refresh(page, page.Keys.Count - 1);
+            Speech.Say(Loc.T("Sound Design restored to its defaults."));
         }
 
         // The unit row and the step row of one look-ahead. The step row always has the steps 1 to 8 and says

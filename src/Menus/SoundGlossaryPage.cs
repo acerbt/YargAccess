@@ -81,6 +81,21 @@ namespace YargAccess
             catch (Exception ex) { ModLog.Warn("SoundGlossaryPage.Close", ex); }
         }
 
+        // Shows an open page again so its rows read the settings as they are now, with the row at the index selected.
+        public static void Refresh(ModSettings.Page page, int row)
+        {
+            var menu = Menu();
+            if (menu == null || page == null || !IsOpen) return;
+            try
+            {
+                MenuAnnouncer.BeginBatch();
+                Select(menu, page.Tab);
+                if (row >= 0) menu.SelectSettingByIndex(row);
+                MenuAnnouncer.DiscardBatch();
+            }
+            catch (Exception ex) { ModLog.Warn("SoundGlossaryPage.Refresh", ex); }
+        }
+
         public static void Leave() { _onClose = null; PopScheme(); }
 
         static bool PopScheme()
