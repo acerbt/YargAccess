@@ -146,15 +146,16 @@ namespace YargAccess
             catch (Exception ex) { ModLog.Warn("Tutorials.ShowList", ex); }
         }
 
-        // "an eighth note": the Look-ahead or Drums Look-ahead in a sentence.
+        // "an eighth note" or "2 quarter notes": the Look-ahead or Drums Look-ahead in a sentence.
         static string LookAheadText(bool drums)
         {
+            int n = CueLead.Count(drums);
             switch (CueLead.Note(drums))
             {
-                case "sixteenth": return Loc.T("a sixteenth note");
-                case "quarter": return Loc.T("a quarter note");
+                case "sixteenth": return n == 1 ? Loc.T("a sixteenth note") : Loc.F("{0} sixteenth notes", n);
+                case "quarter": return n == 1 ? Loc.T("a quarter note") : Loc.F("{0} quarter notes", n);
             }
-            return Loc.T("an eighth note");
+            return n == 1 ? Loc.T("an eighth note") : Loc.F("{0} eighth notes", n);
         }
 
         static string P(string keyboard, string pad, string guitar)
@@ -767,6 +768,7 @@ namespace YargAccess
                     Loc.T("With Play What You Hear, each note's sound plays a little before you must hit it. Look-ahead sets how far ahead, on guitar, bass and keys: you have {lookahead}. "
                     + "Drums Look-ahead does the same on drums: you have {drumlookahead}. "
                     + "Both are a sixteenth, eighth or quarter note at the song's tempo, so the time follows the song: longer in a slow song, shorter in a fast one. "
+                    + "Look-ahead Count and Drums Look-ahead Count, from 1 to 8, say how many of that note you get. 1 is one note ahead; 2 with a quarter note is two quarter notes ahead, which gives you more time to hear a note and reach its fret. "
                     + "If your hits keep coming late, raise it; if they come early, lower it. An eighth note is recommended."))
                 .Page(Loc.T("Vocals"),
                     Loc.T("Pitch Guide plays a soft tone at each new note's pitch just before you sing it. "

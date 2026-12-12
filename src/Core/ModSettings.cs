@@ -49,6 +49,9 @@ namespace YargAccess
         public static SliderSetting DuckAmount { get; private set; }
         public static NamedDropdown LookAhead { get; private set; }
         public static NamedDropdown DrumLookAhead { get; private set; }
+        // How many of the Look-ahead's note value, 1 to 8.
+        public static NamedDropdown LookAheadCount { get; private set; }
+        public static NamedDropdown DrumLookAheadCount { get; private set; }
 
         public static bool ListenAndRepeat => PlayStyle == null || PlayStyle.Value != "hear";
         public static int CallLength
@@ -157,9 +160,17 @@ namespace YargAccess
             Register("LookAhead", Loc.T("Look-ahead"),
                 Loc.T("How far ahead of a note its sound plays, for guitar, bass and keys, as a note value at the song's tempo. Play what you hear as soon as you hear it. Raise it if you hit late, lower it if you hit early. An eighth note is recommended."), LookAhead);
 
+            LookAheadCount = Count("LookAheadCount");
+            Register("LookAheadCount", Loc.T("Look-ahead Count"),
+                Loc.T("How many of the Look-ahead's note value, from 1 to 8, for guitar, bass and keys. 1 is one note value ahead. A larger count gives you more time to hear a note, tell which fret it is and reach it, and lets you hear a stretch of the song as a phrase. For example, a count of 2 with a quarter note puts every sound two quarter notes before you hit it. Like the note value, it follows the song's tempo."), LookAheadCount);
+
             DrumLookAhead = NoteValue("DrumLookAheadNote");
             Register("DrumLookAhead", Loc.T("Drums Look-ahead"),
                 Loc.T("How far ahead of a drum note its sound plays, as a note value at the song's tempo. Hit what you hear as soon as you hear it. An eighth note is recommended."), DrumLookAhead);
+
+            DrumLookAheadCount = Count("DrumLookAheadCount");
+            Register("DrumLookAheadCount", Loc.T("Drums Look-ahead Count"),
+                Loc.T("How many of the Drums Look-ahead's note value, from 1 to 8. 1 is one note value ahead. A larger count gives you more time to hear a drum note and reach its pad. Like the note value, it follows the song's tempo."), DrumLookAheadCount);
 
             // Rows that do nothing with the other settings as they are: they stay in the list, and their
             // name says why they are disabled.
@@ -170,6 +181,8 @@ namespace YargAccess
             Disable("DuckAmount", () => lrOnly() ?? (DuckMusic.Value ? null : Loc.T("Duck Music During Listen is off")));
             Disable("LookAhead", hearOnly);
             Disable("DrumLookAhead", hearOnly);
+            Disable("LookAheadCount", hearOnly);
+            Disable("DrumLookAheadCount", hearOnly);
 
             var guide = _category.CreateEntry("PitchGuide", true);
             PitchGuide = new ToggleSetting(guide.Value, v => { guide.Value = v; Save(); });
@@ -355,6 +368,16 @@ namespace YargAccess
             d.Add("sixteenth", Loc.T("Sixteenth note"));
             d.Add("eighth", Loc.T("Eighth note, recommended"));
             d.Add("quarter", Loc.T("Quarter note"));
+            return d;
+        }
+
+        static NamedDropdown Count(string id)
+        {
+            var pref = _category.CreateEntry(id, "1");
+            int n;
+            if (!int.TryParse(pref.Value, out n) || n < 1 || n > 8) pref.Value = "1";
+            var d = new NamedDropdown(pref.Value, v => { pref.Value = v; Save(); });
+            for (int i = 1; i <= 8; i++) d.Add(i.ToString(), i.ToString());
             return d;
         }
 
