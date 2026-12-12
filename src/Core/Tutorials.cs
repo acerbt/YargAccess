@@ -188,8 +188,10 @@ namespace YargAccess
                     Loc.T("On the computer keyboard, F5 names the song playing in the menus, F6 pauses or plays it, F7 goes back to the one before and F8 skips to the next one."),
                     Loc.T("On the computer keyboard, F5 names the song playing in the menus, F6 pauses or plays it, F7 goes back to the one before and F8 skips to the next one.")))
                 .Replace("{hold1}", P(Loc.T("Hold 1"), Loc.T("Hold A"), Loc.T("Hold Green")))
-                .Replace("{lookahead}", ((int) Math.Round(ModSettings.LookAheadSeconds * 1000)).ToString())
-                .Replace("{drumlookahead}", ((int) Math.Round(ModSettings.DrumLookAheadSeconds * 1000)).ToString())
+                .Replace("{lookahead}", ModSettings.LookAheadText(false))
+                .Replace("{drumlookahead}", ModSettings.LookAheadText(true))
+                .Replace("{holdsahead}", ModSettings.HoldReleasesFollowLookAhead ? Loc.T(" Hold Releases Follow Look-ahead is on: a held note's tone stops before the end of the hold, as far ahead of it as the note's sound plays ahead of the hit. That is not the signal to let go. Keep the fret down until the Let go chimes play.") : "")
+                .Replace("{keyholdsahead}", ModSettings.HoldReleasesFollowLookAhead ? Loc.T(" Hold Releases Follow Look-ahead is on: a held key's tone stops before the end of the hold, as far ahead of it as the note's sound plays ahead of the hit. That is not the signal to let go. Keep the key down until the Let go chimes play.") : "")
                 .Replace("{yellow}", P("3", "Y", Loc.T("Yellow")))
                 .Replace("{blue}", P("4", "X", Loc.T("Blue")))
                 .Replace("{orange}", P("5", "LB", Loc.T("Orange")))
@@ -695,7 +697,7 @@ namespace YargAccess
                     + "In both, beat ticks follow the beat lines: a woodblock on every beat, higher and louder on the first beat of each bar. "
                     + "The other tutorials follow your Play Style, in their pages and in their practice."))
                 .Page(Loc.T("Play What You Hear"),
-                    Loc.T("Each note plays its sound a short time before it reaches the hit line. That time is the Look-ahead: you have {lookahead} milliseconds on guitar, bass and keys, and {drumlookahead} on drums. "
+                    Loc.T("Each note plays its sound a short time before it reaches the hit line. That time is the Look-ahead: you have {lookahead} on guitar, bass and keys, and {drumlookahead} on drums. "
                     + "On guitar, bass and keys a rising hit bar sound follows and ends at the moment to play. On drums, hit as soon as you hear the sound. "
                     + "Look-ahead and Drums Look-ahead on the YargAccess tab change the time. You play every note of the song."))
                 .Page(Loc.T("Listen and Repeat"),
@@ -753,9 +755,16 @@ namespace YargAccess
                     + "Duck Music During Listen makes the song quieter while a pattern plays, so its notes stand out, and Ducking Amount sets how much quieter. It is off at first."),
                     Loc.T("Call Length here applies to every song. To give one song its own length, use Accessibility Modifiers on the difficulty screen; the Difficulties tutorial explains it.")))
                 .Page(Loc.T("Look-ahead"),
-                    Loc.T("With Play What You Hear, each note's sound plays a little before you must hit it. Look-ahead sets how long before, on guitar, bass and keys: you have {lookahead} milliseconds. "
+                    Loc.T("With Play What You Hear, each note's sound plays a little before you must hit it. Look-ahead sets how far ahead, on guitar, bass and keys: you have {lookahead}. "
                     + "Drums Look-ahead does the same on drums: you have {drumlookahead}. "
-                    + "If your hits keep coming late, raise it; if they come early, lower it. 300 milliseconds is recommended for guitar, and 200 for drums, which have no fret to reach."))
+                    + "Look-ahead Unit and Drums Look-ahead Unit choose how it is measured. Milliseconds is a fixed offset: the same time ahead whatever the tempo. "
+                    + "A note length, such as quarter notes, or beats is a dynamic offset: that many note lengths ahead at the song's tempo at that moment, so the time shortens when the song speeds up and lengthens when it slows down. "
+                    + "If your hits keep coming late, raise it; if they come early, lower it. In milliseconds, 300 is recommended for guitar, and 200 for drums, which have no fret to reach."))
+                .Page(Loc.T("Hold Releases Follow Look-ahead"),
+                    Loc.T("Hold Releases Follow Look-ahead is on at first, and recommended. On: a held note's tone stops one Look-ahead before the end of the hold, just as it started one Look-ahead before the note, so a hold is cued ahead of time like every other note, and holds on one fret don't pile up and blur. "
+                    + "Off: the tone lasts until the end of the hold. "
+                    + "Either way, the Let go chimes play at the real end of the hold, and the setting doesn't change how long you must hold a note. Wait for the chimes, not for the tone to stop, before you let go. "
+                    + "It works in Play What You Hear only; Listen and Repeat is not changed."))
                 .Page(Loc.T("Vocals"),
                     Loc.T("Pitch Guide plays a soft tone at each new note's pitch just before you sing it. "
                     + "Pitch Feedback plays a repeating sweep while you are too far off the note to score: rising means sing higher, falling means sing lower, and silence means you are on pitch. "
@@ -813,7 +822,7 @@ namespace YargAccess
                     + "A tap starts with two wooden knocks: press the fret with no strum. Taps work even after a miss."))
                 .Page(Loc.T("Held notes"),
                     Loc.T("A held note keeps sounding. Keep the fret down until the Let go chimes play, then let go; letting go late does no harm. "
-                    + "Letting go too early plays Hold dropped. On a held star power note, the whammy bar adds to the star power bar."),
+                    + "Letting go too early plays Hold dropped. On a held star power note, the whammy bar adds to the star power bar.") + "{holdsahead}",
                     Loc.T("In a pattern, a held note keeps sounding and the Let go chimes mark its end. When you play it back, hold the fret just as long; letting go late does no harm. "
                     + "Letting go too early plays Hold dropped. On a held star power note, the whammy bar adds to the star power bar."))
                 .Page(Loc.T("Repeated notes"),
@@ -833,7 +842,7 @@ namespace YargAccess
                     Loc.T("Pro drums adds cymbals: Yellow, Blue and Green notes can each be a pad or a cymbal. A cymbal plays its lane's note an octave higher, with a shimmer. "
                     + "Five-lane drums has a Red pad, Yellow cymbal, Blue pad, Orange cymbal and Green pad, and the kick."))
                 .Page(Loc.T("Hitting notes"),
-                    Loc.T("Each note plays its sound {drumlookahead} milliseconds before you hit it, the Drums Look-ahead. Hit what you hear right away. "
+                    Loc.T("Each note plays its sound {drumlookahead} before you hit it, the Drums Look-ahead. Hit what you hear right away. "
                     + "Pads hit together sound together. A ghost note plays softly with a whisper, and an accent plays loudly with a sharp crack. "
                     + "Every note plays its own pads, repeated ones too, so a beat sounds the way it is played. On Expert that gets busy; learning it by ear is the point."),
                     Loc.T("With Listen and Repeat on, each pattern plays its pads first; then hit the same pads in the same rhythm, in time with the song. "
@@ -858,13 +867,13 @@ namespace YargAccess
                     Loc.T("Pro keys uses 25 keys, two octaves from low C to high C, like a real piano keyboard. Most players use a MIDI keyboard. "
                     + "Each key plays its own pitch an octave up, panned from low C on the left to high C on the right."))
                 .Page(Loc.T("Playing notes"),
-                    Loc.T("Each note plays its pitch {lookahead} milliseconds before it reaches the hit bar, the same Look-ahead as guitar. Press the key as the hit bar sound ends. "
+                    Loc.T("Each note plays its pitch {lookahead} before it reaches the hit bar, the same Look-ahead as guitar. Press the key as the hit bar sound ends. "
                     + "A chord's keys play together; press them together."),
                     Loc.T("With Listen and Repeat on, each pattern plays its keys first, at their own pitches; then press the same keys in the same rhythm. "
                     + "A chord's keys play together; press them together. A click marks the moment of each note you play back."))
                 .Page(Loc.T("Held notes and glissandos"),
                     Loc.T("A held key keeps sounding. Let go after the Let go chimes play. "
-                    + "A glissando is a run along the white keys: it plays as one quick slide. Sweep along the keys while it lasts."))
+                    + "A glissando is a run along the white keys: it plays as one quick slide. Sweep along the keys while it lasts.") + "{keyholdsahead}")
                 .Page(Loc.T("Mistakes and range shifts"),
                     Loc.T("Pressing a key with no note is an overhit: a buzz, then the key you pressed plays quietly. "
                     + "YARG sometimes shifts the highway to show a different range of keys. That changes only the picture; each sound is always the real key. "

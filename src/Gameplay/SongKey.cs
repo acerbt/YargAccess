@@ -97,7 +97,11 @@ namespace YargAccess
                 {
                     bool drums = profile != null && profile.GameMode.ToString().Contains("Drums");
                     double speed = gm.SongSpeed > 0 ? gm.SongSpeed : 1.0;
-                    now += (drums ? ModSettings.DrumLookAheadSeconds : ModSettings.LookAheadSeconds) * speed;
+                    // The key of the note whose cue plays now: its time is one lead on, and the lead depends
+                    // on where that is, so it is found in two steps.
+                    var sync = gm.Chart != null ? gm.Chart.SyncTrack : null;
+                    double at = now + CueLead.Before(sync, drums, now, speed);
+                    now += CueLead.Before(sync, drums, at, speed);
                 }
                 int i = 0;
                 while (i + 1 < _segments.Count && _segments[i + 1].Start <= now) i++;

@@ -37,10 +37,11 @@ namespace YargAccess
                 + (SongModifiers.CallLength(SongModifiers.CurrentHash) > 0 ? " (this song: " + SongModifiers.CallLength(SongModifiers.CurrentHash) + ")" : "")
                 + (SongModifiers.Key(SongModifiers.CurrentHash) >= 0 ? ", tone key chosen for this song" : "")
                 + ", Duck Music " + (ModSettings.DuckMusic.Value ? ModSettings.DuckAmount.Value + "%" : "off")
-                + ", Look-ahead " + Math.Round(ModSettings.LookAheadSeconds * 1000) + " ms"
-                + ", Drums Look-ahead " + Math.Round(ModSettings.DrumLookAheadSeconds * 1000) + " ms"
+                + ", Look-ahead " + CueLead.Describe(false)
+                + ", Drums Look-ahead " + CueLead.Describe(true)
                 + ", Beat Ticks " + OnOff(ModSettings.BeatTicks.Value)
                 + ", Cue Repeated Notes " + OnOff(ModSettings.CueRepeats.Value)
+                + ", Hold Releases Follow Look-ahead " + OnOff(ModSettings.HoldReleases.Value)
                 + ", Mono Sound " + OnOff(ModSettings.MonoCues.Value)
                 + ", Announce Time Signatures " + OnOff(ModSettings.TimeSignatureSpeech.Value)
                 + ", Pitch Guide " + OnOff(ModSettings.PitchGuide.Value)

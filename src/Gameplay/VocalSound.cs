@@ -26,7 +26,12 @@ namespace YargAccess
         // Percussion notes: hit time, and the Listen and Repeat call time (NaN without one).
         static readonly List<KeyValuePair<double, double>> _perc = new List<KeyValuePair<double, double>>();
 
-        static double PercCue(int i, double lead) => double.IsNaN(_perc[i].Value) ? _perc[i].Key - lead : _perc[i].Value;
+        static double PercCue(int i, double speed)
+        {
+            if (!double.IsNaN(_perc[i].Value)) return _perc[i].Value;
+            var chart = _gm != null ? _gm.Chart : null;
+            return _perc[i].Key - CueLead.Before(chart != null ? chart.SyncTrack : null, true, _perc[i].Key, speed);
+        }
         static readonly List<double> _talk = new List<double>();
         static int _gi, _ni, _pi, _ti;
         static double _lastTime = double.NaN;
@@ -210,8 +215,7 @@ namespace YargAccess
                     _gi++;
                 }
 
-                double percLead = ModSettings.DrumLookAheadSeconds * speed;
-                while (_pi < _perc.Count && PercCue(_pi, percLead) <= now)
+                while (_pi < _perc.Count && PercCue(_pi, speed) <= now)
                 {
                     if (_perc[_pi].Key > now - 0.05) CueBank.Play("vocalperc", 1f);
                     _pi++;
@@ -233,7 +237,7 @@ namespace YargAccess
             while (_gi < _notes.Count && _notes[_gi].Time - GuideLead * SongSpeed() <= now) _gi++;
             _ni = 0;
             _pi = 0;
-            while (_pi < _perc.Count && PercCue(_pi, ModSettings.DrumLookAheadSeconds * SongSpeed()) <= now) _pi++;
+            while (_pi < _perc.Count && PercCue(_pi, SongSpeed()) <= now) _pi++;
             _ti = 0;
             while (_ti < _talk.Count && _talk[_ti] - GuideLead * SongSpeed() <= now) _ti++;
             _offSince = -1;

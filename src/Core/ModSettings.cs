@@ -47,7 +47,10 @@ namespace YargAccess
         public static NamedDropdown CallLengthSetting { get; private set; }
         public static ToggleSetting DuckMusic { get; private set; }
         public static SliderSetting DuckAmount { get; private set; }
+        // Look-ahead is a unit (milliseconds, a note length or beats) and a step from 1 to 8 in it; see CueLead.
+        public static NamedDropdown LookAheadUnit { get; private set; }
         public static NamedDropdown LookAhead { get; private set; }
+        public static NamedDropdown DrumLookAheadUnit { get; private set; }
         public static NamedDropdown DrumLookAhead { get; private set; }
 
         public static bool ListenAndRepeat => PlayStyle == null || PlayStyle.Value != "hear";
@@ -61,6 +64,9 @@ namespace YargAccess
         }
         public static ToggleSetting CueRepeats { get; private set; }
         public static ToggleSetting MonoCues { get; private set; }
+        public static ToggleSetting HoldReleases { get; private set; }
+        // Hold Releases Follow Look-ahead applies to Play What You Hear only.
+        public static bool HoldReleasesFollowLookAhead => HoldReleases != null && HoldReleases.Value && !ListenAndRepeat;
         public static ToggleSetting TimeSignatureSpeech { get; private set; }
         public static ToggleSetting BeatTicks { get; private set; }
         public static ToggleSetting PitchGuide { get; private set; }
@@ -68,14 +74,9 @@ namespace YargAccess
 
         public static SliderSetting CueVolume { get; private set; }
 
-        public static double LookAheadSeconds => Seconds(LookAhead, 0.3);
-        public static double DrumLookAheadSeconds => Seconds(DrumLookAhead, 0.2);
-
-        static double Seconds(NamedDropdown d, double fallback)
-        {
-            int ms;
-            return d != null && int.TryParse(d.Value, out ms) && ms > 0 ? ms / 1000.0 : fallback;
-        }
+        // The look-ahead in seconds where there is no chart to count along (see CueLead.NominalSeconds).
+        public static double LookAheadSeconds => CueLead.NominalSeconds(false);
+        public static double DrumLookAheadSeconds => CueLead.NominalSeconds(true);
 
         public static Page GlossaryPage => _glossaryPage;
         public static MelonPreferences_Entry<bool> TutorialsOffered { get; private set; }
@@ -156,20 +157,13 @@ namespace YargAccess
             Register("DuckAmount", Loc.T("Ducking Amount"),
                 Loc.T("How much quieter the song gets while a pattern plays, when Duck Music During Listen is on. 100% silences it."), DuckAmount);
 
-            var ahead = _category.CreateEntry("LookAheadMs", "300");
-            string[] times = { "150", "200", "250", "300", "350", "400", "500" };
-            if (Array.IndexOf(times, ahead.Value) < 0) ahead.Value = "300";
-            LookAhead = new NamedDropdown(ahead.Value, v => { ahead.Value = v; Save(); });
-            foreach (var t in times) LookAhead.Add(t, t == "300" ? Loc.F("{0} milliseconds, recommended", t) : Loc.F("{0} milliseconds", t));
-            Register("LookAhead", Loc.T("Look-ahead"),
-                Loc.T("How long before you must hit a note its sound plays, for guitar, bass and keys. Play what you hear as soon as you hear it. Raise it if you hit late, lower it if you hit early. 300 is recommended: time to hear the note, reach the fret and strum."), LookAhead);
-
-            var drumAhead = _category.CreateEntry("DrumLookAheadMs", "200");
-            if (Array.IndexOf(times, drumAhead.Value) < 0) drumAhead.Value = "200";
-            DrumLookAhead = new NamedDropdown(drumAhead.Value, v => { drumAhead.Value = v; Save(); });
-            foreach (var t in times) DrumLookAhead.Add(t, t == "200" ? Loc.F("{0} milliseconds, recommended", t) : Loc.F("{0} milliseconds", t));
-            Register("DrumLookAhead", Loc.T("Drums Look-ahead"),
-                Loc.T("How long before you must hit a drum note its sound plays. Hit what you hear as soon as you hear it. 200 is recommended: drums have no fret to reach, so the sound can come closer to the hit than on guitar."), DrumLookAhead);
+            NamedDropdown ahead, drumAhead;
+            LookAheadUnit = AddLookAhead("LookAhead", Loc.T("Look-ahead"), Loc.T("Look-ahead Unit"), "LookAheadMs", 300, out ahead,
+                Loc.T("How far ahead of a note its sound plays, for guitar, bass and keys, in the unit set above. In milliseconds this is a fixed offset: play what you hear as soon as you hear it, and raise it if you hit late or lower it if you hit early. 300 is recommended: time to hear the note, reach the fret and strum. In a note length or beats it is a dynamic offset: that many of them ahead, at the song's tempo at that moment."));
+            LookAhead = ahead;
+            DrumLookAheadUnit = AddLookAhead("DrumLookAhead", Loc.T("Drums Look-ahead"), Loc.T("Drums Look-ahead Unit"), "DrumLookAheadMs", 200, out drumAhead,
+                Loc.T("How far ahead of a drum note its sound plays, in the unit set above. In milliseconds this is a fixed offset: hit what you hear as soon as you hear it. 200 is recommended: drums have no fret to reach, so the sound can come closer to the hit than on guitar. In a note length or beats it is a dynamic offset: that many of them ahead, at the song's tempo at that moment."));
+            DrumLookAhead = drumAhead;
 
             var guide = _category.CreateEntry("PitchGuide", true);
             PitchGuide = new ToggleSetting(guide.Value, v => { guide.Value = v; Save(); });
@@ -195,6 +189,10 @@ namespace YargAccess
             CueRepeats = new ToggleSetting(repeats.Value, v => { repeats.Value = v; Save(); });
             Register("CueRepeats", Loc.T("Cue Repeated Notes"),
                 Loc.T("On: every note plays its sound ahead. Off: a run of the same fret or chord plays only the first one and holds its tone through the run, so busy passages stay readable: keep the fret down and strum on the hit bar sounds. Drums always play every note."), CueRepeats);
+
+            HoldReleases = Toggle("HoldReleasesFollowLookAhead", true);
+            Register("HoldReleasesFollowLookAhead", Loc.T("Hold Releases Follow Look-ahead"),
+                Loc.T("Recommended on. On: a held note's tone follows the Look-ahead you set for the mode: it stops one Look-ahead before the end of the hold, just as it started one Look-ahead before the note, so the whole hold is cued ahead of time and holds on one fret don't pile up and blur. Off: the tone doesn't follow the Look-ahead at its end and lasts until the end of the hold. This does not change how long you must hold a note: the Let go chime still plays at the real end of the hold, and you keep holding until you hear it. For guitar, bass, keys and pro keys, in Play What You Hear only. Listen and Repeat is not changed."), HoldReleases);
 
             var mono = _category.CreateEntry("MonoCues", false);
             MonoCues = new ToggleSetting(mono.Value, v => { mono.Value = v; Save(); });
@@ -295,6 +293,69 @@ namespace YargAccess
         {
             items.Add(new KeyValuePair<string, string>("listen", listenLine));
             items.Add(new KeyValuePair<string, string>("yourturn", Loc.T("Your turn: Listen and Repeat, your turn starts as this ends. Play the pattern back in the same rhythm")));
+        }
+
+        // The unit row and the step row of one look-ahead. The step row always has the steps 1 to 8 and says
+        // what each is in the unit chosen, so changing the unit changes what the steps mean and keeps the
+        // step. A look-ahead saved in milliseconds before there were units becomes the same step in milliseconds.
+        static NamedDropdown AddLookAhead(string id, string name, string unitRowName, string legacyKey, int legacyMs,
+            out NamedDropdown steps, string description)
+        {
+            var unitPref = _category.CreateEntry(id + "Unit", "ms");
+            if (!CueLead.IsUnit(unitPref.Value)) unitPref.Value = "ms";
+            var legacy = _category.CreateEntry(legacyKey, legacyMs.ToString());
+            var stepPref = _category.CreateEntry(id + "Step", "");
+            // The launcher's song preview reads the old millisecond entry, so it is kept in step while the unit
+            // is milliseconds. In a note length or beats the preview keeps the last millisecond value.
+            Action sync = () =>
+            {
+                int k;
+                if (unitPref.Value == "ms" && int.TryParse(stepPref.Value, out k) && k >= 1 && k <= CueLead.Steps)
+                    legacy.Value = CueLead.MsSteps[k - 1].ToString();
+            };
+            var unit = new NamedDropdown(unitPref.Value, v => { unitPref.Value = v; sync(); Save(); });
+            unit.Add("ms", Loc.T("Milliseconds"));
+            unit.Add("sixteenth", Loc.T("Sixteenth notes"));
+            unit.Add("eighth", Loc.T("Eighth notes"));
+            unit.Add("quarter", Loc.T("Quarter notes"));
+            unit.Add("half", Loc.T("Half notes"));
+            unit.Add("beat", Loc.T("Beats of the time signature"));
+            Register(id + "Unit", unitRowName,
+                Loc.T("Look-ahead is either a fixed offset or a dynamic one. Milliseconds is fixed: every sound plays the same amount of time before you hit it, whatever the tempo. A note length or beats is dynamic: every sound plays that many note lengths before you hit it, at the tempo the song has at that moment. When the song speeds up the time gets shorter and when it slows down the time gets longer, but the sound always sits the same distance ahead in the music. Beats are those of the time signature, an eighth note in 6 8 time and a quarter note in 4 4, and change where the time signature changes. The next setting sets how many."), unit);
+
+            int step;
+            if (!int.TryParse(stepPref.Value, out step) || step < 1 || step > CueLead.Steps)
+            {
+                int ms, at = int.TryParse(legacy.Value, out ms) ? Array.IndexOf(CueLead.MsSteps, ms) : -1;
+                step = at >= 0 ? at + 1 : Array.IndexOf(CueLead.MsSteps, legacyMs) + 1;
+                stepPref.Value = step.ToString();
+            }
+            int recommended = Array.IndexOf(CueLead.MsSteps, legacyMs) + 1;
+            steps = new NamedDropdown(step.ToString(), v => { stepPref.Value = v; sync(); Save(); });
+            for (int i = 1; i <= CueLead.Steps; i++)
+            {
+                int n = i;
+                steps.Add(n.ToString(), () => StepName(unit.Value, n, n == recommended));
+            }
+            Register(id, name, description, steps);
+            return unit;
+        }
+
+        // The look-ahead as it reads in a sentence, such as "300 milliseconds" or "2 quarter notes".
+        public static string LookAheadText(bool drums) { return StepName(CueLead.Unit(drums), CueLead.Step(drums), false); }
+
+        static string StepName(string unit, int n, bool recommended)
+        {
+            switch (unit)
+            {
+                case "sixteenth": return n == 1 ? Loc.F("{0} sixteenth note", n) : Loc.F("{0} sixteenth notes", n);
+                case "eighth": return n == 1 ? Loc.F("{0} eighth note", n) : Loc.F("{0} eighth notes", n);
+                case "quarter": return n == 1 ? Loc.F("{0} quarter note", n) : Loc.F("{0} quarter notes", n);
+                case "half": return n == 1 ? Loc.F("{0} half note", n) : Loc.F("{0} half notes", n);
+                case "beat": return n == 1 ? Loc.F("{0} beat", n) : Loc.F("{0} beats", n);
+            }
+            int ms = CueLead.MsSteps[n - 1];
+            return recommended ? Loc.F("{0} milliseconds, recommended", ms) : Loc.F("{0} milliseconds", ms);
         }
 
         static Page AddPage(string id, string tabName, string title, string description)
