@@ -1,0 +1,651 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using System.Threading.Tasks;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using YARG.Core.Audio;
+using YARG.Core.Chart;
+using YargAccess.Audio;
+
+namespace YargAccess
+{
+    // The key change editor (F10 in a song's pause menu). It sets where the note sounds change key for one
+    // chart, by bar and beat, and keeps them in KeyOverrides. It plays the song's own audio on a mixer of
+    // its own, so the pause menu is only the way in; Escape here opens the editor's menu, not the pause menu.
+    //
+    // Main screen: Left and Right move by beat, Up and Down by bar, Home and End to the song's ends. Space
+    // plays from the cursor or stops, Control+Space pauses and resumes, the left bracket moves the cursor to
+    // where playback is, Enter opens the key change at the cursor, Delete removes it, Control+S saves, Escape
+    // opens the menu, Control+Q leaves the editor and F4 or Control+R reloads the saved changes
+    // (both ask first when there are unsaved changes).
+    public static class KeyEditor
+    {
+        public static bool IsOpen { get; private set; }
+        static int _openedFrame = -1, _closedFrame = -1;
+        public static bool HoldsEscape => IsOpen || Time.frameCount == _closedFrame;
+
+        enum Mode { Main, Menu, Popup, Confirm }
+        enum Play { Idle, Playing, Paused }
+
+        static Mode _mode;
+        static Play _play;
+        static YARG.Gameplay.GameManager _gm;
+        static SongChart _chart;
+        static string _hash;
+        static readonly List<uint> _beats = new List<uint>();
+        static readonly List<int> _bars = new List<int>();
+        static int _pos;
+        static List<KeyOverrides.Change> _draft = new List<KeyOverrides.Change>();
+        static bool _dirty;
+        static bool _pendingExit;
+
+        const string Title = "Key change editor";
+
+        static void Say(string text, bool interrupt = true) { Captions.SayIn(Loc.T(Title), () => IsOpen, text, interrupt); }
+
+        public static void Reset() { Shut(false); }
+
+        // ---- opening and closing ----
+
+        public static void Open()
+        {
+            if (IsOpen) return;
+            try
+            {
+                _gm = GameplayContext.Manager;
+                if (_gm == null || _gm.Chart == null || _gm.Song == null) return;
+                _chart = _gm.Chart;
+                _hash = SongKey.CurrentHash();
+                if (_hash == null) { Captions.Say(Loc.T("This song has no chart hash, so key changes cannot be saved for it"), true); return; }
+                BuildGrid();
+                LoadDraft(true);
+                _pos = 0;
+                _mode = Mode.Main;
+                _play = Play.Idle;
+                _dirty = false;
+                IsOpen = true;
+                _openedFrame = Time.frameCount;
+                string intro = Loc.F("Key change editor. {0}. Left and Right move by beat, Up and Down by bar, Space plays or stops, Enter edits the key change here, Escape opens the menu, Control Q exits.", Where());
+                if (!ModSettings.FollowSongKey) intro += " " + Loc.T("Note Sound Key is not set to follow the song's key, so changes are only heard once it is.");
+                Say(intro);
+            }
+            catch (Exception ex) { ModLog.Warn("KeyEditor.Open", ex); IsOpen = false; }
+        }
+
+        static void Shut(bool say)
+        {
+            bool was = IsOpen;
+            IsOpen = false;
+            _closedFrame = Time.frameCount;
+            StopAudio();
+            _popup = null;
+            if (was && say) Captions.Say(Loc.T("Key change editor closed"), true);
+        }
+
+        // ---- the beat grid ----
+
+        static void BuildGrid()
+        {
+            _beats.Clear();
+            _bars.Clear();
+            var sync = _chart.SyncTrack;
+            try
+            {
+                foreach (var b in sync.Beatlines)
+                {
+                    if (_beats.Count > 0 && b.Tick <= _beats[_beats.Count - 1]) continue;
+                    if (b.Type == BeatlineType.Measure) _bars.Add(_beats.Count);
+                    _beats.Add(b.Tick);
+                }
+            }
+            catch { _beats.Clear(); _bars.Clear(); }
+            if (_beats.Count < 2 || _bars.Count < 1)
+            {
+                _beats.Clear();
+                _bars.Clear();
+                uint res = sync.Resolution > 0 ? sync.Resolution : 480;
+                uint last = CueLead.TickAt(sync, Math.Max(1.0, _gm.SongLength));
+                var bars = ListenRepeat.BarTicks(sync, 0, last, 0);
+                for (int i = 0; i < bars.Count; i++)
+                {
+                    _bars.Add(_beats.Count);
+                    uint stop = i + 1 < bars.Count ? bars[i + 1] : bars[i] + 4 * res;
+                    for (uint t = bars[i]; t < stop; t += res) _beats.Add(t);
+                }
+            }
+            if (_bars.Count == 0 || _bars[0] != 0) _bars.Insert(0, 0);
+        }
+
+        static int BarIndex(int beat)
+        {
+            int b = 0;
+            for (int i = 0; i < _bars.Count; i++) { if (_bars[i] <= beat) b = i; else break; }
+            return b;
+        }
+
+        static string Where(int beat = -1)
+        {
+            if (beat < 0) beat = _pos;
+            int bar = BarIndex(beat);
+            return Loc.F("Bar {0}, beat {1}", bar + 1, beat - _bars[bar] + 1);
+        }
+
+        static int BeatAt(uint tick)
+        {
+            int lo = 0, hi = _beats.Count - 1;
+            while (lo < hi)
+            {
+                int mid = (lo + hi + 1) / 2;
+                if (_beats[mid] <= tick) lo = mid; else hi = mid - 1;
+            }
+            return lo;
+        }
+
+        // ---- the key changes ----
+
+        static void LoadDraft(bool detectIfNone)
+        {
+            _draft = new List<KeyOverrides.Change>();
+            var saved = KeyOverrides.For(_hash);
+            if (saved != null) { foreach (var c in saved) _draft.Add(c.Copy()); return; }
+            if (!detectIfNone) return;
+            DetectDraft();
+        }
+
+        static void DetectDraft()
+        {
+            _draft = new List<KeyOverrides.Change>();
+            try
+            {
+                var found = KeyDetect.DetectSegments(_chart);
+                if (found != null)
+                    foreach (var s in found)
+                        _draft.Add(new KeyOverrides.Change { Tick = _draft.Count == 0 ? 0 : CueLead.TickAt(_chart.SyncTrack, s.Start), Tonic = s.Tonic, Minor = s.Minor });
+            }
+            catch (Exception ex) { ModLog.Warn("KeyEditor.Detect", ex); }
+            if (_draft.Count == 0) _draft.Add(new KeyOverrides.Change());
+        }
+
+        static KeyOverrides.Change At(uint tick)
+        {
+            KeyOverrides.Change cur = null;
+            foreach (var c in _draft) if (c.Tick <= tick && (cur == null || c.Tick >= cur.Tick)) cur = c;
+            return cur ?? (_draft.Count > 0 ? _draft[0] : null);
+        }
+
+        static KeyOverrides.Change Exactly(uint tick)
+        {
+            foreach (var c in _draft) if (c.Tick == tick) return c;
+            return null;
+        }
+
+        static readonly string[] NoteNames = { "C", "C sharp", "D", "D sharp", "E", "F", "F sharp", "G", "G sharp", "A", "A sharp", "B" };
+        static string Note(int midi) { return NoteNames[((midi % 12) + 12) % 12] + " " + (midi / 12 - 1); }
+        static string Root(int tonic) { return NoteNames[((tonic % 12) + 12) % 12]; }
+        static string Tonality(bool minor) { return minor ? Loc.T("Minor") : Loc.T("Major"); }
+
+        static string Describe(KeyOverrides.Change c)
+        {
+            if (c == null) return Loc.T("no key");
+            if (!c.Custom) return Root(c.Tonic) + " " + Tonality(c.Minor);
+            return Loc.F("custom scale, {0}, {1}, {2}, {3}, {4}", Note(c.Tones[0]), Note(c.Tones[1]), Note(c.Tones[2]), Note(c.Tones[3]), Note(c.Tones[4]));
+        }
+
+        static void Move(int beat, bool full = true)
+        {
+            _pos = Math.Max(0, Math.Min(_beats.Count - 1, beat));
+            var here = Exactly(_beats[_pos]);
+            string text = Where() + ". " + Describe(At(_beats[_pos]));
+            if (here != null) text += ". " + Loc.T("A key change starts here");
+            Say(text);
+        }
+
+        // ---- playback ----
+
+        static Task<StemMixer> _loading;
+        static StemMixer _mixer;
+        static bool _wantPlay;
+        static double _from;
+
+        static double Offset() { try { return _gm.Song.SongOffsetSeconds; } catch { return 0; } }
+
+        static void StopAudio()
+        {
+            _play = Play.Idle;
+            _wantPlay = false;
+            try { if (_mixer != null) _mixer.Dispose(); } catch { }
+            _mixer = null;
+            _loading = null;
+        }
+
+        static object Call(string name, params object[] args)
+        {
+            if (_mixer == null) return null;
+            foreach (var m in _mixer.GetType().GetMethods(BindingFlags.Public | BindingFlags.Instance))
+            {
+                if (m.Name != name) continue;
+                var ps = m.GetParameters();
+                if (ps.Length < args.Length) continue;
+                var full = new object[ps.Length];
+                bool ok = true;
+                for (int i = 0; i < ps.Length; i++)
+                {
+                    if (i < args.Length)
+                    {
+                        object a = args[i];
+                        try { full[i] = Convert.ChangeType(a, ps[i].ParameterType); } catch { ok = false; break; }
+                    }
+                    else if (ps[i].HasDefaultValue) full[i] = ps[i].DefaultValue;
+                    else if (ps[i].ParameterType == typeof(bool)) full[i] = false;
+                    else { ok = false; break; }
+                }
+                if (!ok) continue;
+                try { return m.Invoke(_mixer, full); } catch (Exception ex) { ModLog.Warn("KeyEditor." + name, ex); return null; }
+            }
+            return null;
+        }
+
+        static void PlayFrom(double chartTime)
+        {
+            _from = Math.Max(0, chartTime);
+            if (_mixer == null)
+            {
+                _wantPlay = true;
+                if (_loading == null)
+                {
+                    var song = _gm.Song;
+                    double vol = YARG.Settings.SettingsManager.Settings.MusicPlayerVolume.Value;
+                    _loading = Task.Run(() => song.LoadAudio(1f, vol, SongStem.Crowd));
+                    Say(Loc.T("Loading the song"));
+                }
+                return;
+            }
+            Call("SetPosition", _from + Offset());
+            Call("Play");
+            _play = Play.Playing;
+            Say(Loc.F("Playing from {0}", Where()));
+        }
+
+        static double PlayheadTime()
+        {
+            object o = Call("GetPosition");
+            return o is double ? (double) o - Offset() : _from;
+        }
+
+        static void Space()
+        {
+            if (_play != Play.Idle)
+            {
+                int at = BeatAt(CueLead.TickAt(_chart.SyncTrack, Math.Max(0, PlayheadTime())));
+                Call("Pause");
+                _play = Play.Idle;
+                _stopBeat = at;
+                Say(Loc.F("Stopped at {0}", Where(at)));
+                return;
+            }
+            PlayFrom(_chart.SyncTrack.TickToTime(_beats[_pos]));
+        }
+
+        static int _stopBeat = -1;
+
+        static void CtrlSpace()
+        {
+            if (_play == Play.Playing) { Call("Pause"); _play = Play.Paused; Say(Loc.F("Paused at {0}", Where(BeatAt(CueLead.TickAt(_chart.SyncTrack, Math.Max(0, PlayheadTime())))))); }
+            else if (_play == Play.Paused) { Call("Play"); _play = Play.Playing; Say(Loc.T("Resumed")); }
+            else Say(Loc.T("Nothing is playing"));
+        }
+
+        static void JumpToPlayback()
+        {
+            int at;
+            if (_play != Play.Idle) at = BeatAt(CueLead.TickAt(_chart.SyncTrack, Math.Max(0, PlayheadTime())));
+            else if (_stopBeat >= 0) at = _stopBeat;
+            else { Say(Loc.T("Nothing has played yet")); return; }
+            Move(at);
+        }
+
+        static void Poll()
+        {
+            if (_loading != null && _loading.IsCompleted && _mixer == null)
+            {
+                try { _mixer = _loading.Result; } catch (Exception ex) { ModLog.Warn("KeyEditor.Load", ex); }
+                _loading = null;
+                if (_mixer == null) { Say(Loc.T("The song's audio could not be loaded")); _wantPlay = false; }
+                else if (_wantPlay) { _wantPlay = false; PlayFrom(_from); }
+            }
+        }
+
+        // ---- editing one key change (the popup) ----
+
+        class Row
+        {
+            public string Label;
+            public Func<string> Value;
+            public Action<int, bool> Adjust;
+            public Action Activate;
+        }
+
+        static List<Row> _popup;
+        static int _row;
+        static KeyOverrides.Change _edit;
+        static bool _transposing;
+        static int _tTonic;
+        static bool _tMinor;
+
+        static void OpenPopup()
+        {
+            uint tick = _beats[_pos];
+            var here = Exactly(tick) ?? At(tick);
+            _edit = here != null ? here.Copy() : new KeyOverrides.Change();
+            _transposing = false;
+            BuildRows();
+            _mode = Mode.Popup;
+            _row = 0;
+            Say(Loc.F("Key change at {0}", Where()) + ". " + RowText());
+        }
+
+        static void BuildRows()
+        {
+            var rows = new List<Row>();
+            var c = _edit;
+            rows.Add(new Row
+            {
+                Label = Loc.T("Key type"),
+                Value = () => c.Custom ? Loc.T("Custom scale") : Loc.T("Standard key"),
+                Adjust = (d, big) => { ToggleType(); }
+            });
+            if (!c.Custom)
+            {
+                rows.Add(new Row { Label = Loc.T("Root"), Value = () => Root(c.Tonic), Adjust = (d, big) => { c.Tonic = (((c.Tonic + d * (big ? 7 : 1)) % 12) + 12) % 12; } });
+                rows.Add(new Row { Label = Loc.T("Tonality"), Value = () => Tonality(c.Minor), Adjust = (d, big) => { c.Minor = !c.Minor; } });
+            }
+            else
+            {
+                for (int i = 0; i < 5; i++)
+                {
+                    int k = i;
+                    rows.Add(new Row { Label = Loc.F("Tone {0}", i + 1), Value = () => Note(c.Tones[k]), Adjust = (d, big) => { c.Tones[k] = KeyOverrides.Clamp(c.Tones[k] + d * (big ? 12 : 1)); } });
+                }
+                rows.Add(new Row { Label = Loc.T("Hold end sound"), Value = () => Note(c.HoldEnd), Adjust = (d, big) => { c.HoldEnd = KeyOverrides.Clamp(c.HoldEnd + d * (big ? 12 : 1)); } });
+                rows.Add(new Row { Label = Loc.T("Hold dropped sound"), Value = () => Note(c.Dropped), Adjust = (d, big) => { c.Dropped = KeyOverrides.Clamp(c.Dropped + d * (big ? 12 : 1)); } });
+                rows.Add(new Row { Label = Loc.T("Star power root"), Value = () => Note(c.SpRoot), Adjust = (d, big) => { c.SpRoot = KeyOverrides.Clamp(c.SpRoot + d * (big ? 12 : 1)); } });
+                rows.Add(new Row { Label = Loc.T("Star power tonality"), Value = () => Tonality(c.SpMinor), Adjust = (d, big) => { c.SpMinor = !c.SpMinor; } });
+            }
+            rows.Add(new Row { Label = Loc.T("Apply"), Activate = ApplyEdit });
+            _popup = rows;
+        }
+
+        static void ToggleType()
+        {
+            var c = _edit;
+            if (!c.Custom)
+            {
+                var sc = CueBank.Scale.Named(c.Tonic, c.Minor);
+                c.Tones = (int[]) sc.Tones.Clone();
+                c.HoldEnd = sc.HoldEnd; c.Dropped = sc.Dropped; c.SpRoot = sc.SpRoot; c.SpMinor = sc.SpMinor;
+                c.Custom = true;
+            }
+            else c.Custom = false;
+            BuildRows();
+        }
+
+        static string RowText()
+        {
+            var r = _popup[_row];
+            return r.Value != null ? r.Label + ", " + r.Value() : Loc.F("{0}, button", r.Label);
+        }
+
+        static void ApplyEdit()
+        {
+            if (_transposing)
+            {
+                KeyOverrides.Transpose(_draft, _tTonic, _tMinor);
+                _dirty = true;
+                _popup = null;
+                _mode = Mode.Main;
+                Say(Loc.F("All key changes moved to start in {0}", Root(_tTonic) + " " + Tonality(_tMinor)));
+                return;
+            }
+            uint tick = _beats[_pos];
+            _edit.Tick = tick;
+            var old = Exactly(tick);
+            if (old != null) _draft.Remove(old);
+            _draft.Add(_edit);
+            _draft.Sort((a, b) => a.Tick.CompareTo(b.Tick));
+            _dirty = true;
+            _popup = null;
+            _mode = Mode.Main;
+            Say(Loc.F("Key change set at {0}: {1}", Where(), Describe(_edit)));
+        }
+
+        static void OpenTranspose()
+        {
+            var first = _draft.Count > 0 ? _draft[0] : new KeyOverrides.Change();
+            _tTonic = first.Custom ? ((first.SpRoot % 12) + 12) % 12 : first.Tonic;
+            _tMinor = first.Custom ? first.SpMinor : first.Minor;
+            _transposing = true;
+            _popup = new List<Row>
+            {
+                new Row { Label = Loc.T("Starting root"), Value = () => Root(_tTonic), Adjust = (d, big) => { _tTonic = (((_tTonic + d) % 12) + 12) % 12; } },
+                new Row { Label = Loc.T("Starting tonality"), Value = () => Tonality(_tMinor), Adjust = (d, big) => { _tMinor = !_tMinor; } },
+                new Row { Label = Loc.T("Apply"), Activate = ApplyEdit }
+            };
+            _mode = Mode.Popup;
+            _row = 0;
+            Say(Loc.T("Move every key change to a new starting key. Standard keys keep their tonality when the starting tonality is unchanged, and take the new tonality when it differs.") + " " + RowText());
+        }
+
+        // ---- the menu (Escape) ----
+
+        static readonly string[] MenuItems =
+        {
+            "Keep editing", "Quick play the song with these changes", "Save", "Save and exit", "Exit without saving",
+            "Reload the saved changes", "Start over from the detected keys", "Move every key change to a new starting key"
+        };
+        static int _item;
+
+        static string MenuText() { return Loc.T(MenuItems[_item]) + ", " + (_item + 1) + " of " + MenuItems.Length; }
+
+        static void OpenMenu()
+        {
+            _mode = Mode.Menu;
+            _item = 0;
+            Say(Loc.T("Editor menu") + ". " + MenuText());
+        }
+
+        static bool Save()
+        {
+            if (!KeyOverrides.Set(_hash, _draft)) { Say(Loc.T("The key changes could not be saved")); return false; }
+            _dirty = false;
+            return true;
+        }
+
+        static void Choose()
+        {
+            switch (_item)
+            {
+                case 0: _mode = Mode.Main; Say(Loc.T("Editing") + ". " + Where()); break;
+                case 1: QuickPlay(); break;
+                case 2: if (Save()) { _mode = Mode.Main; Say(Loc.T("Saved")); } break;
+                case 3: if (Save()) Shut(true); break;
+                case 4: Shut(true); break;
+                case 5: RequestReload(); break;
+                case 6: DetectDraft(); _dirty = true; _mode = Mode.Main; Say(Loc.T("Back to the detected keys")); break;
+                case 7: OpenTranspose(); break;
+            }
+        }
+
+        // Saves, closes the editor and restarts the song, so the chart loads with the new key changes.
+        static void QuickPlay()
+        {
+            if (!Save()) return;
+            var gm = _gm;
+            Shut(false);
+            try
+            {
+                var f = typeof(YARG.Gameplay.GameManager).GetField("_pauseMenu", BindingFlags.NonPublic | BindingFlags.Instance);
+                var pm = f != null ? f.GetValue(gm) : null;
+                var restart = pm != null ? pm.GetType().GetMethod("Restart", BindingFlags.Public | BindingFlags.Instance) : null;
+                if (restart == null) { Captions.Say(Loc.T("Saved. The song could not be restarted from here, so restart it from the pause menu."), true); return; }
+                Captions.Say(Loc.T("Saved. Restarting the song with these key changes"), true);
+                restart.Invoke(pm, null);
+            }
+            catch (Exception ex)
+            {
+                ModLog.Warn("KeyEditor.QuickPlay", ex);
+                Captions.Say(Loc.T("Saved. The song could not be restarted from here, so restart it from the pause menu."), true);
+            }
+        }
+
+        // ---- keys ----
+
+        static bool Ctrl(Keyboard kb) { return kb.leftCtrlKey.isPressed || kb.rightCtrlKey.isPressed; }
+
+        // Runs before the menu keys; true while the editor is open.
+        public static bool Tick()
+        {
+            if (!IsOpen) return false;
+            if (Time.frameCount == _openedFrame) return true;
+            try
+            {
+                if (GameplayContext.Manager == null || !ReferenceEquals(GameplayContext.Manager, _gm)) { Shut(false); return false; }
+                Poll();
+                var kb = Keyboard.current;
+                if (kb == null) return true;
+                switch (_mode)
+                {
+                    case Mode.Main: MainKeys(kb); break;
+                    case Mode.Menu: MenuKeys(kb); break;
+                    case Mode.Confirm: ConfirmKeys(kb); break;
+                    default: PopupKeys(kb); break;
+                }
+            }
+            catch (Exception ex) { ModLog.Warn("KeyEditor.Tick", ex); Shut(false); }
+            return true;
+        }
+
+        static void MainKeys(Keyboard kb)
+        {
+            bool ctrl = Ctrl(kb);
+            if (ctrl && kb.qKey.wasPressedThisFrame) { RequestExit(); return; }
+            if (kb.f4Key.wasPressedThisFrame || (ctrl && kb.rKey.wasPressedThisFrame)) { RequestReload(); return; }
+            if (ctrl && kb.sKey.wasPressedThisFrame) { if (Save()) Say(Loc.T("Saved")); return; }
+            if (ctrl && kb.spaceKey.wasPressedThisFrame) { CtrlSpace(); return; }
+            if (kb.spaceKey.wasPressedThisFrame) { Space(); return; }
+            if (kb.leftBracketKey.wasPressedThisFrame) { JumpToPlayback(); return; }
+            if (kb.leftArrowKey.wasPressedThisFrame) Move(_pos - 1);
+            else if (kb.rightArrowKey.wasPressedThisFrame) Move(_pos + 1);
+            else if (kb.upArrowKey.wasPressedThisFrame) Move(BarStart(BarIndex(_pos) - 1));
+            else if (kb.downArrowKey.wasPressedThisFrame) Move(BarStart(BarIndex(_pos) + 1));
+            else if (kb.homeKey.wasPressedThisFrame) Move(0);
+            else if (kb.endKey.wasPressedThisFrame) Move(_beats.Count - 1);
+            else if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) OpenPopup();
+            else if (kb.deleteKey.wasPressedThisFrame) DeleteHere();
+            else if (kb.escapeKey.wasPressedThisFrame) OpenMenu();
+        }
+
+        static int BarStart(int bar) { return _bars[Math.Max(0, Math.Min(_bars.Count - 1, bar))]; }
+
+        static void DeleteHere()
+        {
+            var here = Exactly(_beats[_pos]);
+            if (here == null) { Say(Loc.T("There is no key change here")); return; }
+            if (_draft.Count < 2) { Say(Loc.T("The song needs at least one key, so the last one cannot be removed")); return; }
+            _draft.Remove(here);
+            // The first key always starts at the beginning of the song.
+            _dirty = true;
+            Say(Loc.F("Key change removed. {0} is now {1}", Where(), Describe(At(_beats[_pos]))));
+        }
+
+        // Leaving or reloading with unsaved changes asks first: Enter discards them, S saves, Escape cancels.
+        static void RequestExit()
+        {
+            if (!_dirty) { Shut(true); return; }
+            _pendingExit = true;
+            Ask();
+        }
+
+        static void RequestReload()
+        {
+            if (!_dirty) { DoReload(); return; }
+            _pendingExit = false;
+            Ask();
+        }
+
+        static void Ask()
+        {
+            _mode = Mode.Confirm;
+            Say(Loc.T("There are unsaved changes. Enter discards them and continues, S saves first, Escape cancels."));
+        }
+
+        static void DoReload()
+        {
+            LoadDraft(true);
+            _dirty = false;
+            _mode = Mode.Main;
+            Say(Loc.T("Reloaded the saved changes") + ". " + Where());
+        }
+
+        static void ConfirmKeys(Keyboard kb)
+        {
+            if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) { _dirty = false; if (_pendingExit) Shut(true); else DoReload(); }
+            else if (kb.sKey.wasPressedThisFrame) { if (Save()) { if (_pendingExit) Shut(true); else DoReload(); } }
+            else if (kb.escapeKey.wasPressedThisFrame || kb.backspaceKey.wasPressedThisFrame) { _mode = Mode.Main; Say(Loc.T("Cancelled") + ". " + Where()); }
+        }
+
+        static void MenuKeys(Keyboard kb)
+        {
+            if (Ctrl(kb) && kb.qKey.wasPressedThisFrame) { RequestExit(); return; }
+            if (kb.f4Key.wasPressedThisFrame || (Ctrl(kb) && kb.rKey.wasPressedThisFrame)) { RequestReload(); return; }
+            if (kb.upArrowKey.wasPressedThisFrame) { _item = (_item + MenuItems.Length - 1) % MenuItems.Length; Say(MenuText()); }
+            else if (kb.downArrowKey.wasPressedThisFrame) { _item = (_item + 1) % MenuItems.Length; Say(MenuText()); }
+            else if (kb.homeKey.wasPressedThisFrame) { _item = 0; Say(MenuText()); }
+            else if (kb.endKey.wasPressedThisFrame) { _item = MenuItems.Length - 1; Say(MenuText()); }
+            else if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame) Choose();
+            else if (kb.escapeKey.wasPressedThisFrame || kb.backspaceKey.wasPressedThisFrame) { _mode = Mode.Main; Say(Loc.T("Editing") + ". " + Where()); }
+        }
+
+        static void PopupKeys(Keyboard kb)
+        {
+            bool big = kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed;
+            if (Ctrl(kb) && kb.sKey.wasPressedThisFrame) { ApplyEdit(); return; }
+            if (kb.upArrowKey.wasPressedThisFrame) { _row = (_row + _popup.Count - 1) % _popup.Count; Say(RowText()); }
+            else if (kb.downArrowKey.wasPressedThisFrame) { _row = (_row + 1) % _popup.Count; Say(RowText()); }
+            else if (kb.homeKey.wasPressedThisFrame) { _row = 0; Say(RowText()); }
+            else if (kb.endKey.wasPressedThisFrame) { _row = _popup.Count - 1; Say(RowText()); }
+            else if (kb.leftArrowKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame)
+            {
+                var r = _popup[_row];
+                if (r.Adjust == null) return;
+                r.Adjust(kb.rightArrowKey.wasPressedThisFrame ? 1 : -1, big);
+                if (_row >= _popup.Count) _row = _popup.Count - 1;
+                Say(r.Value != null ? r.Value() : RowText());
+            }
+            else if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame)
+            {
+                var r = _popup[_row];
+                if (r.Activate != null) r.Activate();
+                else if (r.Adjust != null) { r.Adjust(1, false); Say(RowText()); }
+            }
+            else if (kb.escapeKey.wasPressedThisFrame || kb.backspaceKey.wasPressedThisFrame)
+            {
+                _popup = null;
+                _mode = Mode.Main;
+                Say(Loc.T("Closed without applying") + ". " + Where());
+            }
+        }
+    }
+}
+
+namespace YargAccess.Patches
+{
+    // Escape in the editor is the editor's menu, not the pause menu's resume.
+    [HarmonyLib.HarmonyPatch(typeof(YARG.Gameplay.GameManager), "SetPaused")]
+    static class KeyEditorPausePatch
+    {
+        static bool Prepare() => PatchGuard.Has(typeof(YARG.Gameplay.GameManager), "SetPaused");
+
+        static bool Prefix() => !KeyEditor.HoldsEscape;
+    }
+}

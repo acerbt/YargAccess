@@ -30,6 +30,7 @@ namespace YargAccess
             PracticeAssist.Reset();
             HelpList.Reset();
             SettingsPanel.Reset();
+            KeyEditor.Reset();
             HighwaySound.Reset();
             DrumSound.Reset();
             ProKeysSound.Reset();

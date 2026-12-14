@@ -80,6 +80,7 @@ namespace YargAccess
             if (TextEdit.Tick()) return;
             if (HelpList.Tick()) return;
             if (SettingsPanel.Tick()) return;
+            if (KeyEditor.Tick()) return;
             if (ButtonTest.Tick()) return;
             if (DrumButtonTest.Tick()) return;
             if (KeysButtonTest.Tick()) return;
@@ -143,6 +144,9 @@ namespace YargAccess
                 // plays, F3 slows it instead).
                 if (kb.f3Key.wasPressedThisFrame && (!inGameplay || paused) && !typing && !FileBrowserNavigator.IsActive
                     && !DialogNavigator.IsActive) SettingsPanel.Open();
+
+                // F10 in a song's pause menu: the key change editor.
+                if (kb.f10Key.wasPressedThisFrame && inGameplay && paused && !typing && !DialogNavigator.IsActive) KeyEditor.Open();
 
                 if (!paused)
                 {
