@@ -18,7 +18,7 @@ namespace YargAccess
     // song plays, moving the cursor moves playback with it. Space plays from the cursor, or stops and takes the
     // cursor back to where playback last started; Control+Space plays from the cursor, or pauses and moves the
     // cursor to where playback is. Tab and Shift+Tab move between key changes, Enter opens the key change at the
-    // cursor, Delete removes it, Control+Z and Control+Y undo and redo, Control+G goes to a bar and beat, Control+S saves, F5 or Control+R
+    // cursor, Delete removes it, Control+Z and Control+Y undo and redo, Control+G goes to a bar and beat, = and - move the key at the cursor a semitone, M and Shift+M make it minor or major, Control+S saves, F5 or Control+R
     // reloads the saved changes and Control+Q leaves the editor (both ask first when there are unsaved
     // changes). Escape opens the editor's menu.
     public static class KeyEditor
@@ -89,7 +89,7 @@ namespace YargAccess
                 var tk = Keyboard.current;
                 if (tk != null) { tk.onTextInput -= OnText; tk.onTextInput += OnText; }
                 string intro = Loc.F("Key change editor. {0}. Left and Right move by beat, Up and Down by bar, Space plays or stops, Enter edits the key change here, Escape opens the menu, Control Q exits.", Where());
-                Say(intro + " " + Loc.T("Tab and Shift Tab move between key changes, Delete removes one, Control Z and Control Y undo and redo.") + " " + Loc.T("Control G goes to a bar and beat."));
+                Say(intro + " " + Loc.T("Tab and Shift Tab move between key changes, Delete removes one, Control Z and Control Y undo and redo.") + " " + Loc.T("Control G goes to a bar and beat.") + " " + Loc.T("Equals and Minus change the key by a semitone, M makes it minor and Shift M makes it major."));
             }
             catch (Exception ex) { ModLog.Warn("KeyEditor.Open", ex); IsOpen = false; }
         }
@@ -707,6 +707,12 @@ namespace YargAccess
             if (ctrl && kb.yKey.wasPressedThisFrame) { Redo(); return; }
             if (kb.tabKey.wasPressedThisFrame) { CycleChange(shift ? -1 : 1); return; }
             if (ctrl && kb.gKey.wasPressedThisFrame) { OpenGoTo(); return; }
+            if (!ctrl)
+            {
+                if (kb.equalsKey.wasPressedThisFrame || kb.numpadPlusKey.wasPressedThisFrame) { NudgeKey(1, -1); return; }
+                if (kb.minusKey.wasPressedThisFrame || kb.numpadMinusKey.wasPressedThisFrame) { NudgeKey(-1, -1); return; }
+                if (kb.mKey.wasPressedThisFrame) { NudgeKey(0, shift ? 0 : 1); return; }
+            }
             if (ctrl && kb.spaceKey.wasPressedThisFrame) { CtrlSpace(); return; }
             if (kb.spaceKey.wasPressedThisFrame) { Space(); return; }
             if (kb.leftArrowKey.wasPressedThisFrame) Move(_pos - 1);
@@ -781,6 +787,29 @@ namespace YargAccess
                 Call("SetPosition", _from + Offset());
             }
             Say(Loc.F("Key change {0} of {1}", target + 1, sorted.Count) + ". " + Where() + ". " + Describe(sorted[target]));
+        }
+
+        // = and - raise and lower the key at the cursor by a semitone, m makes it minor and Shift+M major, as a chord
+        // symbol would. Only for a standard key: a custom scale is edited with Enter. If no key change starts at
+        // the cursor, one is made there from the key in effect.
+        static void NudgeKey(int step, int tonality)
+        {
+            uint tick = _beats[_pos];
+            var here = Exactly(tick);
+            var cur = here ?? At(tick);
+            if (cur == null) return;
+            if (cur.Custom) { Say(Loc.T("That key is a custom scale. Press Enter to edit it.")); return; }
+            var c = cur.Copy();
+            c.Tick = tick;
+            c.Tonic = (((c.Tonic + step) % 12) + 12) % 12;
+            if (tonality >= 0) c.Minor = tonality == 1;
+            if (step == 0 && c.Minor == cur.Minor) { Say(Loc.F("It is already {0}", Describe(cur))); return; }
+            Remember();
+            if (here != null) _draft.Remove(here);
+            _draft.Add(c);
+            _draft.Sort((a, b) => a.Tick.CompareTo(b.Tick));
+            _dirty = true;
+            Say(Loc.F("Key change set at {0}: {1}", Where(), Describe(c)));
         }
 
         static int BarStart(int bar) { return _bars[Math.Max(0, Math.Min(_bars.Count - 1, bar))]; }

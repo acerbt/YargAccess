@@ -1699,5 +1699,8 @@
   "Enter a bar from 1 to {0}": "Introduce un compás del 1 al {0}",
   "Go": "Ir",
   "Go to a bar and beat. Type a number in each field, Enter moves to the next one, Escape cancels.": "Ir a un compás y pulso. Escribe un número en cada campo, Intro pasa al siguiente, Escape cancela.",
-  "Type a number from {0} to {1}": "Escribe un número del {0} al {1}"
+  "Type a number from {0} to {1}": "Escribe un número del {0} al {1}",
+  "Equals and Minus change the key by a semitone, M makes it minor and Shift M makes it major.": "Igual y Menos cambian la tonalidad un semitono, M la hace menor y Mayús M la hace mayor.",
+  "It is already {0}": "Ya es {0}",
+  "That key is a custom scale. Press Enter to edit it.": "Esa tonalidad es una escala personalizada. Pulsa Intro para editarla."
 }

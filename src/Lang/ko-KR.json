@@ -1699,5 +1699,8 @@
   "Enter a bar from 1 to {0}": "마디는 1부터 {0}까지로 입력하세요",
   "Go": "이동",
   "Go to a bar and beat. Type a number in each field, Enter moves to the next one, Escape cancels.": "마디와 박으로 이동합니다. 각 칸에 숫자를 입력하고, Enter로 다음 칸으로 이동하며, Escape로 취소합니다.",
-  "Type a number from {0} to {1}": "{0}부터 {1}까지의 숫자를 입력하세요"
+  "Type a number from {0} to {1}": "{0}부터 {1}까지의 숫자를 입력하세요",
+  "Equals and Minus change the key by a semitone, M makes it minor and Shift M makes it major.": "= 와 - 는 조성을 반음씩 바꾸고, M은 단조로, Shift+M은 장조로 바꿉니다.",
+  "It is already {0}": "이미 {0}입니다",
+  "That key is a custom scale. Press Enter to edit it.": "이 조성은 사용자 지정 음계입니다. Enter를 눌러 편집하세요."
 }
