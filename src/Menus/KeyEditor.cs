@@ -17,7 +17,7 @@ namespace YargAccess
     // Main screen: Left and Right move by beat, Up and Down by bar, Home and End to the song's ends. Space
     // plays from the cursor or stops, Control+Space pauses and resumes, the left bracket moves the cursor to
     // where playback is, Enter opens the key change at the cursor, Delete removes it, Control+S saves, Escape
-    // opens the menu, Control+Q leaves the editor and F4 or Control+R reloads the saved changes
+    // opens the menu, Control+Q leaves the editor and F5 or Control+R reloads the saved changes
     // (both ask first when there are unsaved changes).
     public static class KeyEditor
     {
@@ -532,7 +532,7 @@ namespace YargAccess
         {
             bool ctrl = Ctrl(kb);
             if (ctrl && kb.qKey.wasPressedThisFrame) { RequestExit(); return; }
-            if (kb.f4Key.wasPressedThisFrame || (ctrl && kb.rKey.wasPressedThisFrame)) { RequestReload(); return; }
+            if (kb.f5Key.wasPressedThisFrame || (ctrl && kb.rKey.wasPressedThisFrame)) { RequestReload(); return; }
             if (ctrl && kb.sKey.wasPressedThisFrame) { if (Save()) Say(Loc.T("Saved")); return; }
             if (ctrl && kb.spaceKey.wasPressedThisFrame) { CtrlSpace(); return; }
             if (kb.spaceKey.wasPressedThisFrame) { Space(); return; }
@@ -600,7 +600,7 @@ namespace YargAccess
         static void MenuKeys(Keyboard kb)
         {
             if (Ctrl(kb) && kb.qKey.wasPressedThisFrame) { RequestExit(); return; }
-            if (kb.f4Key.wasPressedThisFrame || (Ctrl(kb) && kb.rKey.wasPressedThisFrame)) { RequestReload(); return; }
+            if (kb.f5Key.wasPressedThisFrame || (Ctrl(kb) && kb.rKey.wasPressedThisFrame)) { RequestReload(); return; }
             if (kb.upArrowKey.wasPressedThisFrame) { _item = (_item + MenuCount - 1) % MenuCount; Say(MenuText()); }
             else if (kb.downArrowKey.wasPressedThisFrame) { _item = (_item + 1) % MenuCount; Say(MenuText()); }
             else if (kb.homeKey.wasPressedThisFrame) { _item = 0; Say(MenuText()); }
