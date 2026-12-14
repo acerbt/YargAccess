@@ -557,6 +557,14 @@ namespace YargAccess
         {
             if (_transposing)
             {
+                var first0 = _draft.Count > 0 ? _draft[0] : null;
+                if (first0 != null && !first0.Custom && first0.Tonic == _tTonic && first0.Minor == _tMinor)
+                {
+                    _popup = null;
+                    _mode = Mode.Main;
+                    Say(Loc.T("Nothing changed"));
+                    return;
+                }
                 Remember();
                 KeyOverrides.Transpose(_draft, _tTonic, _tMinor);
                 _dirty = true;
@@ -567,8 +575,16 @@ namespace YargAccess
             }
             uint tick = _beats[_pos];
             _edit.Tick = tick;
-            Remember();
             var old = Exactly(tick);
+            // Nothing changed from the key already in effect here: no new change point.
+            if (Same(_edit, old ?? At(tick)))
+            {
+                _popup = null;
+                _mode = Mode.Main;
+                Say(Loc.T("Nothing changed"));
+                return;
+            }
+            Remember();
             if (old != null) _draft.Remove(old);
             _draft.Add(_edit);
             _draft.Sort((a, b) => a.Tick.CompareTo(b.Tick));
@@ -576,6 +592,14 @@ namespace YargAccess
             _popup = null;
             _mode = Mode.Main;
             Say(Loc.F("Key change set at {0}: {1}", Where(), Describe(_edit)));
+        }
+
+        static bool Same(KeyOverrides.Change a, KeyOverrides.Change b)
+        {
+            if (a == null || b == null || a.Custom != b.Custom) return false;
+            if (!a.Custom) return a.Tonic == b.Tonic && a.Minor == b.Minor;
+            for (int i = 0; i < 5; i++) if (a.Tones[i] != b.Tones[i]) return false;
+            return a.HoldEnd == b.HoldEnd && a.Dropped == b.Dropped && a.SpRoot == b.SpRoot && a.SpMinor == b.SpMinor;
         }
 
         static void OpenTranspose()

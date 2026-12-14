@@ -1702,5 +1702,6 @@
   "Type a number from {0} to {1}": "Wpisz liczbę od {0} do {1}",
   "Equals and Minus change the key by a semitone, M makes it minor and Shift M makes it major.": "Równa się i Minus zmieniają tonację o półton, M ustawia moll, a Shift M dur.",
   "It is already {0}": "To już {0}",
-  "That key is a custom scale. Press Enter to edit it.": "Ta tonacja to skala własna. Naciśnij Enter, aby ją edytować."
+  "That key is a custom scale. Press Enter to edit it.": "Ta tonacja to skala własna. Naciśnij Enter, aby ją edytować.",
+  "Nothing changed": "Nic się nie zmieniło"
 }

@@ -1702,5 +1702,6 @@
   "Type a number from {0} to {1}": "Digita un numero da {0} a {1}",
   "Equals and Minus change the key by a semitone, M makes it minor and Shift M makes it major.": "Uguale e Meno cambiano la tonalità di un semitono, M la rende minore e Maiusc M la rende maggiore.",
   "It is already {0}": "È già {0}",
-  "That key is a custom scale. Press Enter to edit it.": "Questa tonalità è una scala personalizzata. Premi Invio per modificarla."
+  "That key is a custom scale. Press Enter to edit it.": "Questa tonalità è una scala personalizzata. Premi Invio per modificarla.",
+  "Nothing changed": "Nulla è cambiato"
 }
