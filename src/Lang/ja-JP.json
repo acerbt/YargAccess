@@ -1704,9 +1704,5 @@
   "That key is a custom scale. Press Enter to edit it.": "この調はカスタムスケールです。Enter で編集してください。",
   "Nothing changed": "変更はありません",
   "The key the note sounds play in for this song. Follow the song uses the song's own key. The song's detected key changes move with it: to the key you pick, keeping each key's major or minor, or taking the major or minor you pick if it differs from the song's first key. Key changes you set yourself in the key change editor are used as you set them. This applies whatever Note Sound Key is.": "この曲で音符サウンドが鳴るキーです。曲に合わせるは曲自身のキーを使います。検出された転調もそれに合わせて移動します。選んだキーに移り、各調の長短はそのまま保たれますが、選んだ長短が曲の最初の調と異なる場合は、選んだ長短になります。転調エディターで自分で設定した転調は、設定したとおりに使われます。ノーツ音のキーの設定にかかわらず適用されます。",
-  "The letters A to G set the key. Shift gives a sharp or flat, and pressing it again switches them.": "A から G のキーで調を設定します。Shift でシャープまたはフラットになり、もう一度押すと切り替わります。",
-  "Accidentals": "変化記号",
-  "Default": "既定",
-  "Prefer flats": "フラットを優先",
-  "Prefer sharps": "シャープを優先"
+  "The letters A to G set the key. Shift gives a sharp or flat, and pressing it again switches them.": "A から G のキーで調を設定します。Shift でシャープまたはフラットになり、もう一度押すと切り替わります。"
 }

@@ -217,6 +217,36 @@ namespace YargAccess
             int t = ((tonic % 12) + 12) % 12;
             return spell == 1 ? NoteNames[t] : spell == 2 ? FlatNames[t] : KeyNames[t];
         }
+        static bool IsNatural(int t) { t = ((t % 12) + 12) % 12; return t == 0 || t == 2 || t == 4 || t == 5 || t == 7 || t == 9 || t == 11; }
+        // The spelling that is really in effect: naturals have none, and "usual" means the Tone Key list's spelling.
+        static int Eff(int tonic, int spell)
+        {
+            int t = ((tonic % 12) + 12) % 12;
+            if (IsNatural(t)) return 0;
+            if (spell != 0) return spell;
+            return t == 1 || t == 6 ? 1 : 2;
+        }
+        // Every root the Root row steps through, low to high, sharp spelling before flat: C, C sharp, D flat, D, ...
+        static readonly int[][] RootList =
+        {
+            new[] { 0, 0 }, new[] { 1, 1 }, new[] { 1, 2 }, new[] { 2, 0 }, new[] { 3, 1 }, new[] { 3, 2 }, new[] { 4, 0 }, new[] { 5, 0 },
+            new[] { 6, 1 }, new[] { 6, 2 }, new[] { 7, 0 }, new[] { 8, 1 }, new[] { 8, 2 }, new[] { 9, 0 }, new[] { 10, 1 }, new[] { 10, 2 }, new[] { 11, 0 }
+        };
+        static void StepRoot(KeyOverrides.Change c, int d, bool big)
+        {
+            if (big)
+            {
+                // Up or down a fifth, keeping the usual spelling of where it lands.
+                c.Tonic = (((c.Tonic + d * 7) % 12) + 12) % 12;
+                c.Spell = Eff(c.Tonic, 0);
+                return;
+            }
+            int e = Eff(c.Tonic, c.Spell), at = 0;
+            for (int i = 0; i < RootList.Length; i++) if (RootList[i][0] == c.Tonic && RootList[i][1] == e) at = i;
+            var n = RootList[((at + d) % RootList.Length + RootList.Length) % RootList.Length];
+            c.Tonic = n[0];
+            c.Spell = n[1];
+        }
         static string Tonality(bool minor) { return minor ? Loc.T("Minor") : Loc.T("Major"); }
 
         static string Describe(KeyOverrides.Change c)
@@ -417,14 +447,7 @@ namespace YargAccess
             });
             if (!c.Custom)
             {
-                rows.Add(new Row { Label = Loc.T("Root"), Value = () => Root(c.Tonic, c.Spell), Adjust = (d, big) => { c.Tonic = (((c.Tonic + d * (big ? 7 : 1)) % 12) + 12) % 12; } });
-                // Accidentals changes only how the root is named, so the Root row above reads differently.
-                rows.Add(new Row
-                {
-                    Label = Loc.T("Accidentals"),
-                    Value = () => c.Spell == 1 ? Loc.T("Prefer sharps") : c.Spell == 2 ? Loc.T("Prefer flats") : Loc.T("Default"),
-                    Adjust = (d, big) => { c.Spell = ((c.Spell + d) % 3 + 3) % 3; }
-                });
+                rows.Add(new Row { Label = Loc.T("Root"), Value = () => Root(c.Tonic, Eff(c.Tonic, c.Spell)), Adjust = (d, big) => { StepRoot(c, d, big); } });
                 rows.Add(new Row { Label = Loc.T("Tonality"), Value = () => Tonality(c.Minor), Adjust = (d, big) => { c.Minor = !c.Minor; } });
             }
             else
@@ -615,7 +638,7 @@ namespace YargAccess
         static bool Same(KeyOverrides.Change a, KeyOverrides.Change b)
         {
             if (a == null || b == null || a.Custom != b.Custom) return false;
-            if (!a.Custom) return a.Tonic == b.Tonic && a.Minor == b.Minor;
+            if (!a.Custom) return a.Tonic == b.Tonic && a.Minor == b.Minor && Eff(a.Tonic, a.Spell) == Eff(b.Tonic, b.Spell);
             for (int i = 0; i < 5; i++) if (a.Tones[i] != b.Tones[i]) return false;
             return a.HoldEnd == b.HoldEnd && a.Dropped == b.Dropped && a.SpRoot == b.SpRoot && a.SpMinor == b.SpMinor;
         }
@@ -867,7 +890,7 @@ namespace YargAccess
             {
                 // Already the sharp of this letter, spelled as a sharp: the next press gives the flat.
                 var cur = Exactly(_beats[_pos]) ?? At(_beats[_pos]);
-                flat = cur != null && !cur.Custom && cur.Tonic == (tonic + 1) % 12 && cur.Spell == 1;
+                flat = cur != null && !cur.Custom && cur.Tonic == (tonic + 1) % 12 && Eff(cur.Tonic, cur.Spell) == 1;
             }
             ChangeKey(0, -1, flat ? (tonic + 11) % 12 : (tonic + 1) % 12, flat ? 2 : 1);
         }
@@ -884,7 +907,7 @@ namespace YargAccess
             if (root >= 0) { c.Tonic = root % 12; c.Spell = spell; }
             else if (step != 0) { c.Tonic = (((c.Tonic + step) % 12) + 12) % 12; c.Spell = 0; }
             if (tonality >= 0) c.Minor = tonality == 1;
-            if (c.Tonic == cur.Tonic && c.Minor == cur.Minor && c.Spell == cur.Spell) { Say(Loc.F("It is already {0}", Describe(cur))); return; }
+            if (c.Tonic == cur.Tonic && c.Minor == cur.Minor && Eff(c.Tonic, c.Spell) == Eff(cur.Tonic, cur.Spell)) { Say(Loc.F("It is already {0}", Describe(cur))); return; }
             Remember();
             if (here != null) _draft.Remove(here);
             _draft.Add(c);

@@ -1704,9 +1704,5 @@
   "That key is a custom scale. Press Enter to edit it.": "Esse tom é uma escala personalizada. Prima Enter para a editar.",
   "Nothing changed": "Nada mudou",
   "The key the note sounds play in for this song. Follow the song uses the song's own key. The song's detected key changes move with it: to the key you pick, keeping each key's major or minor, or taking the major or minor you pick if it differs from the song's first key. Key changes you set yourself in the key change editor are used as you set them. This applies whatever Note Sound Key is.": "O tom em que os sons das notas tocam nesta música. Seguir a música usa o tom próprio da música. As mudanças de tom detetadas movem-se com ele: para o tom que escolher, mantendo o modo maior ou menor de cada um, ou adotando o modo escolhido se for diferente do primeiro tom da música. As mudanças de tom que definir no editor são usadas como as definiu. Aplica-se seja qual for a Tonalidade dos sons das notas.",
-  "The letters A to G set the key. Shift gives a sharp or flat, and pressing it again switches them.": "As letras de A a G definem o tom. Shift dá um sustenido ou bemol, e pressioná-lo de novo alterna entre eles.",
-  "Accidentals": "Acidentes",
-  "Default": "Predefinido",
-  "Prefer flats": "Preferir bemóis",
-  "Prefer sharps": "Preferir sustenidos"
+  "The letters A to G set the key. Shift gives a sharp or flat, and pressing it again switches them.": "As letras de A a G definem o tom. Shift dá um sustenido ou bemol, e pressioná-lo de novo alterna entre eles."
 }
