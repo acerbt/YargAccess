@@ -42,6 +42,25 @@ namespace YargAccess
             _chart = chart;
             _applied = true;
             _segments.Clear();
+            var saved = KeyOverrides.For(CurrentHash());
+            if (saved != null)
+            {
+                // The player's own key changes replace detection for this chart.
+                var sync = chart.SyncTrack;
+                foreach (var c in saved)
+                {
+                    var seg = new KeyDetect.Segment { Start = sync.TickToTime(c.Tick), Tonic = c.Tonic, Minor = c.Minor };
+                    if (c.Custom)
+                    {
+                        seg.BankId = CueBank.ScaleId(c.ToScale());
+                        seg.Label = "custom scale";
+                    }
+                    _segments.Add(seg);
+                }
+                _segments[0].Start = 0;
+                _name = "key changes set by the player, " + _segments.Count;
+            }
+            else
             {
                 KeyDetect.Result key = null;
                 List<KeyDetect.Segment> found = null;
@@ -60,11 +79,16 @@ namespace YargAccess
                 }
             }
             var ids = new List<int>();
-            foreach (var s in _segments) ids.Add(CueBank.KeyId(s.Tonic, s.Minor));
-            CueBank.SetKey(_segments[0].Tonic, _segments[0].Minor);
+            foreach (var s in _segments) ids.Add(s.Bank);
+            CueBank.SetBank(_segments[0].Bank);
             CueBank.Prepare(ids);
             _index = 0;
             return _name;
+        }
+
+        public static string CurrentHash()
+        {
+            try { return YARG.GlobalVariables.State.CurrentSong.Hash.ToString(); } catch { return null; }
         }
 
         // While a song plays: switches to the key of the current time.
@@ -92,7 +116,7 @@ namespace YargAccess
                 while (i + 1 < _segments.Count && _segments[i + 1].Start <= now) i++;
                 if (i == _index) return;
                 _index = i;
-                CueBank.SetKey(_segments[i].Tonic, _segments[i].Minor);
+                CueBank.SetBank(_segments[i].Bank);
                 MelonLogger.Msg("SongKey: " + _segments[i].Name + " at " + Math.Round(gm.SongTime, 1) + " s");
             }
             catch (Exception ex) { ModLog.Warn("SongKey.Tick", ex); }

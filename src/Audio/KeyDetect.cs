@@ -76,7 +76,11 @@ namespace YargAccess.Audio
             public double Start;
             public int Tonic;
             public bool Minor;
-            public string Name => Names[Tonic] + (Minor ? " minor" : " major");
+            // A custom scale's bank (CueBank.ScaleId) and its name; -1 and null for a named key.
+            public int BankId = -1;
+            public string Label;
+            public string Name => Label ?? Names[Tonic] + (Minor ? " minor" : " major");
+            public int Bank => BankId >= 0 ? BankId : CueBank.KeyId(Tonic, Minor);
         }
 
         struct Pitch { public double Time, Weight; public int Class; }

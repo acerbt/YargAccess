@@ -213,7 +213,7 @@ namespace YargAccess
         }
 
         // The first tick whose time is at or after `time`.
-        static uint TickAt(SyncTrack sync, double time)
+        internal static uint TickAt(SyncTrack sync, double time)
         {
             uint lo = 0, hi = Math.Max(sync.Resolution, 480u);
             while (hi < (1u << 30) && sync.TickToTime(hi) < time) hi *= 2;

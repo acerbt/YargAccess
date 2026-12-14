@@ -180,16 +180,59 @@ namespace YargAccess.Audio
             _risers = b.Risers; _fillRises = b.FillRises; _drumHits = b.DrumHits; _rolls = b.Rolls; _padHz = b.PadHz;
             for (int i = 0; i < All.Count; i++) All[i].Sample = b.CueSamples != null ? b.CueSamples[i] : 0;
             _loaded = b.Loaded;
-            _tonic = b.Id / 2;
-            _minor = b.Id % 2 == 1;
+            _scale = ScaleOf(b.Id);
         }
 
         static readonly int[] MajorSteps = { 0, 2, 4, 7, 9 };
         static readonly int[] MinorSteps = { 0, 3, 5, 7, 10 };
 
+        // The pitches one bank's sounds are made from, as MIDI notes: the five tones the frets play (green to
+        // orange; the open note is tone 1 an octave down, the drum pads are tones 1 to 5 in order and the cymbals
+        // tones 2 to 4 an octave up), the star power key (its root and tonality: the star power bar's chord is the
+        // root, the third or fourth, the fifth and the octave) and the pitches of the hold end and hold dropped
+        // sounds. A named key is its pentatonic scale with green on A at 69; a custom scale sets them all.
+        public class Scale
+        {
+            public int[] Tones = new int[5];
+            public int SpRoot;
+            public bool SpMinor;
+            public int HoldEnd, Dropped;
+
+            public static Scale Named(int tonic, bool minor)
+            {
+                int green = 69 + (((tonic - 9) % 12) + 12) % 12;
+                var steps = minor ? MinorSteps : MajorSteps;
+                var sc = new Scale { SpRoot = green + 12, SpMinor = minor, HoldEnd = green + 12, Dropped = green - 12 };
+                for (int i = 0; i < 5; i++) sc.Tones[i] = green + steps[i];
+                return sc;
+            }
+
+            public string Sig => string.Join(",", Array.ConvertAll(Tones, t => t.ToString())) + "|" + SpRoot + (SpMinor ? "m" : "M") + "|" + HoldEnd + "|" + Dropped;
+        }
+
+        // A custom scale is given a bank id from 1000 up, the same scale the same id; named keys use KeyId.
+        static readonly Dictionary<int, Scale> _custom = new Dictionary<int, Scale>();
+        static readonly Dictionary<string, int> _customIds = new Dictionary<string, int>();
+
+        public static int ScaleId(Scale sc)
+        {
+            int id;
+            if (_customIds.TryGetValue(sc.Sig, out id)) return id;
+            id = 1000 + _customIds.Count;
+            _customIds[sc.Sig] = id;
+            _custom[id] = sc;
+            return id;
+        }
+
+        static Scale ScaleOf(int id)
+        {
+            Scale sc;
+            if (id >= 1000 && _custom.TryGetValue(id, out sc)) return sc;
+            return Scale.Named(id / 2, id % 2 == 1);
+        }
+
         static bool _loaded;
-        static int _tonic = 9;
-        static bool _minor = true;
+        static Scale _scale = Scale.Named(9, true);
         public static int Generation { get; private set; }
 
         public static Cue Get(string id)
@@ -200,9 +243,11 @@ namespace YargAccess.Audio
 
         // Note and pad sounds are always in the song key's pentatonic scale; with no key, A minor.
         // A key whose sounds are already made is switched to at once; a new one is made at the next EnsureLoaded.
-        public static void SetKey(int tonic, bool minor)
+        public static void SetKey(int tonic, bool minor) { SetBank(KeyId(tonic, minor)); }
+
+        // Switches to a bank by id (a named key's KeyId, or a custom scale's ScaleId).
+        public static void SetBank(int id)
         {
-            int id = KeyId(tonic, minor);
             if (_bank.Id == id) return;
             Stash();
             Use(BankFor(id));
@@ -236,13 +281,13 @@ namespace YargAccess.Audio
             if (!CuePlayer.Ready) return false;
             try
             {
-                var steps = _minor ? MinorSteps : MajorSteps;
-                int green = 69 + ((_tonic - 9 + 12) % 12);
-                double top = Synth.MidiToHz(green + 12);
+                var sc = _scale;
+                int green = sc.Tones[0];
+                double top = Synth.MidiToHz(sc.SpRoot);
                 for (int f = 0; f <= 5; f++)
                 {
                     float[] strike, hammer, pull, tap, hold;
-                    int midi = f == 0 ? green - 12 : green + steps[f - 1];
+                    int midi = f == 0 ? green - 12 : sc.Tones[f - 1];
                     double hz = Synth.MidiToHz(midi);
                     // Note Decay, Glide Distance, Glide Time and the tap clicks are set in Sound Design.
                     double dec = ModSettings.NoteDecaySeconds, glide = ModSettings.GlideSeconds;
@@ -285,13 +330,14 @@ namespace YargAccess.Audio
                 Get("miss").Sample = CuePlayer.Load(Synth.Overlay(Synth.Glide(240, 70, 0.32, "thud", 0.85),
                                                                   Synth.Noise(400, 0.12, 0.001, 0.04, 0.35, 59), 0));
                 Get("overstrum").Sample = CuePlayer.Load(Synth.Glide(260, 200, 0.07, "thud", 0.45));
-                Get("leadin").Sample = CuePlayer.Load(Shaped("hit", () => Synth.Swell(Synth.MidiToHz(green + steps[2]) * 2, 0.3, 0.2, 0, 0.5)));
+                Get("leadin").Sample = CuePlayer.Load(Shaped("hit", () => Synth.Swell(Synth.MidiToHz(sc.Tones[2]) * 2, 0.3, 0.2, 0, 0.5)));
                 Get("hammeron").Sample = _hammer[3];
                 Get("pulloff").Sample = _pull[3];
                 Get("tap").Sample = _tap[3];
                 Get("hit").Sample = _hit[3];
-                Get("release").Sample = CuePlayer.Load(Synth.Sequence(new[] { top * 1.5, top }, 0.07, 0.16, 0.6, 0.5));
-                Get("dropped").Sample = CuePlayer.Load(Synth.Sequence(new[] { top / 4 * 1.5, top / 4 }, 0.09, 0.14, 0.9, 0.5));
+                double endHz = Synth.MidiToHz(sc.HoldEnd), dropHz = Synth.MidiToHz(sc.Dropped);
+                Get("release").Sample = CuePlayer.Load(Synth.Sequence(new[] { endHz * 1.5, endHz }, 0.07, 0.16, 0.6, 0.5));
+                Get("dropped").Sample = CuePlayer.Load(Synth.Sequence(new[] { dropHz * 1.5, dropHz }, 0.09, 0.14, 0.9, 0.5));
                 Get("listen").Sample = CuePlayer.Load(Synth.NoiseSlide(2400, 500, 0.4, 0.4, 0.05, 0.06, 0.35, 171));
                 Get("yourturn").Sample = CuePlayer.Load(Synth.NoiseRise(500, 3200, 0.4, 0.35, 172));
                 Get("spnote").Sample = CuePlayer.Load(Synth.Sequence(new[] { top * 2, top * 3 }, 0.03, 0.10, 0, 0.22));
@@ -300,7 +346,8 @@ namespace YargAccess.Audio
                 var sparkle = Synth.Sequence(new[] { top * 2, top * 3, top * 4, top * 6 }, 0.04, 0.12, 0, 0.3);
                 var shimmer = Synth.Noise(8000, 0.6, 0.02, 0.3, 0.22, 147);
                 Get("spready").Sample = CuePlayer.Load(Synth.Level(Synth.Overlay(shimmer, sparkle, 0.02), 0.5));
-                double[] up = { top, top * Math.Pow(2, steps[2] / 12.0), top * Math.Pow(2, steps[3] / 12.0), top * 2 };
+                // The star power bar's chord: the root with the third (a major key) or the fourth (a minor key), the fifth and the octave.
+                double[] up = { top, top * Math.Pow(2, (sc.SpMinor ? 5 : 4) / 12.0), top * Math.Pow(2, 7 / 12.0), top * 2 };
                 for (int n = 1; n <= 4; n++)
                 {
                     var hz = new double[n];
@@ -308,7 +355,7 @@ namespace YargAccess.Audio
                     _level[n] = CuePlayer.Load(Synth.Sequence(hz, 0.09, 0.12, 0.3, 0.4));
                 }
                 Get("splevel").Sample = _level[4];
-                BuildDrums(green, steps);
+                BuildDrums(sc);
                 Get("keynote").Sample = CuePlayer.Load(Synth.HeldPreview(KeyStrike(60), KeyHold(60), 0.7));
                 Get("keygliss").Sample = CuePlayer.Load(Gliss(60, 84, 0.4));
                 Get("vocalguide").Sample = CuePlayer.Load(Guide(green - 12));
@@ -329,38 +376,39 @@ namespace YargAccess.Audio
                 _loaded = true;
                 _bank.Loaded = true;
                 EnsureRiser(0.3);
-                MelonLogger.Msg("CueBank: made the cue sounds, " + KeyDetect.Names[_tonic] + (_minor ? " minor" : " major") + " pentatonic");
+                MelonLogger.Msg("CueBank: made the cue sounds for " + (_bank.Id < 1000 ? KeyDetect.Names[_bank.Id / 2] + (_bank.Id % 2 == 1 ? " minor" : " major") + " pentatonic" : "a custom scale (" + sc.Sig + ")"));
             }
             catch (Exception ex) { ModLog.Warn("CueBank.EnsureLoaded", ex); _loaded = true; }
             return true;
         }
 
-        static void BuildDrums(int root, int[] steps)
+        static void BuildDrums(Scale sc)
         {
+            int root = sc.Tones[0];
             Get("kick").Sample = CuePlayer.Load(Pad(root - 12, 0.9));
             _drumHits["kick"] = CuePlayer.Load(Hit(root - 12, 120));
             _padHz["kick"] = Synth.MidiToHz(root - 12);
             string[] pads = { "padred", "padyellow", "padblue", "padgreen", "padgreen5" };
             for (int i = 0; i < pads.Length; i++)
             {
-                Get(pads[i]).Sample = CuePlayer.Load(Pad(root + steps[i], 0.8));
-                _drumHits[pads[i]] = CuePlayer.Load(Hit(root + steps[i], 121 + i));
-                _padHz[pads[i]] = Synth.MidiToHz(root + steps[i]);
+                Get(pads[i]).Sample = CuePlayer.Load(Pad(sc.Tones[i], 0.8));
+                _drumHits[pads[i]] = CuePlayer.Load(Hit(sc.Tones[i], 121 + i));
+                _padHz[pads[i]] = Synth.MidiToHz(sc.Tones[i]);
             }
             string[] cyms = { "cymyellow", "cymblue", "cymgreen" };
             for (int i = 0; i < cyms.Length; i++)
             {
                 double level = ModSettings.ShimmerLevel;
                 int cym = i;
-                var body = Shaped("drums", () => Synth.Tone(Synth.MidiToHz(root + steps[cym + 1] + 12), 0.4, 0.002, 0.14, 0.4, 0.42));
+                var body = Shaped("drums", () => Synth.Tone(Synth.MidiToHz(sc.Tones[cym + 1] + 12), 0.4, 0.002, 0.14, 0.4, 0.42));
                 // Cymbal Shimmer Level scales the noise: 1 is the original level, 0 leaves only the tone.
                 Get(cyms[i]).Sample = CuePlayer.Load(level > 0 ? Synth.Overlay(body, Synth.Noise(7000, 0.12, 0.001, 0.04, 0.12 * level, 110 + i), 0) : body);
-                _drumHits[cyms[i]] = CuePlayer.Load(Hit(root + steps[i + 1] + 12, 126 + i));
-                _padHz[cyms[i]] = Synth.MidiToHz(root + steps[i + 1] + 12);
+                _drumHits[cyms[i]] = CuePlayer.Load(Hit(sc.Tones[i + 1] + 12, 126 + i));
+                _padHz[cyms[i]] = Synth.MidiToHz(sc.Tones[i + 1] + 12);
             }
             Get("drumroll").Sample = CuePlayer.Load(Repeat(RollLoop("padred", false), 2));
             Get("drumswell").Sample = CuePlayer.Load(Repeat(Mix(RollLoop("padred", false), RollLoop("padblue", true)), 2));
-            double top = Synth.MidiToHz(root + 12);
+            double top = Synth.MidiToHz(sc.SpRoot);
             Get("drumfill").Sample = CuePlayer.Load(FillRise(1.2));
             Get("drumactivator").Sample = CuePlayer.Load(Synth.Overlay(Synth.Sequence(new[] { top * 1.5, top * 2, top * 3 }, 0.035, 0.12, 0.3, 0.35),
                                                                      Synth.Glide(top, top * 4, 0.18, "rise", 0.25), 0.1));
@@ -556,7 +604,7 @@ namespace YargAccess.Audio
 
         static float[] FillRise(double seconds)
         {
-            double top = Synth.MidiToHz(69 + ((_tonic - 9 + 12) % 12) + 12);
+            double top = Synth.MidiToHz(_scale.SpRoot);
             return Synth.Overlay(Synth.Glide(top / 2, top, seconds, "rise", 0.25), Synth.NoiseRise(800, 3000, seconds, 0.08, 109), 0);
         }
 
@@ -600,7 +648,7 @@ namespace YargAccess.Audio
             int sample;
             if (!_risers.TryGetValue(ms, out sample))
             {
-                double top = Synth.MidiToHz(69 + ((_tonic - 9 + 12) % 12) + 12);
+                double top = Synth.MidiToHz(_scale.SpRoot);
                 sample = CuePlayer.Load(Synth.Glide(top / 4, top, seconds, "rise", 0.3));
                 _risers[ms] = sample;
             }
@@ -622,9 +670,7 @@ namespace YargAccess.Audio
 
         static double FretHz(int fret)
         {
-            var steps = _minor ? MinorSteps : MajorSteps;
-            int green = 69 + ((_tonic - 9 + 12) % 12);
-            return Synth.MidiToHz(fret == 0 ? green - 12 : green + steps[fret - 1]);
+            return Synth.MidiToHz(fret == 0 ? _scale.Tones[0] - 12 : _scale.Tones[fret - 1]);
         }
 
         public static int PlayLeadIn(double hz, float pan, double seconds, float volume)
