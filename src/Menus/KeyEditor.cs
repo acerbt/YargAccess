@@ -418,11 +418,11 @@ namespace YargAccess
             if (!c.Custom)
             {
                 rows.Add(new Row { Label = Loc.T("Root"), Value = () => Root(c.Tonic, c.Spell), Adjust = (d, big) => { c.Tonic = (((c.Tonic + d * (big ? 7 : 1)) % 12) + 12) % 12; } });
-                // Sharps or flats changes only how the root is named, so the Root row above reads differently.
+                // Accidentals changes only how the root is named, so the Root row above reads differently.
                 rows.Add(new Row
                 {
-                    Label = Loc.T("Sharps or flats"),
-                    Value = () => c.Spell == 1 ? Loc.T("Sharps") : c.Spell == 2 ? Loc.T("Flats") : Loc.T("Usual spelling"),
+                    Label = Loc.T("Accidentals"),
+                    Value = () => c.Spell == 1 ? Loc.T("Prefer sharps") : c.Spell == 2 ? Loc.T("Prefer flats") : Loc.T("Default"),
                     Adjust = (d, big) => { c.Spell = ((c.Spell + d) % 3 + 3) % 3; }
                 });
                 rows.Add(new Row { Label = Loc.T("Tonality"), Value = () => Tonality(c.Minor), Adjust = (d, big) => { c.Minor = !c.Minor; } });

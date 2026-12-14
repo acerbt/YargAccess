@@ -1705,8 +1705,8 @@
   "Nothing changed": "Nada ha cambiado",
   "The key the note sounds play in for this song. Follow the song uses the song's own key. The song's detected key changes move with it: to the key you pick, keeping each key's major or minor, or taking the major or minor you pick if it differs from the song's first key. Key changes you set yourself in the key change editor are used as you set them. This applies whatever Note Sound Key is.": "La tonalidad en la que suenan los sonidos de nota en esta canción. Seguir la canción usa la tonalidad propia de la canción. Los cambios de tonalidad detectados se mueven con ella: a la tonalidad que elijas, conservando el modo mayor o menor de cada una, o tomando el modo que elijas si difiere del de la primera tonalidad de la canción. Los cambios de tonalidad que fijes tú en el editor se usan tal como los fijaste. Se aplica sea cual sea la Tonalidad de los Sonidos de Notas.",
   "The letters A to G set the key. Shift gives a sharp or flat, and pressing it again switches them.": "Las letras de la A a la G fijan la tonalidad. Mayús da un sostenido o bemol, y al pulsarlo otra vez se alternan.",
-  "Flats": "Bemoles",
-  "Sharps": "Sostenidos",
-  "Sharps or flats": "Sostenidos o bemoles",
-  "Usual spelling": "Escritura habitual"
+  "Accidentals": "Alteraciones",
+  "Default": "Predeterminado",
+  "Prefer flats": "Preferir bemoles",
+  "Prefer sharps": "Preferir sostenidos"
 }

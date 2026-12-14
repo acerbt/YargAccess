@@ -1705,8 +1705,8 @@
   "Nothing changed": "변경된 것이 없습니다",
   "The key the note sounds play in for this song. Follow the song uses the song's own key. The song's detected key changes move with it: to the key you pick, keeping each key's major or minor, or taking the major or minor you pick if it differs from the song's first key. Key changes you set yourself in the key change editor are used as you set them. This applies whatever Note Sound Key is.": "이 곡에서 음표 소리가 나는 조성입니다. 곡 따라가기는 곡 자체의 조성을 사용합니다. 감지된 조성 변경도 함께 이동합니다. 선택한 조성으로 옮기되 각 조성의 장조·단조는 유지하며, 선택한 장단이 곡의 첫 조성과 다르면 선택한 장단을 따릅니다. 조성 변경 편집기에서 직접 설정한 조성 변경은 설정한 그대로 사용됩니다. 노트 소리 조성 설정과 관계없이 적용됩니다.",
   "The letters A to G set the key. Shift gives a sharp or flat, and pressing it again switches them.": "A부터 G까지의 글자는 조성을 정합니다. Shift는 샵이나 플랫을 만들고, 다시 누르면 서로 전환됩니다.",
-  "Flats": "플랫",
-  "Sharps": "샵",
-  "Sharps or flats": "샵 또는 플랫",
-  "Usual spelling": "일반 표기"
+  "Accidentals": "임시표",
+  "Default": "기본값",
+  "Prefer flats": "플랫 우선",
+  "Prefer sharps": "샵 우선"
 }
