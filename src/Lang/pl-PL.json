@@ -1745,5 +1745,11 @@
   "the key a semitone up or down": "tonacja o półton w górę lub w dół",
   "the next and previous key change": "następna i poprzednia zmiana tonacji",
   "this help": "ta pomoc",
-  "undo and redo": "cofnij i ponów"
+  "undo and redo": "cofnij i ponów",
+  "As the chart specifies": "Zgodnie z chartem",
+  "Beat Tick Interval": "Odstęp tyknięć bitu",
+  "Beat Tick Interval picks where the ticks fall. As the chart specifies follows the chart's own beat lines. Time signature's beat ticks on every count of the time signature's bottom number, so a bar of 7/8 has seven ticks and a bar of 6/8 has six. It never ticks slower than a quarter note.": "Odstęp tyknięć bitu wybiera, gdzie wypadają tyknięcia. Zgodnie z chartem podąża za własnymi liniami bitu charta. Miara metrum tyka na każdą miarę dolnej liczby metrum, więc takt 7/8 ma siedem tyknięć, a takt 6/8 sześć. Nigdy nie tyka wolniej niż ćwierćnuta.",
+  "Beat Ticks is off": "Tyknięcia bitu są wyłączone",
+  "Time signature's beat": "Miara metrum",
+  "Where Beat Ticks fall. As the chart specifies follows the chart's own beat lines, as the highway shows them. Time signature's beat ticks on every count of the time signature's bottom number, so a bar of 7/8 has seven ticks and a bar of 6/8 has six, which makes an odd-time passage easier to follow. It never ticks slower than a quarter note, so 2/2 still has quarter notes. The first tick of each bar is still the higher one. It follows each time signature as the song changes. Takes effect from the next song.": "Gdzie wypadają tyknięcia bitu. Zgodnie z chartem podąża za własnymi liniami bitu charta, tak jak pokazuje je tor. Miara metrum tyka na każdą miarę dolnej liczby metrum, więc takt 7/8 ma siedem tyknięć, a takt 6/8 sześć, co ułatwia śledzenie fragmentu w nieparzystym metrum. Nigdy nie tyka wolniej niż ćwierćnuta, więc 2/2 nadal ma ćwierćnuty. Pierwsze tyknięcie każdego taktu nadal jest wyższe. Podąża za każdym metrum, gdy utwór się zmienia. Działa od następnego utworu."
 }

@@ -1,5 +1,9 @@
 # Changelog
 
+Unreleased (the build from the acerbt/YargAccess fork):
+
+- New: Beat Tick Interval, for Beat Ticks. As the chart specifies, the default, follows the chart's own beat lines as before. Time signature's beat ticks on every count of the time signature's bottom number, so a bar of 7/8 has seven ticks and a bar of 6/8 has six, which makes odd-time passages easier to follow. It never ticks slower than a quarter note, and it follows each time signature as the song changes. The first tick of each bar is still the higher one. The Beat Tick Interval row says "disabled" when Beat Ticks is off.
+
 12/14/2026 (0.1.10.1, the build from the acerbt/YargAccess fork):
 
 - Based on YargAccess 0.1.10. The mod still reports its version as 0.1.10.

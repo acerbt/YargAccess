@@ -1745,5 +1745,11 @@
   "the key a semitone up or down": "la tonalité un demi-ton plus haut ou plus bas",
   "the next and previous key change": "le changement de tonalité suivant et précédent",
   "this help": "cette aide",
-  "undo and redo": "annuler et rétablir"
+  "undo and redo": "annuler et rétablir",
+  "As the chart specifies": "Comme le chart l'indique",
+  "Beat Tick Interval": "Intervalle des tics de temps",
+  "Beat Tick Interval picks where the ticks fall. As the chart specifies follows the chart's own beat lines. Time signature's beat ticks on every count of the time signature's bottom number, so a bar of 7/8 has seven ticks and a bar of 6/8 has six. It never ticks slower than a quarter note.": "L'intervalle des tics de temps choisit où tombent les tics. Comme le chart l'indique suit les lignes de temps propres au chart. Temps de la signature rythmique fait un tic à chaque temps du chiffre du bas de la signature, donc une mesure de 7/8 a sept tics et une mesure de 6/8 en a six. Il ne va jamais plus lentement qu'une noire.",
+  "Beat Ticks is off": "Tics de temps est désactivé",
+  "Time signature's beat": "Temps de la signature rythmique",
+  "Where Beat Ticks fall. As the chart specifies follows the chart's own beat lines, as the highway shows them. Time signature's beat ticks on every count of the time signature's bottom number, so a bar of 7/8 has seven ticks and a bar of 6/8 has six, which makes an odd-time passage easier to follow. It never ticks slower than a quarter note, so 2/2 still has quarter notes. The first tick of each bar is still the higher one. It follows each time signature as the song changes. Takes effect from the next song.": "Où tombent les tics de temps. Comme le chart l'indique suit les lignes de temps propres au chart, telles que la piste les montre. Temps de la signature rythmique fait un tic à chaque temps du chiffre du bas de la signature, donc une mesure de 7/8 a sept tics et une mesure de 6/8 en a six, ce qui aide à suivre un passage en mesure irrégulière. Il ne va jamais plus lentement qu'une noire, donc le 2/2 garde des noires. Le premier tic de chaque mesure reste le plus aigu. Il suit chaque signature rythmique quand la chanson change. Prend effet à la chanson suivante."
 }

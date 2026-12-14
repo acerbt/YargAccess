@@ -74,6 +74,8 @@ namespace YargAccess
         public static NamedDropdown HoldSound { get; private set; }
         public static bool NoiseHolds => HoldSound == null || HoldSound.Value != "tone";
         public static ToggleSetting BeatTicks { get; private set; }
+        public static NamedDropdown BeatInterval { get; private set; }
+        public static bool BeatBySignature => BeatInterval != null && BeatInterval.Value == "signature";
         public static ToggleSetting MonoCues { get; private set; }
         // A hold's tone stops one Look-ahead before the end of the hold, as it started one Look-ahead before the note.
         // Always on in Play What You Hear (it used to be a setting); Listen and Repeat is not changed.
@@ -265,6 +267,7 @@ namespace YargAccess
             Disable("DrumLookAhead", hearOnly);
             Disable("LookAheadCount", hearOnly);
             Disable("DrumLookAheadCount", hearOnly);
+            Disable("BeatTickInterval", () => BeatTicks.Value ? null : Loc.T("Beat Ticks is off"));
             Disable("LargerBars", () => hearOnly() ?? (CueLead.IsBar(false) || CueLead.IsBar(true) ? null : Loc.T("needs a Bar Look-ahead")));
             Disable("HitBarCue", hearOnly);
             Disable("LeadInStart", hearOnly);
@@ -330,6 +333,13 @@ namespace YargAccess
             BeatTicks = new ToggleSetting(beats.Value, v => { beats.Value = v; Save(); });
             Register("BeatTicks", Loc.T("Beat Ticks"),
                 Loc.T("A woodblock on every beat of the song, higher and louder on the first beat of each bar, like the beat lines on the highway. Play in time with them."), BeatTicks);
+
+            var interval = _category.CreateEntry("BeatTickInterval", "chart");
+            BeatInterval = new NamedDropdown(interval.Value, v => { interval.Value = v; Save(); });
+            BeatInterval.Add("chart", Loc.T("As the chart specifies"));
+            BeatInterval.Add("signature", Loc.T("Time signature's beat"));
+            Register("BeatTickInterval", Loc.T("Beat Tick Interval"),
+                Loc.T("Where Beat Ticks fall. As the chart specifies follows the chart's own beat lines, as the highway shows them. Time signature's beat ticks on every count of the time signature's bottom number, so a bar of 7/8 has seven ticks and a bar of 6/8 has six, which makes an odd-time passage easier to follow. It never ticks slower than a quarter note, so 2/2 still has quarter notes. The first tick of each bar is still the higher one. It follows each time signature as the song changes. Takes effect from the next song."), BeatInterval);
 
             var tsig = _category.CreateEntry("TimeSignatureSpeech", true);
             TimeSignatureSpeech = new ToggleSetting(tsig.Value, v => { tsig.Value = v; Save(); });
