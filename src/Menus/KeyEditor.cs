@@ -88,8 +88,7 @@ namespace YargAccess
                 _openedFrame = Time.frameCount;
                 var tk = Keyboard.current;
                 if (tk != null) { tk.onTextInput -= OnText; tk.onTextInput += OnText; }
-                string intro = Loc.F("Key change editor. {0}. Left and Right move by beat, Up and Down by bar, Space plays or stops, Enter edits the key change here, Escape opens the menu, Control Q exits.", Where());
-                Say(intro + " " + Loc.T("Tab and Shift Tab move between key changes, Delete removes one, Control Z and Control Y undo and redo.") + " " + Loc.T("Control G goes to a bar and beat.") + " " + Loc.T("Equals and Minus change the key by a semitone, M makes it minor and Shift M makes it major.") + " " + Loc.T("The letters A to G set the key. Shift gives a sharp or flat, and pressing it again switches them."));
+                Say(Loc.F("Key change editor. {0}. Basic controls: Left and Right move by beat, Up and Down by bar, Space plays or stops, Enter edits the key change here, Escape opens the menu. Press F1 for help.", Where()));
             }
             catch (Exception ex) { ModLog.Warn("KeyEditor.Open", ex); IsOpen = false; }
         }
@@ -749,6 +748,7 @@ namespace YargAccess
                 Poll();
                 var kb = Keyboard.current;
                 if (kb == null) return true;
+                if (kb.f1Key.wasPressedThisFrame) { ShowHelp(); return true; }
                 switch (_mode)
                 {
                     case Mode.Main: MainKeys(kb); break;
@@ -759,6 +759,63 @@ namespace YargAccess
             }
             catch (Exception ex) { ModLog.Warn("KeyEditor.Tick", ex); Shut(false); }
             return true;
+        }
+
+        // F1: the keys of whatever the editor is showing, read like the other F1 help lists. Closing it returns here.
+        static void ShowHelp()
+        {
+            var lines = new List<string>();
+            Action<string, string> L = (keys, what) => lines.Add(keys + ": " + what);
+            lines.Add(Loc.T("Key change editor"));
+            if (_mode == Mode.Popup && _goTo)
+            {
+                L(Loc.T("Type"), Loc.T("the bar or the beat number"));
+                L(Loc.T("Up and Down"), Loc.T("move between the bar, the beat and Go"));
+                L(Loc.T("Enter"), Loc.T("next field, then go there"));
+                L(Loc.T("Escape"), Loc.T("close without going"));
+            }
+            else if (_mode == Mode.Popup)
+            {
+                L(Loc.T("Up and Down"), Loc.T("move between the rows"));
+                L(Loc.T("Left and Right"), Loc.T("change the value, and with Shift a bigger step"));
+                L(Loc.T("Enter"), Loc.T("on Apply, apply the key change"));
+                L(Loc.T("Control S"), Loc.T("apply the key change"));
+                L(Loc.T("Escape"), Loc.T("close without applying"));
+            }
+            else if (_mode == Mode.Menu)
+            {
+                L(Loc.T("Up and Down"), Loc.T("move through the menu"));
+                L(Loc.T("Enter"), Loc.T("choose"));
+                L(Loc.T("Escape"), Loc.T("back to editing"));
+            }
+            else if (_mode == Mode.Confirm)
+            {
+                L(Loc.T("Enter"), Loc.T("discard the unsaved changes and go on"));
+                L(Loc.T("S"), Loc.T("save, then go on"));
+                L(Loc.T("Escape"), Loc.T("cancel"));
+            }
+            else
+            {
+                L(Loc.T("Left and Right"), Loc.T("move by beat"));
+                L(Loc.T("Up and Down"), Loc.T("move by bar"));
+                L(Loc.T("Home and End"), Loc.T("the first and last beat"));
+                L(Loc.T("Space"), Loc.T("play from the cursor, or stop and return to where you started"));
+                L(Loc.T("Control Space"), Loc.T("play from the cursor, or pause and move the cursor to where playback is"));
+                L(Loc.T("Tab and Shift Tab"), Loc.T("the next and previous key change"));
+                L(Loc.T("Enter"), Loc.T("edit the key change here"));
+                L(Loc.T("Delete"), Loc.T("remove the key change here"));
+                L(Loc.T("Control G"), Loc.T("go to a bar and beat"));
+                L(Loc.T("Equals and Minus"), Loc.T("the key a semitone up or down"));
+                L(Loc.T("M and Shift M"), Loc.T("minor and major"));
+                L(Loc.T("A to G"), Loc.T("set the root; with Shift, the sharp or flat, and B and E give the flat, C and F the sharp"));
+                L(Loc.T("Control Z and Control Y"), Loc.T("undo and redo"));
+                L(Loc.T("Control S"), Loc.T("save"));
+                L(Loc.T("F5 or Control R"), Loc.T("reload the saved changes"));
+                L(Loc.T("Control Q"), Loc.T("exit"));
+                L(Loc.T("Escape"), Loc.T("the editor menu, with quick play, save and exit"));
+            }
+            L(Loc.T("F1"), Loc.T("this help"));
+            HelpList.Open(lines, "keyboard", true, () => Say(Loc.T("Editing") + ". " + (_mode == Mode.Popup ? RowText() : _mode == Mode.Menu ? MenuText() : Where())));
         }
 
         static void MainKeys(Keyboard kb)

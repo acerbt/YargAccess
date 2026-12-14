@@ -13,13 +13,15 @@ namespace YargAccess
         static int _idx;
         static int _openedFrame = -1;
         static string _title;
+        static Action _onClose;
 
         public static bool IsOpen { get; private set; }
 
         // firstIsTitle: the first line is the help's title (ContextHelp says so, since a translated title may
         // hold ": " too); with null, a first line with no ": " is the title.
-        public static void Open(List<string> lines, string device, bool? firstIsTitle = null)
+        public static void Open(List<string> lines, string device, bool? firstIsTitle = null, Action onClose = null)
         {
+            _onClose = onClose;
             _lines.Clear();
             string title = null;
             foreach (var l in lines)
@@ -64,6 +66,8 @@ namespace YargAccess
         {
             IsOpen = false;
             _lines.Clear();
+            // A panel that opened this help takes over from here, instead of the menu underneath being read out.
+            if (_onClose != null) { var done = _onClose; _onClose = null; done(); return; }
             var g = YARG.Menu.Navigation.NavigationGroup.CurrentNavigationGroup;
             var sel = g != null ? g.SelectedBehaviour : null;
             if (ShowPickerNavigator.IsActive) { ShowPickerNavigator.Move(0); return; }
@@ -119,6 +123,6 @@ namespace YargAccess
             return true;
         }
 
-        public static void Reset() { IsOpen = false; _lines.Clear(); }
+        public static void Reset() { IsOpen = false; _lines.Clear(); _onClose = null; }
     }
 }
