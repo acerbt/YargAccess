@@ -821,10 +821,10 @@ namespace YargAccess
                     + "Drum Pad Decay sets how long drum pads ring, and Cymbal Shimmer Level sets how loud the noise shimmer on pro drums cymbals is. "
                     + "Restore Defaults, at the bottom of the page, sets every setting on it back to its default."))
                 .Page(Loc.T("Note Sound Key and Held Note Sound"),
-                    Loc.T("Note Sound Key chooses the key the note sounds play in. Same key for every song is on at first: always A minor pentatonic, a neutral key that is easy to follow from song to song. "
-                    + "Follow the song's key works out each song's key from its chart and plays the note sounds in it, changing key where the song does, so they blend with the music. A change starts with the next song. "
-                    + "Held Note Sound chooses how a held note sounds. Noise is on at first: a soft hiss with no pitch, a little brighter for each fret to the right, so it never clashes with the song. "
-                    + "Tone holds the note's own pitch until the note ends."))
+                    Loc.T("Note Sound Key chooses the key the note sounds play in. Same key for every song is on at first: always A minor pentatonic, a neutral key that is easy to follow from song to song. Recommended for consistency. "
+                    + "Follow the song's key works out each song's key from its chart and plays the note sounds in it, changing key where the song does, so they blend with the music. Recommended for musicians. A change starts with the next song. "
+                    + "Held Note Sound chooses how a held note sounds. Noise is on at first: a soft hiss with no pitch, a little brighter for each fret to the right, so it never clashes with the song. Recommended for consistency. "
+                    + "Tone holds the note's own pitch until the note ends. Recommended for musicians."))
                 .Page(Loc.T("Vocals"),
                     Loc.T("Pitch Guide plays a soft tone at each new note's pitch just before you sing it. "
                     + "Pitch Feedback plays a repeating sweep while you are too far off the note to score: rising means sing higher, falling means sing lower, and silence means you are on pitch. "

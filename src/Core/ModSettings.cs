@@ -348,19 +348,19 @@ namespace YargAccess
             var cueKey = _category.CreateEntry("CueKey", "fixed");
             if (cueKey.Value != "fixed" && cueKey.Value != "song") cueKey.Value = "fixed";
             CueKey = new NamedDropdown(cueKey.Value, v => { cueKey.Value = v; Save(); ApplyKeyMode(); });
-            CueKey.Add("fixed", Loc.T("Same key for every song, recommended"));
-            CueKey.Add("song", Loc.T("Follow the song's key"));
+            CueKey.Add("fixed", Loc.T("Same key for every song, recommended for consistency"));
+            CueKey.Add("song", Loc.T("Follow the song's key, recommended for musicians"));
             Register("CueKey", Loc.T("Note Sound Key"),
-                Loc.T("The key the note sounds play in. Same key for every song: always A minor pentatonic, a neutral key that is easy to follow from song to song. Follow the song's key: the mod works out each song's key from its chart and plays the note sounds in it, and changes key where the song does, so they blend with the music. Starts with the next song."), CueKey);
+                Loc.T("The key the note sounds play in. Same key for every song: always A minor pentatonic, a neutral key that is easy to follow from song to song. Recommended for consistency. Follow the song's key: the mod works out each song's key from its chart and plays the note sounds in it, and changes key where the song does, so they blend with the music. Recommended for musicians. Starts with the next song."), CueKey);
 
             // The sound of a held note: the upstream hiss, or the fret's own pitch held.
             var holdSound = _category.CreateEntry("HoldSound", "noise");
             if (holdSound.Value != "noise" && holdSound.Value != "tone") holdSound.Value = "noise";
             HoldSound = new NamedDropdown(holdSound.Value, v => { holdSound.Value = v; Save(); Audio.CueBank.Rebuild(); });
-            HoldSound.Add("noise", Loc.T("Noise, recommended"));
-            HoldSound.Add("tone", Loc.T("Tone"));
+            HoldSound.Add("noise", Loc.T("Noise, recommended for consistency"));
+            HoldSound.Add("tone", Loc.T("Tone, recommended for musicians"));
             Register("HoldSound", Loc.T("Held Note Sound"),
-                Loc.T("The sound of a held note, for guitar, bass, keys and pro keys. Noise: a soft hiss with no pitch, a little brighter for each fret to the right, so it never clashes with the song. Tone: the note's own pitch, held until the note ends."), HoldSound);
+                Loc.T("The sound of a held note, for guitar, bass, keys and pro keys. Noise: a soft hiss with no pitch, a little brighter for each fret to the right, so it never clashes with the song. Recommended for consistency. Tone: the note's own pitch, held until the note ends. Recommended for musicians."), HoldSound);
 
             var mono = _category.CreateEntry("MonoCues", false);
             MonoCues = new ToggleSetting(mono.Value, v => { mono.Value = v; Save(); });
