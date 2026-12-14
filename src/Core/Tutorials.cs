@@ -826,7 +826,7 @@ namespace YargAccess
                     + "Both are on until you turn them off, and Pitch Feedback needs a microphone on your profile."))
                 .Page(Loc.T("Beats, time signatures and repeated notes"),
                     J(Loc.T("Beat Ticks plays a woodblock on every beat, higher and louder on the first beat of each bar, in every mode. It is on at first."),
-                    Loc.T("Beat Tick Interval picks where the ticks fall. As the chart specifies follows the chart's own beat lines. As the time signature specifies ticks on every count of the time signature's bottom number, so a bar of 7/8 has seven ticks and a bar of 6/8 has six. It never ticks slower than a quarter note."),
+                    Loc.T("Beat Tick Interval picks where the ticks fall. Chart based follows the chart's own beat lines. Time signature based ticks on every count of the time signature's bottom number, so a bar of 7/8 has seven ticks and a bar of 6/8 has six. It never ticks slower than a quarter note."),
                     Loc.T("Announce Time Signatures says when the song is about to change time signature, for example 7 4 time next bar, or in 2 bars when the bars are short. It is quiet when Speech During Songs is Off. "
                     + "Cue Repeated Notes is off at first: a run of the same fret or chord plays only its first note and holds its sound through the run. "
                     + "Turn it on to hear every note. Drums always play every note.")))

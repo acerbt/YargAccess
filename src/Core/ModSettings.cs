@@ -336,10 +336,10 @@ namespace YargAccess
 
             var interval = _category.CreateEntry("BeatTickInterval", "chart");
             BeatInterval = new NamedDropdown(interval.Value, v => { interval.Value = v; Save(); });
-            BeatInterval.Add("chart", Loc.T("As the chart specifies"));
-            BeatInterval.Add("signature", Loc.T("As the time signature specifies"));
+            BeatInterval.Add("chart", Loc.T("Chart based"));
+            BeatInterval.Add("signature", Loc.T("Time signature based"));
             Register("BeatTickInterval", Loc.T("Beat Tick Interval"),
-                Loc.T("Where Beat Ticks fall. As the chart specifies follows the chart's own beat lines, as the highway shows them. As the time signature specifies ticks on every count of the time signature's bottom number, so a bar of 7/8 has seven ticks and a bar of 6/8 has six, which makes an odd-time passage easier to follow. It never ticks slower than a quarter note, so 2/2 still has quarter notes. The first tick of each bar is still the higher one. It follows each time signature as the song changes. Takes effect from the next song."), BeatInterval);
+                Loc.T("Where Beat Ticks fall. Chart based follows the chart's own beat lines, as the highway shows them. Time signature based ticks on every count of the time signature's bottom number, so a bar of 7/8 has seven ticks and a bar of 6/8 has six, which makes an odd-time passage easier to follow. It never ticks slower than a quarter note, so 2/2 still has quarter notes. The first tick of each bar is still the higher one. It follows each time signature as the song changes. Takes effect from the next song."), BeatInterval);
 
             var tsig = _category.CreateEntry("TimeSignatureSpeech", true);
             TimeSignatureSpeech = new ToggleSetting(tsig.Value, v => { tsig.Value = v; Save(); });
