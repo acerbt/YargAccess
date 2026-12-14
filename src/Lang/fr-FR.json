@@ -1651,5 +1651,6 @@
   "custom scale, {0}, {1}, {2}, {3}, {4}": "gamme personnalisée, {0}, {1}, {2}, {3}, {4}",
   "no key": "aucune tonalité",
   "{0} of {1}": "{0} sur {1}",
-  "{0}, button": "{0}, bouton"
+  "{0}, button": "{0}, bouton",
+  "open the key change editor": "ouvrir l'éditeur de changements de tonalité"
 }

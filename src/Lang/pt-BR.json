@@ -1651,5 +1651,6 @@
   "custom scale, {0}, {1}, {2}, {3}, {4}": "escala personalizada, {0}, {1}, {2}, {3}, {4}",
   "no key": "sem tom",
   "{0} of {1}": "{0} de {1}",
-  "{0}, button": "{0}, botão"
+  "{0}, button": "{0}, botão",
+  "open the key change editor": "abrir o editor de mudanças de tom"
 }

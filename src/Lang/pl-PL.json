@@ -1651,5 +1651,6 @@
   "custom scale, {0}, {1}, {2}, {3}, {4}": "skala własna, {0}, {1}, {2}, {3}, {4}",
   "no key": "brak tonacji",
   "{0} of {1}": "{0} z {1}",
-  "{0}, button": "{0}, przycisk"
+  "{0}, button": "{0}, przycisk",
+  "open the key change editor": "otworzyć edytor zmian tonacji"
 }
