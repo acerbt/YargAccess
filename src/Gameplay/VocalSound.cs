@@ -100,7 +100,6 @@ namespace YargAccess
                     int part = p.Player.Profile.HarmonyIndex;
                     if (track == null || part < 0 || part >= track.Parts.Count) continue;
                     _player = p;
-                    // The hit sound and star power chimes follow the song's key, as in the other modes.
                     try { HighwaySound.ApplyKey(_gm.Chart); } catch { }
                     Build(track.Parts[part]);
                     Wire();

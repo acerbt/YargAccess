@@ -236,7 +236,16 @@ namespace YargAccess
 
         static void SetKey() { _keyName = ApplyKey(_gm.Chart); }
 
-        internal static string ApplyKey(SongChart chart) => SongKey.Apply(chart);
+        // Note Sound Key: every song in A minor pentatonic (the default, a neutral key that is easy to follow),
+        // or the song's own key and its key changes (SongKey).
+        internal static string ApplyKey(SongChart chart)
+        {
+            if (ModSettings.FollowSongKey) return SongKey.Apply(chart);
+            SongKey.Reset();
+            CueBank.SetKey(9, true);
+            CueBank.EnsureLoaded();
+            return "A minor pentatonic, the same for every song";
+        }
 
         static void Build(List<GuitarNote> notes)
         {

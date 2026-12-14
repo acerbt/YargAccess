@@ -53,7 +53,8 @@ namespace YargAccess
         public static NamedDropdown LookAheadCount { get; private set; }
         public static NamedDropdown DrumLookAheadCount { get; private set; }
 
-        public static bool ListenAndRepeat => PlayStyle == null || PlayStyle.Value != "hear";
+        public static bool ListenAndRepeat => PlayStyle != null && PlayStyle.Value == "repeat";
+        public static string PlayStyleName => PlayStyle != null ? PlayStyle.ValueToString(PlayStyle.Value) : "";
         public static int CallLength
         {
             get
@@ -63,6 +64,13 @@ namespace YargAccess
             }
         }
         public static ToggleSetting CueRepeats { get; private set; }
+        // Note Sound Key: "fixed" (A minor pentatonic for every song) or "song" (follow the song's key).
+        public static NamedDropdown CueKey { get; private set; }
+        public static bool FollowSongKey => CueKey != null && CueKey.Value == "song";
+        // Held Note Sound: "noise" (a hiss, no pitch) or "tone" (the note's pitch held).
+        public static NamedDropdown HoldSound { get; private set; }
+        public static bool NoiseHolds => HoldSound == null || HoldSound.Value != "tone";
+        public static ToggleSetting BeatTicks { get; private set; }
         public static ToggleSetting MonoCues { get; private set; }
         public static ToggleSetting HoldReleases { get; private set; }
         // Hold Releases Follow Look-ahead applies to Play What You Hear only.
@@ -118,13 +126,11 @@ namespace YargAccess
         // Changes when anything the lead-ins are scheduled or made from changes.
         public static string LeadInKey => (LaneLeadIn ? "lane" : "classic") + ":" + LeadInStartPercent + ":" + (int) Math.Round(LeadInSeconds * 1000);
         public static ToggleSetting TimeSignatureSpeech { get; private set; }
-        public static ToggleSetting BeatTicks { get; private set; }
         public static ToggleSetting PitchGuide { get; private set; }
         public static ToggleSetting PitchFeedback { get; private set; }
 
         public static SliderSetting CueVolume { get; private set; }
 
-        // The look-ahead where there is no chart to follow (a note value at 120 beats per minute).
         public static double LookAheadSeconds => CueLead.NominalSeconds(false);
         public static double DrumLookAheadSeconds => CueLead.NominalSeconds(true);
 
@@ -132,9 +138,20 @@ namespace YargAccess
         public static Page GlossaryPage => _glossaryPage;
         public static MelonPreferences_Entry<bool> TutorialsOffered { get; private set; }
         public static MelonPreferences_Entry<string> ListenRepeatBest { get; private set; }
-        public static MelonPreferences_Entry<string> SongModifiersPref { get; private set; }
 
         public static Page PageForRow(string row) => row == null ? null : _pages.Find(p => p.Row == row);
+        // The YargAccess tab's rows in order, as keys (SettingsPanel).
+        public static IReadOnlyList<string> MainKeys => _order;
+
+        // A row's description and setting, for SettingsPanel.
+        public static bool TryGetRow(string key, out string description, out ISettingType setting)
+        {
+            description = null; setting = null;
+            Option o;
+            if (key == null || !_options.TryGetValue(key, out o)) return false;
+            description = o.Description; setting = o.Setting;
+            return true;
+        }
         public static int RowIndex(string row) => _order.IndexOf(row);
         public static bool IsGlossaryDropdown(string name) => name != null && _glossary.ContainsKey(name);
 
@@ -161,7 +178,6 @@ namespace YargAccess
 
             TutorialsOffered = _category.CreateEntry("TutorialsOffered", false);
             ListenRepeatBest = _category.CreateEntry("ListenRepeatBest", "");
-            SongModifiersPref = _category.CreateEntry("SongModifiers", "");
             ReadDescriptions = new ToggleSetting(true, v => { });
             ReadPosition = Toggle("ReadPosition", true);
             ReadRoles = Toggle("ReadRoles", true);
@@ -174,8 +190,9 @@ namespace YargAccess
             notes.Value = true;
             NoteSounds = new ToggleSetting(true, v => { notes.Value = v; Save(); });
 
-            var playStyle = _category.CreateEntry("PlayMode", "repeat");
-            if (playStyle.Value != "repeat" && playStyle.Value != "hear") playStyle.Value = "repeat";
+            // Play What You Hear is the default (user, 2026-12-12). A saved choice is kept.
+            var playStyle = _category.CreateEntry("PlayMode", "hear");
+            if (playStyle.Value != "repeat" && playStyle.Value != "hear") playStyle.Value = "hear";
             PlayStyle = new NamedDropdown(playStyle.Value, v => { playStyle.Value = v; Save(); });
             PlayStyle.Add("repeat", Loc.T("Listen and Repeat"));
             PlayStyle.Add("hear", Loc.T("Play What You Hear"));
@@ -208,18 +225,19 @@ namespace YargAccess
             Register("DuckAmount", Loc.T("Ducking Amount"),
                 Loc.T("How much quieter the song gets while a pattern plays, when Duck Music During Listen is on. 100% silences it."), DuckAmount);
 
-            // The Look-ahead is a note value at the song's tempo (user, 2026-12-12: no milliseconds).
-            LookAhead = NoteValue("LookAheadNote");
+            // The Look-ahead is a time in milliseconds (the upstream choice, 300 recommended) or a note value at
+            // the song's tempo with a Count; either can be picked.
+            LookAhead = LookAheadChoice("LookAheadNote", "300");
             Register("LookAhead", Loc.T("Look-ahead"),
-                Loc.T("How far ahead of a note its sound plays, for guitar, bass and keys, as a note value at the song's tempo. Play what you hear as soon as you hear it. Raise it if you hit late, lower it if you hit early. An eighth note is recommended."), LookAhead);
+                Loc.T("How long before you must hit a note its sound plays, for guitar, bass and keys. Choose a time in milliseconds, or a note value (a sixteenth, eighth or quarter note) at the song's tempo, which is longer in a slow passage and shorter in a fast one, and set Look-ahead Count for more than one. Play what you hear as soon as you hear it. Raise it if you hit late, lower it if you hit early. 300 milliseconds is recommended: time to hear the note, reach the fret and strum."), LookAhead);
 
             LookAheadCount = Count("LookAheadCount");
             Register("LookAheadCount", Loc.T("Look-ahead Count"),
                 Loc.T("How many of the Look-ahead's note value, from 1 to 8, for guitar, bass and keys. 1 is one note value ahead. A larger count gives you more time to hear a note, tell which fret it is and reach it, and lets you hear a stretch of the song as a phrase. For example, a count of 2 with a quarter note puts every sound two quarter notes before you hit it. Like the note value, it follows the song's tempo."), LookAheadCount);
 
-            DrumLookAhead = NoteValue("DrumLookAheadNote");
+            DrumLookAhead = LookAheadChoice("DrumLookAheadNote", "200");
             Register("DrumLookAhead", Loc.T("Drums Look-ahead"),
-                Loc.T("How far ahead of a drum note its sound plays, as a note value at the song's tempo. Hit what you hear as soon as you hear it. An eighth note is recommended."), DrumLookAhead);
+                Loc.T("How long before you must hit a drum note its sound plays. Choose a time in milliseconds, or a note value at the song's tempo, and set Drums Look-ahead Count for more than one. Hit what you hear as soon as you hear it. 200 milliseconds is recommended: drums have no fret to reach, so the sound can come closer to the hit than on guitar."), DrumLookAhead);
 
             DrumLookAheadCount = Count("DrumLookAheadCount");
             Register("DrumLookAheadCount", Loc.T("Drums Look-ahead Count"),
@@ -237,8 +255,9 @@ namespace YargAccess
             Disable("DuckAmount", () => lrOnly() ?? (DuckMusic.Value ? null : Loc.T("Duck Music During Listen is off")));
             Disable("LookAhead", hearOnly);
             Disable("DrumLookAhead", hearOnly);
-            Disable("LookAheadCount", hearOnly);
-            Disable("DrumLookAheadCount", hearOnly);
+            Func<string> needsNote = () => Loc.T("needs a note value Look-ahead");
+            Disable("LookAheadCount", () => hearOnly() ?? (CueLead.IsMs(false) ? needsNote() : null));
+            Disable("DrumLookAheadCount", () => hearOnly() ?? (CueLead.IsMs(true) ? needsNote() : null));
             Disable("HoldReleasesFollowLookAhead", hearOnly);
             Disable("HitBarCue", hearOnly);
             Disable("LeadInStart", hearOnly);
@@ -313,14 +332,33 @@ namespace YargAccess
             var repeats = _category.CreateEntry("CueRepeats", false);
             CueRepeats = new ToggleSetting(repeats.Value, v => { repeats.Value = v; Save(); });
             Register("CueRepeats", Loc.T("Cue Repeated Notes"),
-                Loc.T("On: every note plays its sound ahead. Off: a run of the same fret or chord plays only the first one and holds its tone through the run, so busy passages stay readable: keep the fret down and strum on the hit bar sounds. Drums always play every note."), CueRepeats);
+                Loc.T("On: every note plays its sound ahead. Off: a run of the same fret or chord plays only the first one and holds its sound through the run, so busy passages stay readable: keep the fret down and strum on the hit bar sounds. Drums always play every note."), CueRepeats);
+
+            // Which key the note sounds play in. Same key for every song is the upstream default (A minor
+            // pentatonic); Follow the song's key works the key out from the chart and follows its key changes.
+            var cueKey = _category.CreateEntry("CueKey", "fixed");
+            if (cueKey.Value != "fixed" && cueKey.Value != "song") cueKey.Value = "fixed";
+            CueKey = new NamedDropdown(cueKey.Value, v => { cueKey.Value = v; Save(); ApplyKeyMode(); });
+            CueKey.Add("fixed", Loc.T("Same key for every song, recommended"));
+            CueKey.Add("song", Loc.T("Follow the song's key"));
+            Register("CueKey", Loc.T("Note Sound Key"),
+                Loc.T("The key the note sounds play in. Same key for every song: always A minor pentatonic, a neutral key that is easy to follow from song to song. Follow the song's key: the mod works out each song's key from its chart and plays the note sounds in it, and changes key where the song does, so they blend with the music. Starts with the next song."), CueKey);
+
+            // The sound of a held note: the upstream hiss, or the fret's own pitch held.
+            var holdSound = _category.CreateEntry("HoldSound", "noise");
+            if (holdSound.Value != "noise" && holdSound.Value != "tone") holdSound.Value = "noise";
+            HoldSound = new NamedDropdown(holdSound.Value, v => { holdSound.Value = v; Save(); Audio.CueBank.Rebuild(); });
+            HoldSound.Add("noise", Loc.T("Noise, recommended"));
+            HoldSound.Add("tone", Loc.T("Tone"));
+            Register("HoldSound", Loc.T("Held Note Sound"),
+                Loc.T("The sound of a held note, for guitar, bass, keys and pro keys. Noise: a soft hiss with no pitch, a little brighter for each fret to the right, so it never clashes with the song. Tone: the note's own pitch, held until the note ends."), HoldSound);
 
             var mono = _category.CreateEntry("MonoCues", false);
             MonoCues = new ToggleSetting(mono.Value, v => { mono.Value = v; Save(); });
             Register("MonoCues", Loc.T("Mono Sound"),
                 Loc.T("On: every accessibility cue plays in the centre, the same in both ears, for players who hear with one ear or play on one speaker. Lanes are still told apart by pitch, which rises from left to right. YARG's own sounds and the song are not changed."), MonoCues);
 
-            // Note sounds always match the song's key; A minor until a song sets one.
+            // Note sounds are in A minor until a song with Note Sound Key on Follow the song's key sets one.
             Audio.CueBank.SetKey(9, true);
 
             _glossaryPage = new Page { TabName = GlossaryTabName, Title = Loc.T("Sound Glossary") };
@@ -586,15 +624,28 @@ namespace YargAccess
             if (name != null && _glossary.TryGetValue(name, out d) && d.Value != "none") PlayPreview(d.Value);
         }
 
-        static NamedDropdown NoteValue(string id)
+        // A Look-ahead: a time in milliseconds, up to 300 so a note's sound never runs into the next one,
+        // or a note value. A saved value that is neither (or a longer time) is replaced.
+        static NamedDropdown LookAheadChoice(string id, string recommended)
         {
-            var pref = _category.CreateEntry(id, "eighth");
-            if (CueLead.Division(pref.Value) == 0) pref.Value = "eighth";
+            var pref = _category.CreateEntry(id, recommended);
+            int saved;
+            if (int.TryParse(pref.Value, out saved) && saved > 300) pref.Value = "300";
+            if (!CueLead.Valid(pref.Value)) pref.Value = recommended;
             var d = new NamedDropdown(pref.Value, v => { pref.Value = v; Save(); });
+            foreach (var t in CueLead.Times) d.Add(t, t == recommended ? Loc.F("{0} milliseconds, recommended", t) : Loc.F("{0} milliseconds", t));
             d.Add("sixteenth", Loc.T("Sixteenth note"));
-            d.Add("eighth", Loc.T("Eighth note, recommended"));
+            d.Add("eighth", Loc.T("Eighth note"));
             d.Add("quarter", Loc.T("Quarter note"));
             return d;
+        }
+
+        // Back to A minor pentatonic when the key is the same for every song.
+        static void ApplyKeyMode()
+        {
+            if (FollowSongKey) return;
+            SongKey.Reset();
+            Audio.CueBank.SetKey(9, true);
         }
 
         static NamedDropdown Count(string id)

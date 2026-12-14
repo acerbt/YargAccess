@@ -915,8 +915,8 @@ namespace YargAccess
                     s.Text = Loc.F("{0} note, {1}.", c, Places[top]) + " " + s.Prompt;
                     break;
             }
-            if (held) s.Text = Loc.F("A held note on {0}: its tone lasts, then the Let go chimes play.", c) + " "
-                + (_lr ? Loc.T("When you play it back, hold the fret as long as the tone lasted.") : Loc.T("In a song keep the fret down until the chimes.")) + " " + s.Prompt;
+            if (held) s.Text = Loc.F("A held note on {0}: its sound lasts, then the Let go chimes play.", c) + " "
+                + (_lr ? Loc.T("When you play it back, hold the fret as long as the sound lasted.") : Loc.T("In a song keep the fret down until the chimes.")) + " " + s.Prompt;
             if (star) s.Text = Loc.F("A star power note on {0}: the sparkle marks it. Hit every note of a star power phrase to fill the star power bar.", c) + " " + s.Prompt;
             if (kind == CueBank.Kind.HammerOn) s.Hint = kb ? Loc.F("On the keyboard, hold {0} and press {1}.", top - 1, top) : dh;
             else if (kind == CueBank.Kind.PullOff) s.Hint = kb ? Loc.F("On the keyboard, hold {0} and {1}, then let go of {1}.", top, top + 1) : dh;
@@ -1182,7 +1182,7 @@ namespace YargAccess
             _steps.Add(KeyStep(new[] { 12 }, false, false, kb, Loc.T("Middle C, in the centre, an octave above low C.") + " "));
             _steps.Add(KeyStep(new[] { 24 }, false, false, kb, Loc.T("High C, the highest key, on the right.") + " "));
             _steps.Add(KeyStep(new[] { 0, 4, 7 }, false, false, kb, null));
-            _steps.Add(KeyStep(new[] { 12 }, true, false, kb, Loc.T("A held note: its tone lasts, then the Let go chimes play.") + " " + (_lr ? Loc.T("When you play it back, hold the key as long as the tone lasted.") : Loc.T("In a song keep the key down until the chimes.")) + " "));
+            _steps.Add(KeyStep(new[] { 12 }, true, false, kb, Loc.T("A held note: its sound lasts, then the Let go chimes play.") + " " + (_lr ? Loc.T("When you play it back, hold the key as long as the sound lasted.") : Loc.T("In a song keep the key down until the chimes.")) + " "));
             _steps.Add(KeyStep(new[] { 7 }, false, true, kb, Loc.T("A star power note: the sparkle marks it. Hit every note of a star power phrase to fill the star power bar.") + " "));
             _steps.Add(StarStep(kb ? Loc.T("On the keyboard, press Backspace.") : StarHint(GameMode.ProKeys, 25) ?? KeyboardStill(Loc.T("Backspace"))));
             if (!ModSettings.ListenAndRepeat) return;

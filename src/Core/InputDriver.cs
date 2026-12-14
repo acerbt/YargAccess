@@ -52,7 +52,7 @@ namespace YargAccess
             bool paused = inGameplay && GameplayContext.Paused;
 
             if (inGameplay) UnboundStartPause();
-            if (inGameplay && !paused) { HelpList.Reset(); SongKey.Tick(); HighwaySound.Tick(); DrumSound.Tick(); ProKeysSound.Tick(); VocalSound.Tick(); BeatTicks.Tick(); TimeSignatureSpeech.Tick(); ListenRepeat.Tick(); PracticeAssist.TickInSong(); GameplayContext.WatchReplayEnd(); ReplayControls.Tick(); return; }
+            if (inGameplay && !paused) { HelpList.Reset(); SettingsPanel.Reset(); SongKey.Tick(); HighwaySound.Tick(); DrumSound.Tick(); ProKeysSound.Tick(); VocalSound.Tick(); BeatTicks.Tick(); TimeSignatureSpeech.Tick(); ListenRepeat.Tick(); PracticeAssist.TickInSong(); GameplayContext.WatchReplayEnd(); ReplayControls.Tick(); return; }
             HighwaySound.Silence();
             DrumSound.Silence();
             ProKeysSound.Silence();
@@ -79,6 +79,7 @@ namespace YargAccess
 
             if (TextEdit.Tick()) return;
             if (HelpList.Tick()) return;
+            if (SettingsPanel.Tick()) return;
             if (ButtonTest.Tick()) return;
             if (DrumButtonTest.Tick()) return;
             if (KeysButtonTest.Tick()) return;
@@ -138,11 +139,14 @@ namespace YargAccess
                 if (kb.eKey.wasPressedThisFrame && !typing && !FileBrowserNavigator.IsActive && !DialogNavigator.IsActive && HistoryNavigator.IsActive)
                     HistoryNavigator.ExportSelected();
 
+                // F3: the YargAccess settings, in the menus and in a song's pause menu (while a practice song
+                // plays, F3 slows it instead).
+                if (kb.f3Key.wasPressedThisFrame && (!inGameplay || paused) && !typing && !FileBrowserNavigator.IsActive
+                    && !DialogNavigator.IsActive) SettingsPanel.Open();
+
                 if (!paused)
                 {
                     if (kb.f2Key.wasPressedThisFrame && !FileBrowserNavigator.IsActive) WhatsNew.Read();
-                    if (kb.f3Key.wasPressedThisFrame && !GameplayContext.InGameplay && !typing && !FileBrowserNavigator.IsActive
-                        && !DialogNavigator.IsActive) SettingsShortcut.Open();
                     if (kb.f5Key.wasPressedThisFrame) MusicControl.AnnounceNowPlaying();
                     if (kb.f6Key.wasPressedThisFrame) MusicControl.TogglePlay();
                     if (kb.f7Key.wasPressedThisFrame) MusicControl.Previous();

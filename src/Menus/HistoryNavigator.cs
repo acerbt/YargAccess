@@ -465,7 +465,7 @@ namespace YargAccess
                 YARG.GlobalVariables.State = state;
                 // Said after the push, so it joins the difficulty screen's line instead of being cut off by it.
                 UnityEngine.MonoSingleton<YARG.Menu.MenuManager>.Instance.PushMenu(YARG.Menu.MenuManager.Menu.DifficultySelect);
-                MenuAnnouncer.Say(Loc.F("Play {0}, {1}", song.Name, ModSettings.ListenAndRepeat ? Loc.T("Listen and Repeat") : Loc.T("Play What You Hear")));
+                MenuAnnouncer.Say(Loc.F("Play {0}, {1}", song.Name, ModSettings.PlayStyleName));
             }
             catch (Exception ex) { ModLog.Warn("HistoryNavigator.Colour", ex); }
             return true;

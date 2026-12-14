@@ -39,12 +39,12 @@ namespace YargAccess
             lines.Add("Mod settings: " + Try(() =>
                 "Play Style " + (ModSettings.ListenAndRepeat ? "Listen and Repeat" : "Play What You Hear")
                 + ", Call Length " + ModSettings.CallLengthSetting.Value
-                + (SongModifiers.CallLength(SongModifiers.CurrentHash) > 0 ? " (this song: " + SongModifiers.CallLength(SongModifiers.CurrentHash) + ")" : "")
-                + (SongModifiers.Key(SongModifiers.CurrentHash) >= 0 ? ", tone key chosen for this song" : "")
                 + ", Duck Music " + (ModSettings.DuckMusic.Value ? ModSettings.DuckAmount.Value + "%" : "off")
                 + ", Look-ahead " + CueLead.Describe(false)
                 + ", Drums Look-ahead " + CueLead.Describe(true)
                 + ", Beat Ticks " + OnOff(ModSettings.BeatTicks.Value)
+                + ", Note Sound Key " + (ModSettings.FollowSongKey ? "follows the song" : "same for every song")
+                + ", Held Note Sound " + (ModSettings.NoiseHolds ? "noise" : "tone")
                 + ", Cue Repeated Notes " + OnOff(ModSettings.CueRepeats.Value)
                 + ", Hold Releases Follow Look-ahead " + OnOff(ModSettings.HoldReleases.Value)
                 + ", hit bar " + (ModSettings.LaneLeadIn ? "lane lead-in " + ModSettings.LeadInSeconds * 1000 + " ms from " + ModSettings.LeadInStartPercent + "%, noise " + ModSettings.LeadInNoisePercent + "%, click " + (ModSettings.LeadInClickInLane ? "in lane" : "centred") : "classic sweep")

@@ -93,8 +93,7 @@ namespace YargAccess
             catch { }
             // With others playing, only player one's part is cut; everyone else plays the whole chart.
             if (!ModSettings.ListenAndRepeat || !IsPlayerOne(profile)) return 0;
-            // A call length set for this song on the difficulty screen comes before the setting.
-            return SongModifiers.EffectiveCallLength(SongModifiers.CurrentHash);
+            return ModSettings.CallLength;
         }
 
         // Player one, as SoundOwner picks it, from the live players (GameManager's player list is not

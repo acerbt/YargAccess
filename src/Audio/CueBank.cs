@@ -258,7 +258,8 @@ namespace YargAccess.Audio
                     // together. Off: the first knock and the note are together, and the second knock comes later. Single knock:
                     // always with the note, so it is not heard first and taken for a strum note.
                     tap = Synth.Overlay(tapKnock, tapTone, pre ? gap : 0);
-                    hold = Shaped("fivefret", () => Synth.Loop(hz, 0.5, 0.2));
+                    // Held Note Sound: a hiss with no pitch (the default), or the fret's pitch held.
+                    hold = ModSettings.NoiseHolds ? HoldHiss(f) : Shaped("fivefret", () => Synth.Loop(hz, 0.5, 0.2));
                     var hit = Hit(midi, 45 + f);
                     _strike[f] = CuePlayer.Load(strike);
                     _hammer[f] = CuePlayer.Load(hammer);
@@ -427,12 +428,20 @@ namespace YargAccess.Audio
             return CuePlayer.Play(sample, pan, volume * Get("hit").Volume * MasterVolume);
         }
 
+        // The sound of a held note with Held Note Sound on Noise: band-passed noise, no pitch, looped. Each
+        // fret's hiss is a little brighter than the one to its left.
+        static readonly double[] HissCentres = { 700, 1000, 1400, 1950, 2700, 3700 };
+        static float[] HoldHiss(int fret) => Synth.NoiseLoop(HissCentres[fret], 0.14, 181 + fret);
+
         static float[] KeyStrike(int midi)
         {
             double dec = ModSettings.NoteDecaySeconds * 1.1;
             return Shaped("prokeys", () => Synth.Tone(Synth.MidiToHz(midi), Math.Max(0.32, 2.9 * dec), 0.002, dec, 0.7, 0.5));
         }
-        static float[] KeyHold(int midi) => Shaped("prokeys", () => Synth.Loop(Synth.MidiToHz(midi), 0.5, 0.18));
+        // A held key hisses too (Held Note Sound on Noise), brighter for higher keys, or holds its pitch.
+        static float[] KeyHold(int midi) => ModSettings.NoiseHolds
+            ? Synth.NoiseLoop(800 * Math.Pow(2, (midi - 60) / 16.0), 0.13, 200 + midi % 40)
+            : Shaped("prokeys", () => Synth.Loop(Synth.MidiToHz(midi), 0.5, 0.18));
 
         public static float[] Gliss(int fromMidi, int toMidi, double seconds)
         {

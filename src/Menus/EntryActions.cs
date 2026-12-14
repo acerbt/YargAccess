@@ -31,7 +31,7 @@ namespace YargAccess
         }
 
         static bool Blocked => DialogNavigator.IsActive || FileBrowserNavigator.IsActive || InputDriver.SettingsOpen()
-            || ShowPickerNavigator.IsActive || HelpList.IsOpen || VirtualKeyboard.IsOpen;
+            || ShowPickerNavigator.IsActive || HelpList.IsOpen || SettingsPanel.IsOpen || VirtualKeyboard.IsOpen;
 
         // LT / Select + strum down.
         public static bool Open()

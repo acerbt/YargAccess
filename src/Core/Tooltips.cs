@@ -263,13 +263,6 @@ namespace YargAccess
         public static string ForDifficultyRow(string spoken)
         {
             if (string.IsNullOrEmpty(spoken)) return null;
-            // The mod's own rows (Menus/AccessibilityModifiers.cs).
-            if (RowStarts(spoken, Loc.T("Accessibility Modifiers")))
-                return Loc.T("Settings kept for this song: its call length for Listen and Repeat and the key of its note sounds.");
-            if (RowStarts(spoken, Loc.T("Call Length")))
-                return Loc.T("Listen and Repeat: how many bars each pattern lasts in this song.");
-            if (RowStarts(spoken, Loc.T("Tone Key")))
-                return Loc.T("The key the note sounds play in for this song. Follow the song uses the song's own key. When the song changes key, the note sounds change with it by the same step, whichever key you choose.");
             foreach (var kv in Rows)
                 if (RowStarts(spoken, kv.Key))
                     return kv.Value;

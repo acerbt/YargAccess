@@ -7,9 +7,8 @@ using YargAccess.Audio;
 namespace YargAccess
 {
     // The key the note sounds play in through a song. A song has one key, or several when its sung and
-    // pro keys notes change key (KeyDetect.DetectSegments). A key picked for the song on the difficulty
-    // screen (SongModifiers) replaces the first key and moves the later ones by the same step. Every
-    // key's sounds are made when the song starts.
+    // pro keys notes change key (KeyDetect.DetectSegments). Every key's sounds are made when the song
+    // starts. Used only when Note Sound Key is Follow the song's key; otherwise every song is in A minor.
     //
     // When the key changes: Play What You Hear plays a note's sound a Look-ahead early, so the new key
     // starts that much before the change and the first note of the new key already sounds in it. Listen
@@ -19,44 +18,30 @@ namespace YargAccess
     {
         static readonly List<KeyDetect.Segment> _segments = new List<KeyDetect.Segment>();
         static object _chart;
-        static int _chosen = -2;
+        static bool _applied;
         static string _name = "";
         static int _index;
 
         public static IList<KeyDetect.Segment> Segments => _segments;
 
+        // Forgets the song's keys, when Note Sound Key goes back to the same key for every song.
+        public static void Reset()
+        {
+            _segments.Clear();
+            _chart = null;
+            _applied = false;
+            _name = "";
+            _index = 0;
+        }
+
         // Works out the song's keys (once per chart and chosen key) and sets the first one.
         // Returns a description for the log.
         public static string Apply(SongChart chart)
         {
-            int chosen = SongModifiers.Key(SongModifiers.CurrentHash);
-            if (ReferenceEquals(chart, _chart) && chosen == _chosen) return _name;
+            if (ReferenceEquals(chart, _chart) && _applied) return _name;
             _chart = chart;
-            _chosen = chosen;
+            _applied = true;
             _segments.Clear();
-            if (chosen >= 0)
-            {
-                // The chosen key replaces the song's first key. Later keys move by the same step (and
-                // swap major and minor if the choice did), so the song's key changes are kept.
-                int tonic = chosen / 2;
-                bool minor = chosen % 2 == 1;
-                _segments.Add(new KeyDetect.Segment { Start = 0, Tonic = tonic, Minor = minor });
-                _name = "key of " + _segments[0].Name + " (chosen for this song)";
-                List<KeyDetect.Segment> found = null;
-                try { found = KeyDetect.DetectSegments(chart); } catch (Exception ex) { ModLog.Warn("SongKey.Apply", ex); }
-                for (int i = 1; found != null && i < found.Count; i++)
-                {
-                    var s = new KeyDetect.Segment
-                    {
-                        Start = found[i].Start,
-                        Tonic = ((found[i].Tonic + tonic - found[0].Tonic) % 12 + 12) % 12,
-                        Minor = found[i].Minor ^ (minor != found[0].Minor),
-                    };
-                    _segments.Add(s);
-                    _name += ", " + s.Name + " from " + Math.Round(s.Start, 1) + " s";
-                }
-            }
-            else
             {
                 KeyDetect.Result key = null;
                 List<KeyDetect.Segment> found = null;
@@ -85,7 +70,7 @@ namespace YargAccess
         // While a song plays: switches to the key of the current time.
         public static void Tick()
         {
-            if (_segments.Count < 2) return;
+            if (_segments.Count < 2 || !ModSettings.FollowSongKey) return;
             try
             {
                 var gm = GameplayContext.Manager;

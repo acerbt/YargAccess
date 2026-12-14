@@ -1,5 +1,28 @@
 # Changelog
 
+12/13/2026 (0.1.10.1, the presentation build from the acerbt/YargAccess fork):
+
+- Based on YargAccess 0.1.10. The mod still reports its version as 0.1.10.
+- Where 0.1.10 took a choice away, this build keeps it as a setting, and the default is 0.1.10's:
+  - New: Note Sound Key. Same key for every song is 0.1.10's: A minor pentatonic always. Follow the song's key works the key out from the chart and follows its key changes, as 0.1.9 did. A change starts with the next song.
+  - New: Held Note Sound. Noise is 0.1.10's soft hiss with no pitch. Tone holds the note's own pitch, as before 0.1.10.
+  - Beat Ticks is back, on at first, with the same setting to turn it off. The beat and bar sounds are back in the Sound Glossary and the volume pages.
+  - Look-ahead and Drums Look-ahead take 150, 200, 250 or 300 milliseconds, as in 0.1.10 (300 for guitar, bass and keys and 200 for drums at first), or a sixteenth, eighth or quarter note, as in 0.1.8 and 0.1.9. A look-ahead you saved as a note value is kept. Look-ahead Count works with a note value and says so when it is disabled.
+- Still removed, as in 0.1.10: Accessibility Modifiers on the difficulty screen, with its per-song Call Length and Tone Key.
+- The tutorials follow these settings: the Look-ahead pages name your look-ahead in milliseconds or as a note value, and How the notes sound follows Note Sound Key. The Settings tutorial has a page for Note Sound Key and Held Note Sound.
+
+12/13/2026 (0.1.10):
+
+- Every song now plays its note sounds in the same key, so the sounds are easy to follow from song to song. The mod no longer works out each song's key or changes key with it.
+- Held notes and held pro keys now sound as a soft hiss with no pitch, so they never clash with the song. There is no pitched tone for held notes any more.
+- Beat Ticks is removed, along with the beat and bar sounds.
+- Look-ahead and Drums Look-ahead are in milliseconds again: 150, 200, 250 or 300. 300 is recommended for guitar, bass and keys, and 200 for drums. The note values are gone. Nothing goes above 300, so a note's sound never runs into the next one, and a longer saved value becomes 300.
+- Play What You Hear is now the default Play Style. If you already picked one, you keep it.
+- Accessibility Modifiers is removed from the difficulty screen, and with it the per-song Call Length and Tone Key. Call Length is the setting on the YargAccess tab, which F3 opens from any menu.
+- F3 now opens the YargAccess settings as the mod's own list, read and shown like the F1 help, instead of opening the game's Settings menu. Up and Down move, Left and Right change a value, Enter turns a checkbox on or off or opens a volume page, Escape or Backspace go back, and F3 closes it, saying "Closed" and then the menu item you were on. Changes save at once. It also opens from the pause menu, and closing it there with Escape leaves the song paused.
+- In the practice pause menu, Set A Position, Set B Position and Clear A/B now say the new position when you press them. Before, they changed it silently. The Practice Mode tutorial has a page about them.
+- The tutorials are updated to match.
+
 12/12/2026 (0.1.9.1, the presentation build from the acerbt/YargAccess fork):
 
 - Based on YargAccess 0.1.9. The mod still reports its version as 0.1.9.

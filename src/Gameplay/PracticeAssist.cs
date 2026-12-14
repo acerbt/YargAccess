@@ -232,3 +232,34 @@ namespace YargAccess
         }
     }
 }
+
+namespace YargAccess.Patches
+{
+    // Set A Position, Set B Position and Clear A/B in the practice pause menu change the loop silently:
+    // say the new positions (user, 2026-12-12: "it doesn't do anything").
+    [HarmonyLib.HarmonyPatch]
+    static class PracticeAbConfirmPatch
+    {
+        static bool Prepare() => PatchGuard.Has(typeof(PracticePause), "SetAPosition") && PatchGuard.Has(typeof(PracticePause), "SetBPosition")
+            && PatchGuard.Has(typeof(PracticePause), "ResetAbPositions");
+
+        static System.Collections.Generic.IEnumerable<MethodBase> TargetMethods()
+        {
+            yield return HarmonyLib.AccessTools.Method(typeof(PracticePause), "SetAPosition", Type.EmptyTypes);
+            yield return HarmonyLib.AccessTools.Method(typeof(PracticePause), "SetBPosition", Type.EmptyTypes);
+            yield return HarmonyLib.AccessTools.Method(typeof(PracticePause), "ResetAbPositions", Type.EmptyTypes);
+        }
+
+        static void Postfix(MethodBase __originalMethod)
+        {
+            try
+            {
+                string name = __originalMethod.Name;
+                if (name == "SetAPosition") Captions.Say(PracticeAssist.AbPhrase(true), true);
+                else if (name == "SetBPosition") Captions.Say(PracticeAssist.AbPhrase(false), true);
+                else Captions.Say(PracticeAssist.AbPhrase(true) + ", " + PracticeAssist.AbPhrase(false), true);
+            }
+            catch (Exception ex) { ModLog.Warn("PracticeAbConfirmPatch", ex); }
+        }
+    }
+}
