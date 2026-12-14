@@ -308,7 +308,7 @@ namespace YargAccess
         // The tick of every bar line from before the first note to `extra` bars past the last tick: the
         // chart's measure lines, else bars worked out from its time signatures, and past the end the last
         // bar's length repeated.
-        static List<uint> BarTicks(SyncTrack sync, uint first, uint last, int extra)
+        internal static List<uint> BarTicks(SyncTrack sync, uint first, uint last, int extra)
         {
             var bars = new List<uint>();
             try
@@ -350,7 +350,7 @@ namespace YargAccess
         }
 
         // The bar a tick falls in: the last bar line at or before it.
-        static int BarOf(List<uint> bars, uint tick)
+        internal static int BarOf(List<uint> bars, uint tick)
         {
             int lo = 0, hi = bars.Count - 1;
             while (lo < hi)

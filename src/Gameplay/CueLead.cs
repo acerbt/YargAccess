@@ -8,7 +8,8 @@ namespace YargAccess
     // same reaction time), or a sixteenth, eighth or quarter note. The Look-ahead Multiplier (1 to 8)
     // multiplies either one. A note value is
     // measured back from each note along the chart's tempo map, so it follows tempo changes: more time in a
-    // slow passage, less in a fast one. The setting holds one or the other: "150" to "300", or the note
+    // slow passage, less in a fast one. Bar counts bars instead: each note's sound plays the same way along the
+    // bar that many bars before, so it follows time signature changes too (see BarBefore). The setting holds one or the other: "150" to "300", or the note
     // value's name.
     public static class CueLead
     {
@@ -26,13 +27,18 @@ namespace YargAccess
             int ms;
             string v = Value(drums);
             if (v != null && int.TryParse(v, out ms) && ms > 0) return ms;
-            return Division(v) > 0 ? 0 : (drums ? 200 : 300);
+            return Division(v) > 0 || IsBarValue(v) ? 0 : (drums ? 200 : 300);
         }
 
         public static bool IsMs(bool drums) { return Ms(drums) > 0; }
 
         // Whether a saved value is one the setting accepts.
-        public static bool Valid(string v) { return Array.IndexOf(Times, v) >= 0 || Division(v) > 0; }
+        public static bool Valid(string v) { return Array.IndexOf(Times, v) >= 0 || Division(v) > 0 || IsBarValue(v); }
+
+        static bool IsBarValue(string v) { return v == "bar"; }
+
+        // Whether the setting is a number of bars.
+        public static bool IsBar(bool drums) { return IsBarValue(Value(drums)); }
 
         // The note value, "eighth" when the setting is in milliseconds.
         public static string Note(bool drums)
@@ -61,12 +67,13 @@ namespace YargAccess
         }
 
         // Changes when the setting changes, so the sounds are scheduled again.
-        public static string Key(bool drums) { return IsMs(drums) ? Ms(drums) * Count(drums) + " ms" : Count(drums) + " " + Note(drums); }
+        public static string Key(bool drums) { return IsBar(drums) ? Count(drums) + " bar" : IsMs(drums) ? Ms(drums) * Count(drums) + " ms" : Count(drums) + " " + Note(drums); }
 
         // For the log, in English.
         public static string Describe(bool drums)
         {
             if (IsMs(drums)) return Ms(drums) * Count(drums) + " ms";
+            if (IsBar(drums)) return Count(drums) == 1 ? "bar" : Count(drums) + " bars";
             int n = Count(drums);
             return n == 1 ? Note(drums) + " note" : n + " " + Note(drums) + " notes";
         }
@@ -76,6 +83,7 @@ namespace YargAccess
         public static double NominalSeconds(bool drums)
         {
             if (IsMs(drums)) return Ms(drums) * Count(drums) / 1000.0;
+            if (IsBar(drums)) return Count(drums) * 2.0; // a bar of 4/4 at 120 beats per minute
             return Count(drums) * 2.0 / Division(Note(drums));
         }
 
@@ -84,6 +92,7 @@ namespace YargAccess
         public static double Before(SyncTrack sync, bool drums, double time, double speed)
         {
             if (IsMs(drums)) return NominalSeconds(drums) * (speed > 0 ? speed : 1.0);
+            if (IsBar(drums)) return sync == null ? NominalSeconds(drums) : BarBefore(sync, Count(drums), time);
             int div = Division(Note(drums));
             if (sync == null) return NominalSeconds(drums);
             try
@@ -106,6 +115,51 @@ namespace YargAccess
                 ModLog.Warn("CueLead.Before", ex);
                 return NominalSeconds(drums);
             }
+        }
+
+        // Bar: the sound of a note a fraction of the way through its bar plays that same fraction of the way
+        // through the bar `count` bars before. When the note's bar is longer than that bar (7/8 into 4/4 going
+        // the other way, say 4/4 after 7/8) the sounds are squeezed to fit, so every bar's sounds stay inside
+        // the one bar and none run into the next bar's; the order of the sounds is always the notes' order.
+        // When it is the same length or shorter, the sounds keep their spacing. Nothing is taken out.
+        static SyncTrack _barSync;
+        static System.Collections.Generic.List<uint> _bars;
+
+        static double BarBefore(SyncTrack sync, int count, double time)
+        {
+            try
+            {
+                uint res = sync.Resolution > 0 ? sync.Resolution : 480;
+                uint at = TickAt(sync, time);
+                if (!ReferenceEquals(sync, _barSync) || _bars == null || at + res >= _bars[_bars.Count - 1])
+                {
+                    _bars = ListenRepeat.BarTicks(sync, 0, at + res * 400, 1);
+                    _barSync = sync;
+                }
+                int i = ListenRepeat.BarOf(_bars, at);
+                if (i + 1 >= _bars.Count) return 2.0 * count;
+                double li = _bars[i + 1] - _bars[i];
+                double offset = at - (double) _bars[i];
+                int j = i - count;
+                double bj, lj;
+                if (j >= 0) { bj = _bars[j]; lj = _bars[j + 1] - _bars[j]; }
+                else { lj = _bars[1] - _bars[0]; bj = _bars[0] + j * lj; }
+                double cue = bj + (li <= lj ? offset : offset * lj / li);
+                return Math.Max(0.0, sync.TickToTime(at) - TimeAt(sync, cue, res));
+            }
+            catch (Exception ex)
+            {
+                ModLog.Warn("CueLead.BarBefore", ex);
+                return 2.0 * count;
+            }
+        }
+
+        // The time of a tick that may be before the first tick: carry on at the first tempo.
+        static double TimeAt(SyncTrack sync, double tick, uint res)
+        {
+            if (tick >= 0) return sync.TickToTime((uint) Math.Round(tick));
+            double perTick = (sync.TickToTime(res) - sync.TickToTime(0)) / res;
+            return sync.TickToTime(0) + tick * perTick;
         }
 
         // The hit bar riser lasts as long as the lead in real time, kept to 10 ms steps so a song with

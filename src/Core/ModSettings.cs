@@ -636,6 +636,7 @@ namespace YargAccess
             d.Add("sixteenth", Loc.T("Sixteenth note"));
             d.Add("eighth", Loc.T("Eighth note"));
             d.Add("quarter", Loc.T("Quarter note"));
+            d.Add("bar", Loc.T("Bar, follows the time signature"));
             return d;
         }
 
