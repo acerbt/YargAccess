@@ -31,6 +31,8 @@ namespace YargAccess
         static Mode _mode;
         static Play _play;
         static YARG.Gameplay.GameManager _gm;
+        static YARG.Core.Song.SongEntry _song;
+        static bool _fromMenu;
         static SongChart _chart;
         static string _hash;
         static readonly List<uint> _beats = new List<uint>();
@@ -46,15 +48,32 @@ namespace YargAccess
 
         // ---- opening and closing ----
 
-        public static void Open()
+        // From a song's pause menu: the chart that is playing.
+        public static void Open() { OpenFor(null); }
+
+        // From the difficulty menu, for the song picked there: the chart is loaded from the song itself.
+        public static void OpenFor(YARG.Core.Song.SongEntry picked)
         {
             if (IsOpen) return;
             try
             {
-                _gm = GameplayContext.Manager;
-                if (_gm == null || _gm.Chart == null || _gm.Song == null) return;
-                _chart = _gm.Chart;
-                _hash = SongKey.CurrentHash();
+                _fromMenu = picked != null;
+                if (_fromMenu)
+                {
+                    _gm = null;
+                    _song = picked;
+                    try { _chart = picked.LoadChart(); } catch (Exception ex) { ModLog.Warn("KeyEditor.LoadChart", ex); _chart = null; }
+                    if (_chart == null) { Captions.Say(Loc.T("This song's chart could not be loaded for editing"), true); return; }
+                    _hash = picked.Hash.ToString();
+                }
+                else
+                {
+                    _gm = GameplayContext.Manager;
+                    if (_gm == null || _gm.Chart == null || _gm.Song == null) return;
+                    _song = _gm.Song;
+                    _chart = _gm.Chart;
+                    _hash = SongKey.CurrentHash();
+                }
                 if (_hash == null) { Captions.Say(Loc.T("This song has no chart hash, so key changes cannot be saved for it"), true); return; }
                 BuildGrid();
                 LoadDraft(true);
@@ -103,7 +122,7 @@ namespace YargAccess
                 _beats.Clear();
                 _bars.Clear();
                 uint res = sync.Resolution > 0 ? sync.Resolution : 480;
-                uint last = CueLead.TickAt(sync, Math.Max(1.0, _gm.SongLength));
+                uint last = CueLead.TickAt(sync, SongSeconds());
                 var bars = ListenRepeat.BarTicks(sync, 0, last, 0);
                 for (int i = 0; i < bars.Count; i++)
                 {
@@ -206,7 +225,19 @@ namespace YargAccess
         static bool _wantPlay;
         static double _from;
 
-        static double Offset() { try { return _gm.Song.SongOffsetSeconds; } catch { return 0; } }
+        static double Offset() { try { return _song.SongOffsetSeconds; } catch { return 0; } }
+
+        static double SongSeconds()
+        {
+            try { if (_gm != null) return Math.Max(1.0, _gm.SongLength); } catch { }
+            try
+            {
+                var p = _song.GetType().GetProperty("SongLengthSeconds");
+                if (p != null) return Math.Max(1.0, Convert.ToDouble(p.GetValue(_song, null)));
+            }
+            catch { }
+            return 600.0;
+        }
 
         static void StopAudio()
         {
@@ -252,7 +283,7 @@ namespace YargAccess
                 _wantPlay = true;
                 if (_loading == null)
                 {
-                    var song = _gm.Song;
+                    var song = _song;
                     double vol = YARG.Settings.SettingsManager.Settings.MusicPlayerVolume.Value;
                     _loading = Task.Run(() => song.LoadAudio(1f, vol, SongStem.Crowd));
                     Say(Loc.T("Loading the song"));
@@ -483,6 +514,12 @@ namespace YargAccess
         static void QuickPlay()
         {
             if (!Save()) return;
+            if (_fromMenu)
+            {
+                Shut(false);
+                Captions.Say(Loc.T("Saved. Start the song and it will use these key changes."), true);
+                return;
+            }
             var gm = _gm;
             Shut(false);
             try
@@ -512,7 +549,7 @@ namespace YargAccess
             if (Time.frameCount == _openedFrame) return true;
             try
             {
-                if (GameplayContext.Manager == null || !ReferenceEquals(GameplayContext.Manager, _gm)) { Shut(false); return false; }
+                if (_fromMenu ? !DifficultySelectExtras.IsActive : (GameplayContext.Manager == null || !ReferenceEquals(GameplayContext.Manager, _gm))) { Shut(false); return false; }
                 Poll();
                 var kb = Keyboard.current;
                 if (kb == null) return true;

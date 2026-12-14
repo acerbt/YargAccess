@@ -1654,6 +1654,7 @@
   "{0}, button": "{0}, botón",
   "open the key change editor": "abrir el editor de cambios de tonalidad",
   "Key change editor (advanced)": "Editor de cambios de tonalidad (avanzado)",
-  "Set where the note sounds change key in the song you are playing, by bar and beat, starting from the keys the mod detected. Open it while a song is paused: F3, then this row, or F10 in the pause menu. It only matters with Note Sound Key on Follow the song's key.": "Define dónde cambia de tonalidad el sonido de las notas en la canción que juegas, por compás y pulso, a partir de las tonalidades que detectó el mod. Ábrelo con una canción en pausa: F3 y esta fila, o F10 en el menú de pausa. Solo importa con la tonalidad de los sonidos de nota en seguir la de la canción.",
-  "The key change editor opens while a song is paused. Pause a song, then press F3 or F10.": "El editor de cambios de tonalidad se abre con una canción en pausa. Pausa una canción y pulsa F3 o F10."
+  "Below the song speed is the key change editor (advanced). {0} opens it": "Debajo de la velocidad de la canción está el editor de cambios de tonalidad (avanzado). {0} lo abre",
+  "Saved. Start the song and it will use these key changes.": "Guardado. Empieza la canción y usará estos cambios de tonalidad.",
+  "This song's chart could not be loaded for editing": "No se pudo cargar la partitura de esta canción para editarla"
 }

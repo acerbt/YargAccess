@@ -425,6 +425,7 @@ namespace YargAccess
                 lines.Add(Loc.F("While a replay plays, its own keys seek, change speed and pause, and {0} lists them. The History and Replays tutorial explains replays", HelpKey()));
             }
             if (DifficultySelectExtras.IsActive) lines.Add(Loc.F("Below the last row is the song speed. {0} change it", Side()));
+            if (DifficultySelectExtras.IsActive) lines.Add(Loc.F("Below the song speed is the key change editor (advanced). {0} opens it", Ok()));
 
             if (Menu.CurrentName != "Main") L(mod ? BackKey() : ColorKey(MenuAction.Red), Loc.T("go back"));
             AddMusicKeys(L);

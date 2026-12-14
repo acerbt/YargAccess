@@ -1654,6 +1654,7 @@
   "{0}, button": "{0}, przycisk",
   "open the key change editor": "otworzyć edytor zmian tonacji",
   "Key change editor (advanced)": "Edytor zmian tonacji (zaawansowany)",
-  "Set where the note sounds change key in the song you are playing, by bar and beat, starting from the keys the mod detected. Open it while a song is paused: F3, then this row, or F10 in the pause menu. It only matters with Note Sound Key on Follow the song's key.": "Ustawia, gdzie dźwięki nut zmieniają tonację w granym utworze, według taktu i uderzenia, zaczynając od tonacji wykrytych przez moda. Otwórz go, gdy utwór jest wstrzymany: F3 i ten wiersz albo F10 w menu pauzy. Ma znaczenie tylko wtedy, gdy tonacja dźwięków nut podąża za tonacją utworu.",
-  "The key change editor opens while a song is paused. Pause a song, then press F3 or F10.": "Edytor zmian tonacji otwiera się, gdy utwór jest wstrzymany. Wstrzymaj utwór, a potem naciśnij F3 lub F10."
+  "Below the song speed is the key change editor (advanced). {0} opens it": "Pod prędkością utworu jest edytor zmian tonacji (zaawansowany). {0} go otwiera",
+  "Saved. Start the song and it will use these key changes.": "Zapisano. Uruchom utwór, a użyje tych zmian tonacji.",
+  "This song's chart could not be loaded for editing": "Nie udało się wczytać wykresu tego utworu do edycji"
 }

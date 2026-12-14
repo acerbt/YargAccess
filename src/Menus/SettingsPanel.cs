@@ -128,13 +128,6 @@ namespace YargAccess
         static void Activate()
         {
             string key = _keys[_idx];
-            if (key == ModSettings.KeyEditorRow)
-            {
-                if (!GameplayContext.InGameplay || !GameplayContext.Paused) { Say(Loc.T("The key change editor opens while a song is paused. Pause a song, then press F3 or F10.")); return; }
-                Close();
-                KeyEditor.Open();
-                return;
-            }
             var page = _page == null ? ModSettings.PageForRow(key) : null;
             if (page != null)
             {

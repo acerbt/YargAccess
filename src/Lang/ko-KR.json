@@ -1654,6 +1654,7 @@
   "{0}, button": "{0}, 버튼",
   "open the key change editor": "조성 변경 편집기 열기",
   "Key change editor (advanced)": "조성 변경 편집기 (고급)",
-  "Set where the note sounds change key in the song you are playing, by bar and beat, starting from the keys the mod detected. Open it while a song is paused: F3, then this row, or F10 in the pause menu. It only matters with Note Sound Key on Follow the song's key.": "연주 중인 곡에서 음표 소리의 조성이 바뀌는 위치를 마디와 박 단위로 설정합니다. 모드가 감지한 조성에서 시작합니다. 곡을 일시정지한 상태에서 여세요: F3을 누르고 이 항목을 선택하거나 일시정지 메뉴에서 F10을 누릅니다. 음표 소리 조성이 곡의 조성을 따르도록 설정된 경우에만 의미가 있습니다.",
-  "The key change editor opens while a song is paused. Pause a song, then press F3 or F10.": "조성 변경 편집기는 곡을 일시정지한 상태에서 열립니다. 곡을 일시정지한 뒤 F3 또는 F10을 누르세요."
+  "Below the song speed is the key change editor (advanced). {0} opens it": "곡 속도 아래에 조성 변경 편집기 (고급)가 있습니다. {0}(으)로 엽니다",
+  "Saved. Start the song and it will use these key changes.": "저장했습니다. 곡을 시작하면 이 조성 변경이 사용됩니다.",
+  "This song's chart could not be loaded for editing": "이 곡의 차트를 편집용으로 불러올 수 없습니다"
 }
