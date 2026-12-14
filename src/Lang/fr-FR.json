@@ -1704,5 +1704,9 @@
   "That key is a custom scale. Press Enter to edit it.": "Cette tonalité est une gamme personnalisée. Appuyez sur Entrée pour la modifier.",
   "Nothing changed": "Rien n'a changé",
   "The key the note sounds play in for this song. Follow the song uses the song's own key. The song's detected key changes move with it: to the key you pick, keeping each key's major or minor, or taking the major or minor you pick if it differs from the song's first key. Key changes you set yourself in the key change editor are used as you set them. This applies whatever Note Sound Key is.": "La tonalité dans laquelle jouent les sons de notes pour cette chanson. Suivre la chanson utilise la tonalité propre à la chanson. Les changements de tonalité détectés suivent : vers la tonalité choisie, en gardant le mode majeur ou mineur de chacune, ou en prenant le mode choisi s'il diffère de celui de la première tonalité. Les changements de tonalité que vous définissez vous-même dans l'éditeur sont utilisés tels quels. Cela s'applique quel que soit le réglage Tonalité des sons de notes.",
-  "The letters A to G set the key. Shift gives a sharp or flat, and pressing it again switches them.": "Les lettres A à G définissent la tonalité. Maj donne un dièse ou un bémol, et en appuyant de nouveau on alterne."
+  "The letters A to G set the key. Shift gives a sharp or flat, and pressing it again switches them.": "Les lettres A à G définissent la tonalité. Maj donne un dièse ou un bémol, et en appuyant de nouveau on alterne.",
+  "Flats": "Bémols",
+  "Sharps": "Dièses",
+  "Sharps or flats": "Dièses ou bémols",
+  "Usual spelling": "Notation habituelle"
 }
