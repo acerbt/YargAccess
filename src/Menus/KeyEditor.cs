@@ -14,11 +14,13 @@ namespace YargAccess
     // chart, by bar and beat, and keeps them in KeyOverrides. It plays the song's own audio on a mixer of
     // its own, so the pause menu is only the way in; Escape here opens the editor's menu, not the pause menu.
     //
-    // Main screen: Left and Right move by beat, Up and Down by bar, Home and End to the song's ends. Space
-    // plays from the cursor or stops, Control+Space pauses and resumes, the left bracket moves the cursor to
-    // where playback is, Enter opens the key change at the cursor, Delete removes it, Control+S saves, Escape
-    // opens the menu, Control+Q leaves the editor and F5 or Control+R reloads the saved changes
-    // (both ask first when there are unsaved changes).
+    // Main screen: Left and Right move by beat, Up and Down by bar, Home and End to the song's ends. While the
+    // song plays, moving the cursor moves playback with it. Space plays from the cursor, or stops and takes the
+    // cursor back to where playback last started; Control+Space plays from the cursor, or pauses and moves the
+    // cursor to where playback is. Tab and Shift+Tab move between key changes, Enter opens the key change at the
+    // cursor, Delete removes it, Control+Z and Control+Y undo and redo, Control+S saves, F5 or Control+R
+    // reloads the saved changes and Control+Q leaves the editor (both ask first when there are unsaved
+    // changes). Escape opens the editor's menu.
     public static class KeyEditor
     {
         public static bool IsOpen { get; private set; }
@@ -77,6 +79,7 @@ namespace YargAccess
                 if (_hash == null) { Captions.Say(Loc.T("This song has no chart hash, so key changes cannot be saved for it"), true); return; }
                 BuildGrid();
                 LoadDraft(true);
+                ClearHistory();
                 _pos = 0;
                 _mode = Mode.Main;
                 _play = Play.Idle;
@@ -84,7 +87,7 @@ namespace YargAccess
                 IsOpen = true;
                 _openedFrame = Time.frameCount;
                 string intro = Loc.F("Key change editor. {0}. Left and Right move by beat, Up and Down by bar, Space plays or stops, Enter edits the key change here, Escape opens the menu, Control Q exits.", Where());
-                Say(intro);
+                Say(intro + " " + Loc.T("Tab and Shift Tab move between key changes, Delete removes one, Control Z and Control Y undo and redo."));
             }
             catch (Exception ex) { ModLog.Warn("KeyEditor.Open", ex); IsOpen = false; }
         }
@@ -212,6 +215,13 @@ namespace YargAccess
         static void Move(int beat, bool full = true)
         {
             _pos = Math.Max(0, Math.Min(_beats.Count - 1, beat));
+            // While playing, moving the cursor moves playback with it; stopping returns to the last place it started.
+            if (_play == Play.Playing && _mixer != null)
+            {
+                _from = _chart.SyncTrack.TickToTime(_beats[_pos]);
+                _startBeat = _pos;
+                Call("SetPosition", _from + Offset());
+            }
             var here = Exactly(_beats[_pos]);
             string text = Where() + ". " + Describe(At(_beats[_pos]));
             if (here != null) text += ". " + Loc.T("A key change starts here");
@@ -278,6 +288,7 @@ namespace YargAccess
         static void PlayFrom(double chartTime)
         {
             _from = Math.Max(0, chartTime);
+            _startBeat = BeatAt(CueLead.TickAt(_chart.SyncTrack, _from));
             if (_mixer == null)
             {
                 _wantPlay = true;
@@ -302,36 +313,37 @@ namespace YargAccess
             return o is double ? (double) o - Offset() : _from;
         }
 
+        static int _startBeat;
+
+        // Space: stops when playing, and the cursor goes back to where playback last started; otherwise plays
+        // from the cursor.
         static void Space()
         {
-            if (_play != Play.Idle)
+            if (_play == Play.Playing)
             {
-                int at = BeatAt(CueLead.TickAt(_chart.SyncTrack, Math.Max(0, PlayheadTime())));
                 Call("Pause");
                 _play = Play.Idle;
-                _stopBeat = at;
-                Say(Loc.F("Stopped at {0}", Where(at)));
+                _pos = _startBeat;
+                Say(Loc.F("Stopped, back at {0}", Where()));
                 return;
             }
             PlayFrom(_chart.SyncTrack.TickToTime(_beats[_pos]));
         }
 
-        static int _stopBeat = -1;
-
+        // Control+Space: pauses when playing, and the cursor moves to the bar and beat playback is at; otherwise
+        // plays from the cursor, which is where it paused.
         static void CtrlSpace()
         {
-            if (_play == Play.Playing) { Call("Pause"); _play = Play.Paused; Say(Loc.F("Paused at {0}", Where(BeatAt(CueLead.TickAt(_chart.SyncTrack, Math.Max(0, PlayheadTime())))))); }
-            else if (_play == Play.Paused) { Call("Play"); _play = Play.Playing; Say(Loc.T("Resumed")); }
-            else Say(Loc.T("Nothing is playing"));
-        }
-
-        static void JumpToPlayback()
-        {
-            int at;
-            if (_play != Play.Idle) at = BeatAt(CueLead.TickAt(_chart.SyncTrack, Math.Max(0, PlayheadTime())));
-            else if (_stopBeat >= 0) at = _stopBeat;
-            else { Say(Loc.T("Nothing has played yet")); return; }
-            Move(at);
+            if (_play == Play.Playing)
+            {
+                int at = BeatAt(CueLead.TickAt(_chart.SyncTrack, Math.Max(0, PlayheadTime())));
+                Call("Pause");
+                _play = Play.Idle;
+                _pos = at;
+                Say(Loc.F("Paused at {0}", Where()));
+                return;
+            }
+            PlayFrom(_chart.SyncTrack.TickToTime(_beats[_pos]));
         }
 
         static void Poll()
@@ -429,6 +441,7 @@ namespace YargAccess
         {
             if (_transposing)
             {
+                Remember();
                 KeyOverrides.Transpose(_draft, _tTonic, _tMinor);
                 _dirty = true;
                 _popup = null;
@@ -438,6 +451,7 @@ namespace YargAccess
             }
             uint tick = _beats[_pos];
             _edit.Tick = tick;
+            Remember();
             var old = Exactly(tick);
             if (old != null) _draft.Remove(old);
             _draft.Add(_edit);
@@ -505,7 +519,7 @@ namespace YargAccess
                 case 3: if (Save()) Shut(true); break;
                 case 4: Shut(true); break;
                 case 5: RequestReload(); break;
-                case 6: DetectDraft(); _dirty = true; _mode = Mode.Main; Say(Loc.T("Back to the detected keys")); break;
+                case 6: Remember(); DetectDraft(); _dirty = true; _mode = Mode.Main; Say(Loc.T("Back to the detected keys")); break;
                 case 7: OpenTranspose(); break;
             }
         }
@@ -571,9 +585,12 @@ namespace YargAccess
             if (ctrl && kb.qKey.wasPressedThisFrame) { RequestExit(); return; }
             if (kb.f5Key.wasPressedThisFrame || (ctrl && kb.rKey.wasPressedThisFrame)) { RequestReload(); return; }
             if (ctrl && kb.sKey.wasPressedThisFrame) { if (Save()) Say(Loc.T("Saved")); return; }
+            bool shift = kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed;
+            if (ctrl && kb.zKey.wasPressedThisFrame) { if (shift) Redo(); else Undo(); return; }
+            if (ctrl && kb.yKey.wasPressedThisFrame) { Redo(); return; }
+            if (kb.tabKey.wasPressedThisFrame) { CycleChange(shift ? -1 : 1); return; }
             if (ctrl && kb.spaceKey.wasPressedThisFrame) { CtrlSpace(); return; }
             if (kb.spaceKey.wasPressedThisFrame) { Space(); return; }
-            if (kb.leftBracketKey.wasPressedThisFrame) { JumpToPlayback(); return; }
             if (kb.leftArrowKey.wasPressedThisFrame) Move(_pos - 1);
             else if (kb.rightArrowKey.wasPressedThisFrame) Move(_pos + 1);
             else if (kb.upArrowKey.wasPressedThisFrame) Move(BarStart(BarIndex(_pos) - 1));
@@ -585,13 +602,77 @@ namespace YargAccess
             else if (kb.escapeKey.wasPressedThisFrame) OpenMenu();
         }
 
+        // ---- undo and redo, and cycling through the key changes ----
+
+        static readonly List<List<KeyOverrides.Change>> _undo = new List<List<KeyOverrides.Change>>();
+        static readonly List<List<KeyOverrides.Change>> _redo = new List<List<KeyOverrides.Change>>();
+
+        static List<KeyOverrides.Change> Snap()
+        {
+            var l = new List<KeyOverrides.Change>();
+            foreach (var c in _draft) l.Add(c.Copy());
+            return l;
+        }
+
+        // Called before every change to the list.
+        static void Remember()
+        {
+            _undo.Add(Snap());
+            if (_undo.Count > 200) _undo.RemoveAt(0);
+            _redo.Clear();
+        }
+
+        static void ClearHistory() { _undo.Clear(); _redo.Clear(); }
+
+        static void Undo()
+        {
+            if (_undo.Count == 0) { Say(Loc.T("Nothing to undo")); return; }
+            _redo.Add(Snap());
+            _draft = _undo[_undo.Count - 1];
+            _undo.RemoveAt(_undo.Count - 1);
+            _dirty = true;
+            Say(Loc.F("Undone. {0}: {1}", Where(), Describe(At(_beats[_pos]))));
+        }
+
+        static void Redo()
+        {
+            if (_redo.Count == 0) { Say(Loc.T("Nothing to redo")); return; }
+            _undo.Add(Snap());
+            _draft = _redo[_redo.Count - 1];
+            _redo.RemoveAt(_redo.Count - 1);
+            _dirty = true;
+            Say(Loc.F("Redone. {0}: {1}", Where(), Describe(At(_beats[_pos]))));
+        }
+
+        // Tab and Shift+Tab: to the next or previous key change, wrapping round.
+        static void CycleChange(int dir)
+        {
+            if (_draft.Count == 0) return;
+            var sorted = new List<KeyOverrides.Change>(_draft);
+            sorted.Sort((a, b) => a.Tick.CompareTo(b.Tick));
+            uint here = _beats[_pos];
+            int target = -1;
+            if (dir > 0) { for (int i = 0; i < sorted.Count; i++) if (sorted[i].Tick > here) { target = i; break; } if (target < 0) target = 0; }
+            else { for (int i = sorted.Count - 1; i >= 0; i--) if (sorted[i].Tick < here) { target = i; break; } if (target < 0) target = sorted.Count - 1; }
+            int beat = BeatAt(sorted[target].Tick);
+            _pos = beat;
+            if (_play == Play.Playing && _mixer != null)
+            {
+                _from = _chart.SyncTrack.TickToTime(_beats[_pos]);
+                _startBeat = _pos;
+                Call("SetPosition", _from + Offset());
+            }
+            Say(Loc.F("Key change {0} of {1}", target + 1, sorted.Count) + ". " + Where() + ". " + Describe(sorted[target]));
+        }
+
         static int BarStart(int bar) { return _bars[Math.Max(0, Math.Min(_bars.Count - 1, bar))]; }
 
         static void DeleteHere()
         {
             var here = Exactly(_beats[_pos]);
-            if (here == null) { Say(Loc.T("There is no key change here")); return; }
+            if (here == null) { Say(Loc.T("There is no key change here. Tab goes to the next one.")); return; }
             if (_draft.Count < 2) { Say(Loc.T("The song needs at least one key, so the last one cannot be removed")); return; }
+            Remember();
             _draft.Remove(here);
             // The first key always starts at the beginning of the song.
             _dirty = true;
@@ -622,6 +703,7 @@ namespace YargAccess
         static void DoReload()
         {
             LoadDraft(true);
+            ClearHistory();
             _dirty = false;
             _mode = Mode.Main;
             Say(Loc.T("Reloaded the saved changes") + ". " + Where());
