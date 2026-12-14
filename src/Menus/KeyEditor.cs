@@ -40,9 +40,7 @@ namespace YargAccess
         static bool _dirty;
         static bool _pendingExit;
 
-        const string Title = "Key change editor";
-
-        static void Say(string text, bool interrupt = true) { Captions.SayIn(Loc.T(Title), () => IsOpen, text, interrupt); }
+        static void Say(string text, bool interrupt = true) { Captions.SayIn(Loc.T("Key change editor"), () => IsOpen, text, interrupt); }
 
         public static void Reset() { Shut(false); }
 
@@ -438,14 +436,19 @@ namespace YargAccess
 
         // ---- the menu (Escape) ----
 
-        static readonly string[] MenuItems =
+        static string[] MenuItems()
         {
-            "Keep editing", "Quick play the song with these changes", "Save", "Save and exit", "Exit without saving",
-            "Reload the saved changes", "Start over from the detected keys", "Move every key change to a new starting key"
-        };
+            return new[]
+            {
+                Loc.T("Keep editing"), Loc.T("Quick play the song with these changes"), Loc.T("Save"), Loc.T("Save and exit"),
+                Loc.T("Exit without saving"), Loc.T("Reload the saved changes"), Loc.T("Start over from the detected keys"),
+                Loc.T("Move every key change to a new starting key")
+            };
+        }
+        const int MenuCount = 8;
         static int _item;
 
-        static string MenuText() { return Loc.T(MenuItems[_item]) + ", " + (_item + 1) + " of " + MenuItems.Length; }
+        static string MenuText() { return MenuItems()[_item] + ", " + Loc.F("{0} of {1}", _item + 1, MenuCount); }
 
         static void OpenMenu()
         {
@@ -598,10 +601,10 @@ namespace YargAccess
         {
             if (Ctrl(kb) && kb.qKey.wasPressedThisFrame) { RequestExit(); return; }
             if (kb.f4Key.wasPressedThisFrame || (Ctrl(kb) && kb.rKey.wasPressedThisFrame)) { RequestReload(); return; }
-            if (kb.upArrowKey.wasPressedThisFrame) { _item = (_item + MenuItems.Length - 1) % MenuItems.Length; Say(MenuText()); }
-            else if (kb.downArrowKey.wasPressedThisFrame) { _item = (_item + 1) % MenuItems.Length; Say(MenuText()); }
+            if (kb.upArrowKey.wasPressedThisFrame) { _item = (_item + MenuCount - 1) % MenuCount; Say(MenuText()); }
+            else if (kb.downArrowKey.wasPressedThisFrame) { _item = (_item + 1) % MenuCount; Say(MenuText()); }
             else if (kb.homeKey.wasPressedThisFrame) { _item = 0; Say(MenuText()); }
-            else if (kb.endKey.wasPressedThisFrame) { _item = MenuItems.Length - 1; Say(MenuText()); }
+            else if (kb.endKey.wasPressedThisFrame) { _item = MenuCount - 1; Say(MenuText()); }
             else if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame) Choose();
             else if (kb.escapeKey.wasPressedThisFrame || kb.backspaceKey.wasPressedThisFrame) { _mode = Mode.Main; Say(Loc.T("Editing") + ". " + Where()); }
         }

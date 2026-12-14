@@ -278,6 +278,7 @@ namespace YargAccess
                 else L(Side(), Loc.T("change a value"));
                 L(kb ? Loc.T("Backspace") : BackKey(), Loc.T("go back, or resume from the first pause menu"));
                 L(kb ? Loc.T("Escape") : "Start", Loc.T("resume the song"));
+                if (kb) L("F10", Loc.T("open the key change editor"));
                 AddReviewKeys(L);
                 return lines;
             }
