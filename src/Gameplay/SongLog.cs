@@ -46,7 +46,6 @@ namespace YargAccess
                 + ", Note Sound Key " + (ModSettings.FollowSongKey ? "follows the song" : "same for every song")
                 + ", Held Note Sound " + (ModSettings.NoiseHolds ? "noise" : "tone")
                 + ", Cue Repeated Notes " + OnOff(ModSettings.CueRepeats.Value)
-                + ", Hold Releases Follow Look-ahead " + OnOff(ModSettings.HoldReleases.Value)
                 + ", hit bar " + (ModSettings.LaneLeadIn ? "lane lead-in " + ModSettings.LeadInSeconds * 1000 + " ms from " + ModSettings.LeadInStartPercent + "%, noise " + ModSettings.LeadInNoisePercent + "%, click " + (ModSettings.LeadInClickInLane ? "in lane" : "centred") : "classic sweep")
                 + ", Mono Sound " + OnOff(ModSettings.MonoCues.Value)
                 + ", Announce Time Signatures " + OnOff(ModSettings.TimeSignatureSpeech.Value)

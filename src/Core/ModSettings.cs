@@ -74,9 +74,9 @@ namespace YargAccess
         public static bool NoiseHolds => HoldSound == null || HoldSound.Value != "tone";
         public static ToggleSetting BeatTicks { get; private set; }
         public static ToggleSetting MonoCues { get; private set; }
-        public static ToggleSetting HoldReleases { get; private set; }
-        // Hold Releases Follow Look-ahead applies to Play What You Hear only.
-        public static bool HoldReleasesFollowLookAhead => HoldReleases != null && HoldReleases.Value && !ListenAndRepeat;
+        // A hold's tone stops one Look-ahead before the end of the hold, as it started one Look-ahead before the note.
+        // Always on in Play What You Hear (it used to be a setting); Listen and Repeat is not changed.
+        public static bool HoldReleasesFollowLookAhead => !ListenAndRepeat;
         // The hit bar cue: Classic sweep or Lane lead-in (Play What You Hear only; Listen and Repeat keeps the classic sweep).
         public static NamedDropdown HitBarCue { get; private set; }
         public static NamedDropdown LeadInStart { get; private set; }
@@ -251,9 +251,6 @@ namespace YargAccess
             LargerBars.Add("clip", Loc.T("Clip"));
             Register("LargerBars", Loc.T("Larger Bar Handling"),
                 Loc.T("What a Bar Look-ahead does when a bar is longer than the bar before it, such as a 4/4 bar after a 7/8 bar. Compress squeezes the sounds a little closer together to fit, and keeps every note. Clip keeps the sounds' spacing and takes out of the chart the notes at the end of the longer bar that do not fit. A song played with notes taken out cannot be a full combo, and its score is lower because there are fewer notes. Take effect from the next song."), LargerBars);
-            HoldReleases = Toggle("HoldReleasesFollowLookAhead", true);
-            Register("HoldReleasesFollowLookAhead", Loc.T("Hold Releases Follow Look-ahead"),
-                Loc.T("Recommended on. On: a held note's tone follows the Look-ahead you set for the mode: it stops one Look-ahead before the end of the hold, just as it started one Look-ahead before the note, so the whole hold is cued ahead of time and holds on one fret don't pile up and blur. Off: the tone doesn't follow the Look-ahead at its end and lasts until the end of the hold. This does not change how long you must hold a note: the Let go chime still plays at the real end of the hold, and you keep holding until you hear it. For guitar, bass, keys and pro keys, in Play What You Hear only. Listen and Repeat is not changed."), HoldReleases);
 
             // Rows that do nothing with the other settings as they are: they stay in the list, and their
             // name says why they are disabled.
@@ -267,7 +264,6 @@ namespace YargAccess
             Disable("LookAheadCount", hearOnly);
             Disable("DrumLookAheadCount", hearOnly);
             Disable("LargerBars", () => hearOnly() ?? (CueLead.IsBar(false) || CueLead.IsBar(true) ? null : Loc.T("needs a Bar Look-ahead")));
-            Disable("HoldReleasesFollowLookAhead", hearOnly);
             Disable("HitBarCue", hearOnly);
             Disable("LeadInStart", hearOnly);
             Disable("LeadInLength", hearOnly);

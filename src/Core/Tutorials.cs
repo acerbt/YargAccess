@@ -227,8 +227,8 @@ namespace YargAccess
                     : Loc.T("The Look-ahead is a note value, so it gets longer as the song slows down."))
                 .Replace("{lookahead}", LookAheadText(false))
                 .Replace("{drumlookahead}", LookAheadText(true))
-                .Replace("{holdsahead}", ModSettings.HoldReleasesFollowLookAhead ? Loc.T(" Hold Releases Follow Look-ahead is on: a held note's tone stops before the end of the hold, as far ahead of it as the note's sound plays ahead of the hit. That is not the signal to let go. Keep the fret down until the Let go chimes play.") : "")
-                .Replace("{keyholdsahead}", ModSettings.HoldReleasesFollowLookAhead ? Loc.T(" Hold Releases Follow Look-ahead is on: a held key's tone stops before the end of the hold, as far ahead of it as the note's sound plays ahead of the hit. That is not the signal to let go. Keep the key down until the Let go chimes play.") : "")
+                .Replace("{holdsahead}", ModSettings.HoldReleasesFollowLookAhead ? Loc.T(" A held note's tone stops before the end of the hold, as far ahead of it as the note's sound plays ahead of the hit. That is not the signal to let go. Keep the fret down until the Let go chimes play.") : "")
+                .Replace("{keyholdsahead}", ModSettings.HoldReleasesFollowLookAhead ? Loc.T(" A held key's tone stops before the end of the hold, as far ahead of it as the note's sound plays ahead of the hit. That is not the signal to let go. Keep the key down until the Let go chimes play.") : "")
                 .Replace("{yellow}", P("3", "Y", Loc.T("Yellow")))
                 .Replace("{blue}", P("4", "X", Loc.T("Blue")))
                 .Replace("{orange}", P("5", "LB", Loc.T("Orange")))
@@ -798,11 +798,6 @@ namespace YargAccess
                     + "If your hits keep coming late, raise it; if they come early, lower it. 300 milliseconds is recommended for guitar, and 200 for drums, which have no fret to reach."))
                 .Page(Loc.T("Bar Look-ahead"),
                     Loc.T("Bar is a Look-ahead choice for songs that change time signature. With a multiplier of 1, each note's sound plays one bar earlier, at the same place in that bar: a note halfway through a bar sounds halfway through the bar before. A multiplier of 2 is two bars earlier, and so on. When a note's bar is longer than the bar its sound falls in, such as a 4/4 bar after a 7/8 bar, the sounds are squeezed a little closer together to fit, so none of them runs into the next bar's. When it is the same length or shorter, nothing changes. Very short bars are counted together until they add up to at least three quarter notes, so a bar of 7/16 followed by a bar of 3/8 is one bar of 13 sixteenths. Larger Bar Handling chooses what happens then. Compress squeezes the sounds and keeps every note. Clip keeps the sounds' spacing and takes the notes that do not fit, at the end of the longer bar, out of the chart: the song cannot then be a full combo, and its score is lower because there are fewer notes. Bar is a long look-ahead: at 120 beats per minute one bar of 4/4 is two seconds."))
-                .Page(Loc.T("Hold Releases Follow Look-ahead"),
-                    Loc.T("Hold Releases Follow Look-ahead is on at first, and recommended. On: a held note's tone stops one Look-ahead before the end of the hold, just as it started one Look-ahead before the note, so a hold is cued ahead of time like every other note, and holds on one fret don't pile up and blur. "
-                    + "Off: the tone lasts until the end of the hold. "
-                    + "Either way, the Let go chimes play at the real end of the hold, and the setting doesn't change how long you must hold a note. Wait for the chimes, not for the tone to stop, before you let go. "
-                    + "It works in Play What You Hear only; Listen and Repeat is not changed."))
                 .Page(Loc.T("Hit Bar Cue"),
                     Loc.T("Hit Bar Cue chooses what leads you into the moment to hit, on guitar, bass, keys and pro keys, with Play What You Hear. "
                     + "Lane lead-in is on at first: each note's hit sound, an octave above the note, fades in from just before the hit, in the note's own lane, and is cut off at the moment to hit by a click in that lane. Hit on the click. "
