@@ -144,6 +144,7 @@ namespace YargAccess
         public static Page PageForRow(string row) => row == null ? null : _pages.Find(p => p.Row == row);
         // The YargAccess tab's rows in order, as keys (SettingsPanel).
         public static IReadOnlyList<string> MainKeys => _order;
+        public const string KeyEditorRow = Prefix + "KeyEditor";
 
         // A row's description and setting, for SettingsPanel.
         public static bool TryGetRow(string key, out string description, out ISettingType setting)
@@ -357,6 +358,12 @@ namespace YargAccess
             HoldSound.Add("tone", Loc.T("Tone, recommended for musicians"));
             Register("HoldSound", Loc.T("Held Note Sound"),
                 Loc.T("The sound of a held note, for guitar, bass, keys and pro keys. Noise: a soft hiss with no pitch, a little brighter for each fret to the right, so it never clashes with the song. Recommended for consistency. Tone: the note's own pitch, held until the note ends. Recommended for musicians."), HoldSound);
+
+            // A button row: Enter opens the key change editor (SettingsPanel), which needs a song paused in play.
+            var keyEditor = new NamedDropdown("open", v => { });
+            keyEditor.Add("open", () => Loc.F("{0} to open", Keys.Ok));
+            Register("KeyEditor", Loc.T("Key change editor (advanced)"),
+                Loc.T("Set where the note sounds change key in the song you are playing, by bar and beat, starting from the keys the mod detected. Open it while a song is paused: F3, then this row, or F10 in the pause menu. It only matters with Note Sound Key on Follow the song's key."), keyEditor);
 
             var mono = _category.CreateEntry("MonoCues", false);
             MonoCues = new ToggleSetting(mono.Value, v => { mono.Value = v; Save(); });

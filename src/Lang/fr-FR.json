@@ -1652,5 +1652,8 @@
   "no key": "aucune tonalité",
   "{0} of {1}": "{0} sur {1}",
   "{0}, button": "{0}, bouton",
-  "open the key change editor": "ouvrir l'éditeur de changements de tonalité"
+  "open the key change editor": "ouvrir l'éditeur de changements de tonalité",
+  "Key change editor (advanced)": "Éditeur de changements de tonalité (avancé)",
+  "Set where the note sounds change key in the song you are playing, by bar and beat, starting from the keys the mod detected. Open it while a song is paused: F3, then this row, or F10 in the pause menu. It only matters with Note Sound Key on Follow the song's key.": "Définit où le son des notes change de tonalité dans la chanson que vous jouez, par mesure et par temps, à partir des tonalités détectées par le mod. Ouvrez-le pendant qu'une chanson est en pause : F3 puis cette ligne, ou F10 dans le menu pause. Cela n'a d'effet que si la tonalité des sons de notes suit celle de la chanson.",
+  "The key change editor opens while a song is paused. Pause a song, then press F3 or F10.": "L'éditeur de changements de tonalité s'ouvre pendant qu'une chanson est en pause. Mettez une chanson en pause, puis appuyez sur F3 ou F10."
 }

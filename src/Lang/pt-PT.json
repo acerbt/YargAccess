@@ -1652,5 +1652,8 @@
   "no key": "sem tom",
   "{0} of {1}": "{0} de {1}",
   "{0}, button": "{0}, botão",
-  "open the key change editor": "abrir o editor de mudanças de tom"
+  "open the key change editor": "abrir o editor de mudanças de tom",
+  "Key change editor (advanced)": "Editor de mudanças de tom (avançado)",
+  "Set where the note sounds change key in the song you are playing, by bar and beat, starting from the keys the mod detected. Open it while a song is paused: F3, then this row, or F10 in the pause menu. It only matters with Note Sound Key on Follow the song's key.": "Define onde os sons das notas mudam de tom na música que está a tocar, por compasso e batida, a partir dos tons detetados pelo mod. Abra com uma música em pausa: F3 e esta linha, ou F10 no menu de pausa. Só importa com o tom dos sons de nota a seguir o da música.",
+  "The key change editor opens while a song is paused. Pause a song, then press F3 or F10.": "O editor de mudanças de tom abre com uma música em pausa. Pause uma música e prima F3 ou F10."
 }

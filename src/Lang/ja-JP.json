@@ -1652,5 +1652,8 @@
   "no key": "調なし",
   "{0} of {1}": "{0} / {1}",
   "{0}, button": "{0}、ボタン",
-  "open the key change editor": "転調エディターを開く"
+  "open the key change editor": "転調エディターを開く",
+  "Key change editor (advanced)": "転調エディター(上級)",
+  "Set where the note sounds change key in the song you are playing, by bar and beat, starting from the keys the mod detected. Open it while a song is paused: F3, then this row, or F10 in the pause menu. It only matters with Note Sound Key on Follow the song's key.": "演奏中の曲で、音符サウンドの調が変わる位置を、小節と拍で設定します。MOD が検出した調から始まります。曲を一時停止して開いてください: F3 を押してこの項目を選ぶか、ポーズメニューで F10 を押します。音符サウンドのキーが曲のキーに従う設定のときだけ意味があります。",
+  "The key change editor opens while a song is paused. Pause a song, then press F3 or F10.": "転調エディターは曲を一時停止しているときに開けます。曲を一時停止してから F3 または F10 を押してください。"
 }
