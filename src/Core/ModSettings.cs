@@ -50,6 +50,8 @@ namespace YargAccess
         public static NamedDropdown LookAhead { get; private set; }
         public static NamedDropdown DrumLookAhead { get; private set; }
         // How many of the Look-ahead's note value, 1 to 8.
+        public static NamedDropdown LargerBars { get; private set; }
+        public static bool ClipLargerBars => LargerBars != null && LargerBars.Value == "clip";
         public static NamedDropdown LookAheadCount { get; private set; }
         public static NamedDropdown DrumLookAheadCount { get; private set; }
 
@@ -242,6 +244,13 @@ namespace YargAccess
             DrumLookAheadCount = Count("DrumLookAheadCount");
             Register("DrumLookAheadCount", Loc.T("Drums Look-ahead Multiplier"),
                 Loc.T("How many times longer the Drums Look-ahead is, from 1 to 8. 1 is the Drums Look-ahead as chosen. A larger multiplier gives you more time to hear a drum note and reach its pad. For example, 200 milliseconds with a multiplier of 2 puts every drum sound 400 milliseconds before you hit it. A time in milliseconds stays the same in a slowed song; a note value follows the song's tempo."), DrumLookAheadCount);
+            var largerBars = _category.CreateEntry("LargerBars", "compress");
+            if (largerBars.Value != "compress" && largerBars.Value != "clip") largerBars.Value = "compress";
+            LargerBars = new NamedDropdown(largerBars.Value, v => { largerBars.Value = v; Save(); });
+            LargerBars.Add("compress", Loc.T("Compress"));
+            LargerBars.Add("clip", Loc.T("Clip"));
+            Register("LargerBars", Loc.T("Larger Bar Handling"),
+                Loc.T("What a Bar Look-ahead does when a bar is longer than the bar before it, such as a 4/4 bar after a 7/8 bar. Compress squeezes the sounds a little closer together to fit, and keeps every note. Clip keeps the sounds' spacing and takes out of the chart the notes at the end of the longer bar that do not fit. A song played with notes taken out cannot be a full combo, and its score is lower because there are fewer notes. Take effect from the next song."), LargerBars);
             HoldReleases = Toggle("HoldReleasesFollowLookAhead", true);
             Register("HoldReleasesFollowLookAhead", Loc.T("Hold Releases Follow Look-ahead"),
                 Loc.T("Recommended on. On: a held note's tone follows the Look-ahead you set for the mode: it stops one Look-ahead before the end of the hold, just as it started one Look-ahead before the note, so the whole hold is cued ahead of time and holds on one fret don't pile up and blur. Off: the tone doesn't follow the Look-ahead at its end and lasts until the end of the hold. This does not change how long you must hold a note: the Let go chime still plays at the real end of the hold, and you keep holding until you hear it. For guitar, bass, keys and pro keys, in Play What You Hear only. Listen and Repeat is not changed."), HoldReleases);
@@ -257,6 +266,7 @@ namespace YargAccess
             Disable("DrumLookAhead", hearOnly);
             Disable("LookAheadCount", hearOnly);
             Disable("DrumLookAheadCount", hearOnly);
+            Disable("LargerBars", () => hearOnly() ?? (CueLead.IsBar(false) || CueLead.IsBar(true) ? null : Loc.T("needs a Bar Look-ahead")));
             Disable("HoldReleasesFollowLookAhead", hearOnly);
             Disable("HitBarCue", hearOnly);
             Disable("LeadInStart", hearOnly);

@@ -126,26 +126,38 @@ namespace YargAccess
         static SyncTrack _barSync;
         static System.Collections.Generic.List<uint> _bars;
 
+        // The tallied bar a tick falls in, its length, the tick's offset into it, and the bar `count` bars before
+        // (its start and length; before the first bar it carries on at the first bar's length).
+        static bool BarsAt(SyncTrack sync, int count, uint at, out double li, out double offset, out double bj, out double lj)
+        {
+            uint res = sync.Resolution > 0 ? sync.Resolution : 480;
+            if (!ReferenceEquals(sync, _barSync) || _bars == null || at + res >= _bars[_bars.Count - 1])
+            {
+                _bars = Tally(ListenRepeat.BarTicks(sync, 0, at + res * 400, 1), res);
+                _barSync = sync;
+            }
+            int i = ListenRepeat.BarOf(_bars, at);
+            li = offset = bj = lj = 0;
+            if (i + 1 >= _bars.Count) return false;
+            li = _bars[i + 1] - _bars[i];
+            offset = at - (double) _bars[i];
+            int j = i - count;
+            if (j >= 0) { bj = _bars[j]; lj = _bars[j + 1] - _bars[j]; }
+            else { lj = _bars[1] - _bars[0]; bj = _bars[0] + j * lj; }
+            return true;
+        }
+
         static double BarBefore(SyncTrack sync, int count, double time)
         {
             try
             {
                 uint res = sync.Resolution > 0 ? sync.Resolution : 480;
                 uint at = TickAt(sync, time);
-                if (!ReferenceEquals(sync, _barSync) || _bars == null || at + res >= _bars[_bars.Count - 1])
-                {
-                    _bars = Tally(ListenRepeat.BarTicks(sync, 0, at + res * 400, 1), res);
-                    _barSync = sync;
-                }
-                int i = ListenRepeat.BarOf(_bars, at);
-                if (i + 1 >= _bars.Count) return 2.0 * count;
-                double li = _bars[i + 1] - _bars[i];
-                double offset = at - (double) _bars[i];
-                int j = i - count;
-                double bj, lj;
-                if (j >= 0) { bj = _bars[j]; lj = _bars[j + 1] - _bars[j]; }
-                else { lj = _bars[1] - _bars[0]; bj = _bars[0] + j * lj; }
-                double cue = bj + (li <= lj ? offset : offset * lj / li);
+                double li, offset, bj, lj;
+                if (!BarsAt(sync, count, at, out li, out offset, out bj, out lj)) return 2.0 * count;
+                // A longer bar's sounds are squeezed to fit, or with Clip kept at their spacing (the notes that
+                // do not fit are taken out of the chart, see BarClips).
+                double cue = bj + (li <= lj || ModSettings.ClipLargerBars ? offset : offset * lj / li);
                 return Math.Max(0.0, sync.TickToTime(at) - TimeAt(sync, cue, res));
             }
             catch (Exception ex)
@@ -153,6 +165,22 @@ namespace YargAccess
                 ModLog.Warn("CueLead.BarBefore", ex);
                 return 2.0 * count;
             }
+        }
+
+        // With Clip: whether the note at `tick` does not fit, because its bar is longer than the bar `count`
+        // bars before and the note falls past the end of that bar.
+        public static bool BarClips(SyncTrack sync, int count, uint tick)
+        {
+            try
+            {
+                double li, offset, bj, lj;
+                if (!BarsAt(sync, count, tick, out li, out offset, out bj, out lj)) return false;
+                uint res = sync.Resolution > 0 ? sync.Resolution : 480;
+                // Before the first bar there is nothing to compare with.
+                if (bj < 0) return false;
+                return li > lj && offset >= lj;
+            }
+            catch (Exception ex) { ModLog.Warn("CueLead.BarClips", ex); return false; }
         }
 
         // Short bars are tallied: bars run together until they add up to at least three quarter notes, and

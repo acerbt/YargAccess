@@ -43,6 +43,78 @@ namespace YargAccess
 
         public static IList<Group> Groups => _groups;
 
+        // Bar Look-ahead with Clip: notes that do not fit are taken out of a player's part, so that player
+        // gets no full combo, as in Listen and Repeat. Replays keep the bar count in a file of their own.
+        public static bool ClipUsed { get; private set; }
+        static readonly HashSet<Guid> _clipProfiles = new HashSet<Guid>();
+        static int _clipG, _clipD;
+
+        // The bars of the Look-ahead to clip with for this part, or 0 for none: the live settings, or a replay's.
+        static int ClipBarsFor(YARG.Core.Game.YargProfile profile, bool drums)
+        {
+            try
+            {
+                if (AnalyzingReplay != null) return ReadClip(AnalyzingReplay, drums);
+                var state = YARG.GlobalVariables.State;
+                var replay = state.CurrentReplay;
+                if (replay != null && !(state.PlayingWithReplay && IsLive(profile))) return ReadClip(replay.FilePath, drums);
+            }
+            catch { }
+            if (ModSettings.ListenAndRepeat || !ModSettings.ClipLargerBars || !CueLead.IsBar(drums) || !IsPlayerOne(profile)) return 0;
+            return CueLead.Count(drums);
+        }
+
+        static int ReadClip(string replayPath, bool drums)
+        {
+            try
+            {
+                var path = replayPath + ".yargaccess.clip";
+                if (!File.Exists(path)) return 0;
+                foreach (var part in File.ReadAllText(path).Trim().Split(' '))
+                {
+                    int n;
+                    if (part.Length > 1 && part[0] == (drums ? 'd' : 'g') && int.TryParse(part.Substring(1), out n) && n > 0 && n <= 8) return n;
+                }
+            }
+            catch { }
+            return 0;
+        }
+
+        // Returns whether notes were taken out of this track.
+        public static bool ClipBars<TNote>(InstrumentDifficulty<TNote> track, SyncTrack sync, YARG.Core.Game.YargProfile profile) where TNote : Note<TNote>
+        {
+            if (track == null || sync == null || track.Notes.Count == 0) return false;
+            NewSong(sync);
+            bool drums = typeof(TNote) == typeof(DrumNote);
+            int count = ClipBarsFor(profile, drums);
+            if (count <= 0) return false;
+            var notes = track.Notes;
+            int n = notes.Count, dropped = 0;
+            var keep = new bool[n];
+            for (int i = 0; i < n; i++)
+            {
+                keep[i] = notes[i].IsBigRockEnding || !CueLead.BarClips(sync, count, notes[i].Tick);
+                if (!keep[i]) dropped++;
+            }
+            if (dropped == 0) return false;
+            Remove(track, keep);
+            int lost = DropEmptyStarPower(track);
+            ClipUsed = true;
+            if (drums) _clipD = count; else _clipG = count;
+            if (profile != null) _clipProfiles.Add(profile.Id);
+            MelonLogger.Msg("Bar Look-ahead clip: " + track.Instrument + " " + track.Difficulty + ", " + count + " bars, "
+                + dropped + " of " + n + " notes taken out" + (lost > 0 ? ", " + lost + " star power phrases left with no notes taken out" : ""));
+            return true;
+        }
+
+        // The player's profile, for a part that was clipped.
+        static bool IsClipped(YARG.Gameplay.Player.BasePlayer p)
+        {
+            if (!ClipUsed) return false;
+            var player = HarmonyLib.AccessTools.Property(p.GetType(), "Player")?.GetValue(p, null) as YARG.Player.YargPlayer;
+            return player != null && player.Profile != null && _clipProfiles.Contains(player.Profile.Id);
+        }
+
         // Profiles whose part was cut this song (the score screen drops their Full Combo tag).
         public static readonly HashSet<Guid> CutProfiles = new HashSet<Guid>();
 
@@ -72,6 +144,9 @@ namespace YargAccess
             _listenerRank = 0;
             _swellCount = -1;
             _percussionCut = false;
+            _clipProfiles.Clear();
+            ClipUsed = false;
+            _clipG = _clipD = 0;
             SongUsed = false;
             SongCallLength = 0;
             _mi = _ti = 0;
@@ -490,7 +565,13 @@ namespace YargAccess
         // Replays keep the settings they were played with in a file next to the replay.
         public static void SaveReplay(string replayPath)
         {
-            if (string.IsNullOrEmpty(replayPath) || !SongUsed) return;
+            if (string.IsNullOrEmpty(replayPath)) return;
+            if (ClipUsed)
+            {
+                try { File.WriteAllText(replayPath + ".yargaccess.clip", "BarClip g" + _clipG + " d" + _clipD); }
+                catch (Exception ex) { ModLog.Warn("ListenRepeat.SaveReplay clip", ex); }
+            }
+            if (!SongUsed) return;
             try
             {
                 // First line: the run's size (what the History menu reads). Then one line per profile, live
@@ -587,6 +668,7 @@ namespace YargAccess
         {
             bool cut;
             if (_cutPlayers.TryGetValue(p, out cut)) return cut;
+            if (IsClipped(p)) { _cutPlayers[p] = true; return true; }
             if (p is YARG.Gameplay.Player.VocalsPlayer) cut = _percussionCut;
             else
             {
@@ -610,6 +692,15 @@ namespace YargAccess
 
         public static void Tick()
         {
+            if (ClipUsed && !SongUsed)
+            {
+                var clipGm = GameplayContext.Manager;
+                if (clipGm != null && clipGm.IsSongStarted)
+                {
+                    try { BlockFullCombo(clipGm); }
+                    catch (Exception ex) { ModLog.Warn("Bar clip full combo", ex); }
+                }
+            }
             if (!SongUsed || _groups.Count == 0) return;
             var gm = GameplayContext.Manager;
             // Until the song has started the last song's groups may still be here and YARG's clock is not set up.
