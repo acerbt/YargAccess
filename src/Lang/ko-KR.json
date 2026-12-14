@@ -1703,5 +1703,7 @@
   "Equals and Minus change the key by a semitone, M makes it minor and Shift M makes it major.": "= 와 - 는 조성을 반음씩 바꾸고, M은 단조로, Shift+M은 장조로 바꿉니다.",
   "It is already {0}": "이미 {0}입니다",
   "That key is a custom scale. Press Enter to edit it.": "이 조성은 사용자 지정 음계입니다. Enter를 눌러 편집하세요.",
-  "Nothing changed": "변경된 것이 없습니다"
+  "Nothing changed": "변경된 것이 없습니다",
+  "The letters A to G set the key, and Shift gives the sharp.": "A부터 G까지의 글자는 조성을 정하고, Shift를 누르면 샵이 됩니다.",
+  "{0} sharp is the same as {1}, so nothing was selected": "{0} 샵은 {1}과(와) 같으므로 아무것도 선택하지 않았습니다"
 }

@@ -1703,5 +1703,7 @@
   "Equals and Minus change the key by a semitone, M makes it minor and Shift M makes it major.": "Równa się i Minus zmieniają tonację o półton, M ustawia moll, a Shift M dur.",
   "It is already {0}": "To już {0}",
   "That key is a custom scale. Press Enter to edit it.": "Ta tonacja to skala własna. Naciśnij Enter, aby ją edytować.",
-  "Nothing changed": "Nic się nie zmieniło"
+  "Nothing changed": "Nic się nie zmieniło",
+  "The letters A to G set the key, and Shift gives the sharp.": "Litery od A do G ustawiają tonację, a Shift daje krzyżyk.",
+  "{0} sharp is the same as {1}, so nothing was selected": "{0} z krzyżykiem to to samo co {1}, więc nic nie wybrano"
 }

@@ -1703,5 +1703,7 @@
   "Equals and Minus change the key by a semitone, M makes it minor and Shift M makes it major.": "Uguale e Meno cambiano la tonalità di un semitono, M la rende minore e Maiusc M la rende maggiore.",
   "It is already {0}": "È già {0}",
   "That key is a custom scale. Press Enter to edit it.": "Questa tonalità è una scala personalizzata. Premi Invio per modificarla.",
-  "Nothing changed": "Nulla è cambiato"
+  "Nothing changed": "Nulla è cambiato",
+  "The letters A to G set the key, and Shift gives the sharp.": "Le lettere da A a G impostano la tonalità, e Maiusc dà il diesis.",
+  "{0} sharp is the same as {1}, so nothing was selected": "{0} diesis è uguale a {1}, quindi non è stato selezionato nulla"
 }

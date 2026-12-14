@@ -1703,5 +1703,7 @@
   "Equals and Minus change the key by a semitone, M makes it minor and Shift M makes it major.": "= と - で調を半音ずつ変え、M で短調、Shift+M で長調にします。",
   "It is already {0}": "すでに {0} です",
   "That key is a custom scale. Press Enter to edit it.": "この調はカスタムスケールです。Enter で編集してください。",
-  "Nothing changed": "変更はありません"
+  "Nothing changed": "変更はありません",
+  "The letters A to G set the key, and Shift gives the sharp.": "A から G のキーで調を設定し、Shift を押すとシャープになります。",
+  "{0} sharp is the same as {1}, so nothing was selected": "{0}シャープは {1} と同じなので、何も選択しませんでした"
 }
