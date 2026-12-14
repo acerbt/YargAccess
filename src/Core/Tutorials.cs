@@ -149,7 +149,7 @@ namespace YargAccess
         // "300 milliseconds", "an eighth note" or "2 quarter notes": the Look-ahead or Drums Look-ahead in a sentence.
         static string LookAheadText(bool drums)
         {
-            if (CueLead.IsMs(drums)) return Loc.F("{0} milliseconds", CueLead.Ms(drums));
+            if (CueLead.IsMs(drums)) return Loc.F("{0} milliseconds", CueLead.Ms(drums) * CueLead.Count(drums));
             int n = CueLead.Count(drums);
             switch (CueLead.Note(drums))
             {
@@ -792,8 +792,8 @@ namespace YargAccess
                 .Page(Loc.T("Look-ahead"),
                     Loc.T("With Play What You Hear, each note's sound plays a little before you must hit it. Look-ahead sets how long before, on guitar, bass and keys: you have {lookahead}. "
                     + "Drums Look-ahead does the same on drums: you have {drumlookahead}. "
-                    + "Each is either a time in milliseconds, up to 300, or a sixteenth, eighth or quarter note at the song's tempo. A note value follows the song: longer in a slow song, shorter in a fast one. "
-                    + "Look-ahead Count and Drums Look-ahead Count, from 1 to 8, say how many of a note value you get: 1 is one note ahead; 2 with a quarter note is two quarter notes ahead, which gives you more time to hear a note and reach its fret. They do nothing when a time in milliseconds is chosen. "
+                    + "Each is either a time in milliseconds, 150 to 300, or a sixteenth, eighth or quarter note at the song's tempo. A time stays the same in real time; a note value follows the song: longer in a slow song, shorter in a fast one. "
+                    + "Look-ahead Multiplier and Drums Look-ahead Multiplier, from 1 to 8, multiply whichever you chose: 300 milliseconds with a multiplier of 3 is 900 milliseconds, and a quarter note with a multiplier of 2 is two quarter notes, which gives you more time to hear a note and reach its fret. "
                     + "If your hits keep coming late, raise it; if they come early, lower it. 300 milliseconds is recommended for guitar, and 200 for drums, which have no fret to reach."))
                 .Page(Loc.T("Hold Releases Follow Look-ahead"),
                     Loc.T("Hold Releases Follow Look-ahead is on at first, and recommended. On: a held note's tone stops one Look-ahead before the end of the hold, just as it started one Look-ahead before the note, so a hold is cued ahead of time like every other note, and holds on one fret don't pile up and blur. "

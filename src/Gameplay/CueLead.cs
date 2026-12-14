@@ -5,10 +5,11 @@ namespace YargAccess
 {
     // How far ahead of a note its sound plays: Look-ahead, or Drums Look-ahead for drums and vocal
     // percussion. It is either a time in milliseconds (150 to 300, real time, so a slowed song keeps the
-    // same reaction time), or a count (1 to 8) of a sixteenth, eighth or quarter note. A note value is
+    // same reaction time), or a sixteenth, eighth or quarter note. The Look-ahead Multiplier (1 to 8)
+    // multiplies either one. A note value is
     // measured back from each note along the chart's tempo map, so it follows tempo changes: more time in a
     // slow passage, less in a fast one. The setting holds one or the other: "150" to "300", or the note
-    // value's name, and the Look-ahead Count applies only to a note value.
+    // value's name.
     public static class CueLead
     {
         public static readonly string[] Times = { "150", "200", "250", "300" };
@@ -33,14 +34,14 @@ namespace YargAccess
         // Whether a saved value is one the setting accepts.
         public static bool Valid(string v) { return Array.IndexOf(Times, v) >= 0 || Division(v) > 0; }
 
-        // The note value, "eighth" when the setting is in milliseconds (the Count then does not apply).
+        // The note value, "eighth" when the setting is in milliseconds.
         public static string Note(bool drums)
         {
             string v = Value(drums);
             return Division(v) > 0 ? v : "eighth";
         }
 
-        // How many of the note value: 1 to 8, 1 when the setting is missing or out of range.
+        // The multiplier: 1 to 8, 1 when the setting is missing or out of range.
         public static int Count(bool drums)
         {
             var d = drums ? ModSettings.DrumLookAheadCount : ModSettings.LookAheadCount;
@@ -60,12 +61,12 @@ namespace YargAccess
         }
 
         // Changes when the setting changes, so the sounds are scheduled again.
-        public static string Key(bool drums) { return IsMs(drums) ? Ms(drums) + " ms" : Count(drums) + " " + Note(drums); }
+        public static string Key(bool drums) { return IsMs(drums) ? Ms(drums) * Count(drums) + " ms" : Count(drums) + " " + Note(drums); }
 
         // For the log, in English.
         public static string Describe(bool drums)
         {
-            if (IsMs(drums)) return Ms(drums) + " ms";
+            if (IsMs(drums)) return Ms(drums) * Count(drums) + " ms";
             int n = Count(drums);
             return n == 1 ? Note(drums) + " note" : n + " " + Note(drums) + " notes";
         }
@@ -74,7 +75,7 @@ namespace YargAccess
         // the milliseconds, or the look-ahead at 120 beats per minute.
         public static double NominalSeconds(bool drums)
         {
-            if (IsMs(drums)) return Ms(drums) / 1000.0;
+            if (IsMs(drums)) return Ms(drums) * Count(drums) / 1000.0;
             return Count(drums) * 2.0 / Division(Note(drums));
         }
 

@@ -15,7 +15,7 @@ This copy of YargAccess is Acer's fork (`acerbt/YargAccess`) of `MichaelJohann1/
 
 What it adds, listed in full in the changelog:
 
-- Look-ahead Count and Drums Look-ahead Count, for a wider look-ahead window.
+- Look-ahead Multiplier and Drums Look-ahead Multiplier, for a wider look-ahead window.
 - Hold Releases Follow Look-ahead, so a hold's tone stops one look-ahead early and its end is cued ahead of time.
 - Hit Bar Cue, with a lane lead-in for every note.
 - A Sound Design page of advanced settings for the waveforms, decay, glide, taps and drums.

@@ -7,7 +7,8 @@
   - New: Note Sound Key. Same key for every song is 0.1.10's: A minor pentatonic always. Follow the song's key works the key out from the chart and follows its key changes, as 0.1.9 did. A change starts with the next song.
   - New: Held Note Sound. Noise is 0.1.10's soft hiss with no pitch. Tone holds the note's own pitch, as before 0.1.10.
   - Beat Ticks is back, on at first, with the same setting to turn it off. The beat and bar sounds are back in the Sound Glossary and the volume pages.
-  - Look-ahead and Drums Look-ahead take 150, 200, 250 or 300 milliseconds, as in 0.1.10 (300 for guitar, bass and keys and 200 for drums at first), or a sixteenth, eighth or quarter note, as in 0.1.8 and 0.1.9. A look-ahead you saved as a note value is kept. Look-ahead Count works with a note value and says so when it is disabled.
+  - Look-ahead and Drums Look-ahead take 150, 200, 250 or 300 milliseconds, as in 0.1.10 (300 for guitar, bass and keys and 200 for drums at first), or a sixteenth, eighth or quarter note, as in 0.1.8 and 0.1.9. A look-ahead you saved as a note value is kept.
+  - Look-ahead Count is now Look-ahead Multiplier (and Drums Look-ahead Multiplier), 1 to 8. It multiplies whichever you chose: 300 milliseconds with a multiplier of 3 is 900 milliseconds, and a quarter note with a multiplier of 2 is two quarter notes. Your saved count carries over.
 - Still removed, as in 0.1.10: Accessibility Modifiers on the difficulty screen, with its per-song Call Length and Tone Key.
 - The tutorials follow these settings: the Look-ahead pages name your look-ahead in milliseconds or as a note value, and How the notes sound follows Note Sound Key. The Settings tutorial has a page for Note Sound Key and Held Note Sound.
 

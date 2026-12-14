@@ -229,19 +229,19 @@ namespace YargAccess
             // the song's tempo with a Count; either can be picked.
             LookAhead = LookAheadChoice("LookAheadNote", "300");
             Register("LookAhead", Loc.T("Look-ahead"),
-                Loc.T("How long before you must hit a note its sound plays, for guitar, bass and keys. Choose a time in milliseconds, or a note value (a sixteenth, eighth or quarter note) at the song's tempo, which is longer in a slow passage and shorter in a fast one, and set Look-ahead Count for more than one. Play what you hear as soon as you hear it. Raise it if you hit late, lower it if you hit early. 300 milliseconds is recommended: time to hear the note, reach the fret and strum."), LookAhead);
+                Loc.T("How long before you must hit a note its sound plays, for guitar, bass and keys. Choose a time in milliseconds, or a note value (a sixteenth, eighth or quarter note) at the song's tempo, which is longer in a slow passage and shorter in a fast one, and set Look-ahead Multiplier for more than one. Play what you hear as soon as you hear it. Raise it if you hit late, lower it if you hit early. 300 milliseconds is recommended: time to hear the note, reach the fret and strum."), LookAhead);
 
             LookAheadCount = Count("LookAheadCount");
-            Register("LookAheadCount", Loc.T("Look-ahead Count"),
-                Loc.T("How many of the Look-ahead's note value, from 1 to 8, for guitar, bass and keys. 1 is one note value ahead. A larger count gives you more time to hear a note, tell which fret it is and reach it, and lets you hear a stretch of the song as a phrase. For example, a count of 2 with a quarter note puts every sound two quarter notes before you hit it. Like the note value, it follows the song's tempo."), LookAheadCount);
+            Register("LookAheadCount", Loc.T("Look-ahead Multiplier"),
+                Loc.T("How many times longer the Look-ahead is, from 1 to 8, for guitar, bass and keys. 1 is the Look-ahead as chosen. A larger multiplier gives you more time to hear a note, tell which fret it is and reach it, and lets you hear a stretch of the song as a phrase. For example, 300 milliseconds with a multiplier of 3 puts every sound 900 milliseconds before you hit it, and a quarter note with a multiplier of 2 puts it two quarter notes before. A time in milliseconds stays the same in a slowed song; a note value follows the song's tempo."), LookAheadCount);
 
             DrumLookAhead = LookAheadChoice("DrumLookAheadNote", "200");
             Register("DrumLookAhead", Loc.T("Drums Look-ahead"),
-                Loc.T("How long before you must hit a drum note its sound plays. Choose a time in milliseconds, or a note value at the song's tempo, and set Drums Look-ahead Count for more than one. Hit what you hear as soon as you hear it. 200 milliseconds is recommended: drums have no fret to reach, so the sound can come closer to the hit than on guitar."), DrumLookAhead);
+                Loc.T("How long before you must hit a drum note its sound plays. Choose a time in milliseconds, or a note value at the song's tempo, and set Drums Look-ahead Multiplier for more than one. Hit what you hear as soon as you hear it. 200 milliseconds is recommended: drums have no fret to reach, so the sound can come closer to the hit than on guitar."), DrumLookAhead);
 
             DrumLookAheadCount = Count("DrumLookAheadCount");
-            Register("DrumLookAheadCount", Loc.T("Drums Look-ahead Count"),
-                Loc.T("How many of the Drums Look-ahead's note value, from 1 to 8. 1 is one note value ahead. A larger count gives you more time to hear a drum note and reach its pad. Like the note value, it follows the song's tempo."), DrumLookAheadCount);
+            Register("DrumLookAheadCount", Loc.T("Drums Look-ahead Multiplier"),
+                Loc.T("How many times longer the Drums Look-ahead is, from 1 to 8. 1 is the Drums Look-ahead as chosen. A larger multiplier gives you more time to hear a drum note and reach its pad. For example, 200 milliseconds with a multiplier of 2 puts every drum sound 400 milliseconds before you hit it. A time in milliseconds stays the same in a slowed song; a note value follows the song's tempo."), DrumLookAheadCount);
             HoldReleases = Toggle("HoldReleasesFollowLookAhead", true);
             Register("HoldReleasesFollowLookAhead", Loc.T("Hold Releases Follow Look-ahead"),
                 Loc.T("Recommended on. On: a held note's tone follows the Look-ahead you set for the mode: it stops one Look-ahead before the end of the hold, just as it started one Look-ahead before the note, so the whole hold is cued ahead of time and holds on one fret don't pile up and blur. Off: the tone doesn't follow the Look-ahead at its end and lasts until the end of the hold. This does not change how long you must hold a note: the Let go chime still plays at the real end of the hold, and you keep holding until you hear it. For guitar, bass, keys and pro keys, in Play What You Hear only. Listen and Repeat is not changed."), HoldReleases);
@@ -255,9 +255,8 @@ namespace YargAccess
             Disable("DuckAmount", () => lrOnly() ?? (DuckMusic.Value ? null : Loc.T("Duck Music During Listen is off")));
             Disable("LookAhead", hearOnly);
             Disable("DrumLookAhead", hearOnly);
-            Func<string> needsNote = () => Loc.T("needs a note value Look-ahead");
-            Disable("LookAheadCount", () => hearOnly() ?? (CueLead.IsMs(false) ? needsNote() : null));
-            Disable("DrumLookAheadCount", () => hearOnly() ?? (CueLead.IsMs(true) ? needsNote() : null));
+            Disable("LookAheadCount", hearOnly);
+            Disable("DrumLookAheadCount", hearOnly);
             Disable("HoldReleasesFollowLookAhead", hearOnly);
             Disable("HitBarCue", hearOnly);
             Disable("LeadInStart", hearOnly);
