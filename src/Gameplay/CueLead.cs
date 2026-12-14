@@ -122,6 +122,7 @@ namespace YargAccess
         // the other way, say 4/4 after 7/8) the sounds are squeezed to fit, so every bar's sounds stay inside
         // the one bar and none run into the next bar's; the order of the sounds is always the notes' order.
         // When it is the same length or shorter, the sounds keep their spacing. Nothing is taken out.
+        // A "bar" here is a tallied run of short bars (see Tally).
         static SyncTrack _barSync;
         static System.Collections.Generic.List<uint> _bars;
 
@@ -133,7 +134,7 @@ namespace YargAccess
                 uint at = TickAt(sync, time);
                 if (!ReferenceEquals(sync, _barSync) || _bars == null || at + res >= _bars[_bars.Count - 1])
                 {
-                    _bars = ListenRepeat.BarTicks(sync, 0, at + res * 400, 1);
+                    _bars = Tally(ListenRepeat.BarTicks(sync, 0, at + res * 400, 1), res);
                     _barSync = sync;
                 }
                 int i = ListenRepeat.BarOf(_bars, at);
@@ -152,6 +153,20 @@ namespace YargAccess
                 ModLog.Warn("CueLead.BarBefore", ex);
                 return 2.0 * count;
             }
+        }
+
+        // Short bars are tallied: bars run together until they add up to at least three quarter notes, and
+        // the run counts as one bar. A 7/16 bar and a 3/8 bar after it (13 sixteenths) are one bar of 13, so
+        // a Look-ahead of a bar is never shorter than three quarter notes however small the bars get.
+        // Everything is in ticks, which every denominator divides into.
+        static System.Collections.Generic.List<uint> Tally(System.Collections.Generic.List<uint> bars, uint res)
+        {
+            var lines = new System.Collections.Generic.List<uint>();
+            uint least = 3 * res;
+            for (int k = 0; k < bars.Count; k++)
+                if (lines.Count == 0 || bars[k] - lines[lines.Count - 1] >= least) lines.Add(bars[k]);
+            if (lines.Count < 2) lines.Add(lines[0] + 4 * res);
+            return lines;
         }
 
         // The time of a tick that may be before the first tick: carry on at the first tempo.

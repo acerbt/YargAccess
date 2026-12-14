@@ -136,7 +136,7 @@
     "Band bonus",
     "Bar",
     "Bar Look-ahead",
-    "Bar is a Look-ahead choice for songs that change time signature. With a multiplier of 1, each note\u0027s sound plays one bar earlier, at the same place in that bar: a note halfway through a bar sounds halfway through the bar before. A multiplier of 2 is two bars earlier, and so on. When a note\u0027s bar is longer than the bar its sound falls in, such as a 4/4 bar after a 7/8 bar, the sounds are squeezed a little closer together to fit, so none of them runs into the next bar\u0027s. When it is the same length or shorter, nothing changes. Every note stays in the chart. Bar is a long look-ahead: at 120 beats per minute one bar of 4/4 is two seconds.",
+    "Bar is a Look-ahead choice for songs that change time signature. With a multiplier of 1, each note\u0027s sound plays one bar earlier, at the same place in that bar: a note halfway through a bar sounds halfway through the bar before. A multiplier of 2 is two bars earlier, and so on. When a note\u0027s bar is longer than the bar its sound falls in, such as a 4/4 bar after a 7/8 bar, the sounds are squeezed a little closer together to fit, so none of them runs into the next bar\u0027s. When it is the same length or shorter, nothing changes. Very short bars are counted together until they add up to at least three quarter notes, so a bar of 7/16 followed by a bar of 3/8 is one bar of 13 sixteenths. Every note stays in the chart. Bar is a long look-ahead: at 120 beats per minute one bar of 4/4 is two seconds.",
     "Bar, follows the time signature",
     "Bar: the first beat of a bar",
     "Beat",
