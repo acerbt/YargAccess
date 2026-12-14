@@ -1693,5 +1693,11 @@
   "Stopped, back at {0}": "Parado, de volta em {0}",
   "Tab and Shift Tab move between key changes, Delete removes one, Control Z and Control Y undo and redo.": "Tab e Shift Tab movem-se entre as mudanças de tom, Delete remove uma, Control Z e Control Y desfazem e refazem.",
   "There is no key change here. Tab goes to the next one.": "Não há mudança de tom aqui. Tab vai para a próxima.",
-  "Undone. {0}: {1}": "Desfeito. {0}: {1}"
+  "Undone. {0}: {1}": "Desfeito. {0}: {1}",
+  "Bar {0} has {1} beats. Enter a beat from 1 to {1}": "O compasso {0} tem {1} batidas. Escreva uma batida de 1 a {1}",
+  "Control G goes to a bar and beat.": "Control G vai para um compasso e batida.",
+  "Enter a bar from 1 to {0}": "Escreva um compasso de 1 a {0}",
+  "Go": "Ir",
+  "Go to a bar and beat. Type a number in each field, Enter moves to the next one, Escape cancels.": "Ir para um compasso e batida. Escreva um número em cada campo, Enter passa ao próximo, Escape cancela.",
+  "Type a number from {0} to {1}": "Escreva um número de {0} a {1}"
 }

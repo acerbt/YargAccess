@@ -1693,5 +1693,11 @@
   "Stopped, back at {0}": "Fermato, di nuovo a {0}",
   "Tab and Shift Tab move between key changes, Delete removes one, Control Z and Control Y undo and redo.": "Tab e Maiusc Tab passano da un cambio di tonalità all'altro, Canc ne rimuove uno, Ctrl Z e Ctrl Y annullano e ripristinano.",
   "There is no key change here. Tab goes to the next one.": "Qui non c'è nessun cambio di tonalità. Tab passa al successivo.",
-  "Undone. {0}: {1}": "Annullato. {0}: {1}"
+  "Undone. {0}: {1}": "Annullato. {0}: {1}",
+  "Bar {0} has {1} beats. Enter a beat from 1 to {1}": "La battuta {0} ha {1} movimenti. Inserisci un movimento da 1 a {1}",
+  "Control G goes to a bar and beat.": "Ctrl G va a una battuta e movimento.",
+  "Enter a bar from 1 to {0}": "Inserisci una battuta da 1 a {0}",
+  "Go": "Vai",
+  "Go to a bar and beat. Type a number in each field, Enter moves to the next one, Escape cancels.": "Vai a una battuta e movimento. Digita un numero in ogni campo, Invio passa al successivo, Esc annulla.",
+  "Type a number from {0} to {1}": "Digita un numero da {0} a {1}"
 }

@@ -18,7 +18,7 @@ namespace YargAccess
     // song plays, moving the cursor moves playback with it. Space plays from the cursor, or stops and takes the
     // cursor back to where playback last started; Control+Space plays from the cursor, or pauses and moves the
     // cursor to where playback is. Tab and Shift+Tab move between key changes, Enter opens the key change at the
-    // cursor, Delete removes it, Control+Z and Control+Y undo and redo, Control+S saves, F5 or Control+R
+    // cursor, Delete removes it, Control+Z and Control+Y undo and redo, Control+G goes to a bar and beat, Control+S saves, F5 or Control+R
     // reloads the saved changes and Control+Q leaves the editor (both ask first when there are unsaved
     // changes). Escape opens the editor's menu.
     public static class KeyEditor
@@ -86,8 +86,10 @@ namespace YargAccess
                 _dirty = false;
                 IsOpen = true;
                 _openedFrame = Time.frameCount;
+                var tk = Keyboard.current;
+                if (tk != null) { tk.onTextInput -= OnText; tk.onTextInput += OnText; }
                 string intro = Loc.F("Key change editor. {0}. Left and Right move by beat, Up and Down by bar, Space plays or stops, Enter edits the key change here, Escape opens the menu, Control Q exits.", Where());
-                Say(intro + " " + Loc.T("Tab and Shift Tab move between key changes, Delete removes one, Control Z and Control Y undo and redo."));
+                Say(intro + " " + Loc.T("Tab and Shift Tab move between key changes, Delete removes one, Control Z and Control Y undo and redo.") + " " + Loc.T("Control G goes to a bar and beat."));
             }
             catch (Exception ex) { ModLog.Warn("KeyEditor.Open", ex); IsOpen = false; }
         }
@@ -96,6 +98,7 @@ namespace YargAccess
         {
             bool was = IsOpen;
             IsOpen = false;
+            try { var tk = Keyboard.current; if (tk != null) tk.onTextInput -= OnText; } catch { }
             _closedFrame = Time.frameCount;
             StopAudio();
             _popup = null;
@@ -365,12 +368,16 @@ namespace YargAccess
             public Func<string> Value;
             public Action<int, bool> Adjust;
             public Action Activate;
+            // A text field: digits typed while the row is current. Fresh means the next digit replaces the text.
+            public bool IsText, Fresh;
+            public string Text = "";
+            public Func<string> Hint;
         }
 
         static List<Row> _popup;
         static int _row;
         static KeyOverrides.Change _edit;
-        static bool _transposing;
+        static bool _transposing, _goTo;
         static int _tTonic;
         static bool _tMinor;
 
@@ -380,6 +387,7 @@ namespace YargAccess
             var here = Exactly(tick) ?? At(tick);
             _edit = here != null ? here.Copy() : new KeyOverrides.Change();
             _transposing = false;
+            _goTo = false;
             BuildRows();
             _mode = Mode.Popup;
             _row = 0;
@@ -417,6 +425,113 @@ namespace YargAccess
             _popup = rows;
         }
 
+        // ---- Go to a bar and beat (Control+G) ----
+
+        static readonly System.Text.StringBuilder _typed = new System.Text.StringBuilder();
+
+        static void OnText(char c)
+        {
+            if (IsOpen && _mode == Mode.Popup && c >= '0' && c <= '9') _typed.Append(c);
+        }
+
+        static int BeatsInBar(int bar0)
+        {
+            int next = bar0 + 1 < _bars.Count ? _bars[bar0 + 1] : _beats.Count;
+            return Math.Max(1, next - _bars[bar0]);
+        }
+
+        static bool ParseIn(string text, int lo, int hi, out int v)
+        {
+            return int.TryParse(text, out v) && v >= lo && v <= hi;
+        }
+
+        static void OpenGoTo()
+        {
+            int bar0 = BarIndex(_pos);
+            var bar = new Row { Label = Loc.T("Bar"), IsText = true, Text = (bar0 + 1).ToString() };
+            var beat = new Row { Label = Loc.T("Beat"), IsText = true, Text = (_pos - _bars[bar0] + 1).ToString() };
+            bar.Hint = () => Loc.F("Type a number from {0} to {1}", 1, _bars.Count);
+            beat.Hint = () =>
+            {
+                int b;
+                int n = ParseIn(bar.Text, 1, _bars.Count, out b) ? BeatsInBar(b - 1) : BeatsInBar(bar0);
+                return Loc.F("Type a number from {0} to {1}", 1, n);
+            };
+            bar.Activate = () => { if (CheckBar(bar)) { _row = 1; Arrive(); } };
+            beat.Activate = () => { if (CheckBeat(bar, beat)) { _row = 2; Arrive(); } };
+            var go = new Row { Label = Loc.T("Go"), Activate = () => { if (CheckBar(bar) && CheckBeat(bar, beat)) ApplyGoTo(bar, beat); } };
+            _popup = new List<Row> { bar, beat, go };
+            _transposing = false;
+            _goTo = true;
+            _typed.Length = 0;
+            _mode = Mode.Popup;
+            _row = 0;
+            bar.Fresh = true;
+            Say(Loc.T("Go to a bar and beat. Type a number in each field, Enter moves to the next one, Escape cancels.") + " " + RowText());
+        }
+
+        static bool CheckBar(Row bar)
+        {
+            int b;
+            if (ParseIn(bar.Text, 1, _bars.Count, out b)) return true;
+            _row = 0;
+            Say(Loc.F("Enter a bar from 1 to {0}", _bars.Count));
+            return false;
+        }
+
+        static bool CheckBeat(Row bar, Row beat)
+        {
+            int b, k;
+            if (!ParseIn(bar.Text, 1, _bars.Count, out b)) return CheckBar(bar);
+            int n = BeatsInBar(b - 1);
+            if (ParseIn(beat.Text, 1, n, out k)) return true;
+            _row = 1;
+            Say(Loc.F("Bar {0} has {1} beats. Enter a beat from 1 to {1}", b, n));
+            return false;
+        }
+
+        static void ApplyGoTo(Row bar, Row beat)
+        {
+            int b = int.Parse(bar.Text), k = int.Parse(beat.Text);
+            _popup = null;
+            _mode = Mode.Main;
+            Move(_bars[b - 1] + k - 1);
+        }
+
+        // Arriving on a row by moving: a text field's first digit replaces what it holds.
+        static void Arrive()
+        {
+            var r = _popup[_row];
+            if (r.IsText) r.Fresh = true;
+            Say(RowText());
+        }
+
+        // Typing and Backspace in a text field. True when the key was used.
+        static bool TextKeys(Keyboard kb, Row r)
+        {
+            bool used = false;
+            if (_typed.Length > 0)
+            {
+                foreach (char c in _typed.ToString())
+                {
+                    if (r.Fresh) { r.Text = ""; r.Fresh = false; }
+                    if (r.Text.Length < 5) r.Text += c;
+                }
+                _typed.Length = 0;
+                Say(r.Text);
+                used = true;
+            }
+            if (kb.backspaceKey.wasPressedThisFrame)
+            {
+                r.Fresh = false;
+                if (r.Text.Length > 0) r.Text = r.Text.Substring(0, r.Text.Length - 1);
+                Say(r.Text.Length == 0 ? Loc.T("blank") : r.Text);
+                used = true;
+            }
+            if (kb.leftArrowKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame) { Say(RowText()); used = true; }
+            return used;
+        }
+
         static void ToggleType()
         {
             var c = _edit;
@@ -434,6 +549,7 @@ namespace YargAccess
         static string RowText()
         {
             var r = _popup[_row];
+            if (r.IsText) return r.Label + ", " + (r.Text.Length == 0 ? Loc.T("blank") : r.Text) + ". " + r.Hint();
             return r.Value != null ? r.Label + ", " + r.Value() : Loc.F("{0}, button", r.Label);
         }
 
@@ -468,6 +584,7 @@ namespace YargAccess
             _tTonic = first.Custom ? ((first.SpRoot % 12) + 12) % 12 : first.Tonic;
             _tMinor = first.Custom ? first.SpMinor : first.Minor;
             _transposing = true;
+            _goTo = false;
             _popup = new List<Row>
             {
                 new Row { Label = Loc.T("Starting root"), Value = () => Root(_tTonic), Adjust = (d, big) => { _tTonic = (((_tTonic + d) % 12) + 12) % 12; } },
@@ -589,6 +706,7 @@ namespace YargAccess
             if (ctrl && kb.zKey.wasPressedThisFrame) { if (shift) Redo(); else Undo(); return; }
             if (ctrl && kb.yKey.wasPressedThisFrame) { Redo(); return; }
             if (kb.tabKey.wasPressedThisFrame) { CycleChange(shift ? -1 : 1); return; }
+            if (ctrl && kb.gKey.wasPressedThisFrame) { OpenGoTo(); return; }
             if (ctrl && kb.spaceKey.wasPressedThisFrame) { CtrlSpace(); return; }
             if (kb.spaceKey.wasPressedThisFrame) { Space(); return; }
             if (kb.leftArrowKey.wasPressedThisFrame) Move(_pos - 1);
@@ -731,11 +849,12 @@ namespace YargAccess
         static void PopupKeys(Keyboard kb)
         {
             bool big = kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed;
-            if (Ctrl(kb) && kb.sKey.wasPressedThisFrame) { ApplyEdit(); return; }
-            if (kb.upArrowKey.wasPressedThisFrame) { _row = (_row + _popup.Count - 1) % _popup.Count; Say(RowText()); }
-            else if (kb.downArrowKey.wasPressedThisFrame) { _row = (_row + 1) % _popup.Count; Say(RowText()); }
-            else if (kb.homeKey.wasPressedThisFrame) { _row = 0; Say(RowText()); }
-            else if (kb.endKey.wasPressedThisFrame) { _row = _popup.Count - 1; Say(RowText()); }
+            if (_popup[_row].IsText && TextKeys(kb, _popup[_row])) return;
+            if (Ctrl(kb) && kb.sKey.wasPressedThisFrame && !_goTo) { ApplyEdit(); return; }
+            if (kb.upArrowKey.wasPressedThisFrame) { _row = (_row + _popup.Count - 1) % _popup.Count; Arrive(); }
+            else if (kb.downArrowKey.wasPressedThisFrame) { _row = (_row + 1) % _popup.Count; Arrive(); }
+            else if (kb.homeKey.wasPressedThisFrame) { _row = 0; Arrive(); }
+            else if (kb.endKey.wasPressedThisFrame) { _row = _popup.Count - 1; Arrive(); }
             else if (kb.leftArrowKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame)
             {
                 var r = _popup[_row];

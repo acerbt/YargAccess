@@ -1693,5 +1693,11 @@
   "Stopped, back at {0}": "정지하고 {0}(으)로 돌아갔습니다",
   "Tab and Shift Tab move between key changes, Delete removes one, Control Z and Control Y undo and redo.": "Tab과 Shift+Tab은 조성 변경 사이를 이동하고, Delete는 하나를 삭제하며, Ctrl+Z와 Ctrl+Y는 실행 취소와 다시 실행입니다.",
   "There is no key change here. Tab goes to the next one.": "여기에는 조성 변경이 없습니다. Tab으로 다음 항목으로 이동합니다.",
-  "Undone. {0}: {1}": "실행 취소했습니다. {0}: {1}"
+  "Undone. {0}: {1}": "실행 취소했습니다. {0}: {1}",
+  "Bar {0} has {1} beats. Enter a beat from 1 to {1}": "{0}마디는 {1}박입니다. 박은 1부터 {1}까지로 입력하세요",
+  "Control G goes to a bar and beat.": "Ctrl+G는 마디와 박으로 이동합니다.",
+  "Enter a bar from 1 to {0}": "마디는 1부터 {0}까지로 입력하세요",
+  "Go": "이동",
+  "Go to a bar and beat. Type a number in each field, Enter moves to the next one, Escape cancels.": "마디와 박으로 이동합니다. 각 칸에 숫자를 입력하고, Enter로 다음 칸으로 이동하며, Escape로 취소합니다.",
+  "Type a number from {0} to {1}": "{0}부터 {1}까지의 숫자를 입력하세요"
 }
