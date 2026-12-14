@@ -84,7 +84,6 @@ namespace YargAccess
                 IsOpen = true;
                 _openedFrame = Time.frameCount;
                 string intro = Loc.F("Key change editor. {0}. Left and Right move by beat, Up and Down by bar, Space plays or stops, Enter edits the key change here, Escape opens the menu, Control Q exits.", Where());
-                if (!ModSettings.FollowSongKey) intro += " " + Loc.T("Note Sound Key is not set to follow the song's key, so changes are only heard once it is.");
                 Say(intro);
             }
             catch (Exception ex) { ModLog.Warn("KeyEditor.Open", ex); IsOpen = false; }
@@ -98,6 +97,7 @@ namespace YargAccess
             StopAudio();
             _popup = null;
             if (was && say) Captions.Say(Loc.T("Key change editor closed"), true);
+            if (was && _fromMenu) { _fromMenu = false; AccessibilityModifiers.EditorClosed(); }
         }
 
         // ---- the beat grid ----

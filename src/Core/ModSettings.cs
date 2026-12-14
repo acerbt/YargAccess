@@ -44,6 +44,7 @@ namespace YargAccess
         public static ToggleSetting NoteSounds { get; private set; }
         public static NamedDropdown SoundPreview { get; private set; }
         public static NamedDropdown PlayStyle { get; private set; }
+        public static MelonPreferences_Entry<string> SongModifiersPref { get; private set; }
         public static NamedDropdown CallLengthSetting { get; private set; }
         public static ToggleSetting DuckMusic { get; private set; }
         public static SliderSetting DuckAmount { get; private set; }
@@ -180,6 +181,7 @@ namespace YargAccess
 
             TutorialsOffered = _category.CreateEntry("TutorialsOffered", false);
             ListenRepeatBest = _category.CreateEntry("ListenRepeatBest", "");
+            SongModifiersPref = _category.CreateEntry("SongModifiers", "");
             ReadDescriptions = new ToggleSetting(true, v => { });
             ReadPosition = Toggle("ReadPosition", true);
             ReadRoles = Toggle("ReadRoles", true);

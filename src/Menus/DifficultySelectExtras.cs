@@ -14,8 +14,6 @@ namespace YargAccess
         const BindingFlags BF = BindingFlags.Instance | BindingFlags.NonPublic;
 
         static bool _inZone;
-        // 0 is the song speed, 1 the key change editor.
-        static int _item;
 
         static DifficultySelectMenu Menu
         {
@@ -32,25 +30,20 @@ namespace YargAccess
 
         public static bool IsActive => Menu != null && Field() != null;
 
-        public static void ResetZone() { _inZone = false; _item = 0; }
+        public static void ResetZone() { _inZone = false; }
 
         public static bool InZone => _inZone;
 
         public static bool MoveDown()
         {
             if (!IsActive) { _inZone = false; return false; }
-            if (_inZone)
-            {
-                if (_item == 0) { _item = 1; AnnounceEditor(); }
-                return true;
-            }
+            if (_inZone) return true;
 
             var g = NavigationGroup.CurrentNavigationGroup;
             if (g == null || g.Count == 0) return false;
             if (g.SelectedIndex.GetValueOrDefault(0) != g.Count - 1) return false;
 
             _inZone = true;
-            _item = 0;
             Announce();
             return true;
         }
@@ -58,7 +51,6 @@ namespace YargAccess
         public static bool MoveUp()
         {
             if (!IsActive || !_inZone) return false;
-            if (_item == 1) { _item = 0; Announce(); return true; }
             _inZone = false;
             var g = NavigationGroup.CurrentNavigationGroup;
             if (g != null && g.Count > 0)
@@ -73,7 +65,6 @@ namespace YargAccess
         public static bool Adjust(int dir)
         {
             if (!IsActive || !_inZone) return false;
-            if (_item == 1) { AnnounceEditor(); return true; }
             var f = Field();
             if (f == null) return false;
             try
@@ -90,19 +81,8 @@ namespace YargAccess
         public static bool Confirm()
         {
             if (!IsActive || !_inZone) return false;
-            if (_item == 1)
-            {
-                try { KeyEditor.OpenFor(YARG.GlobalVariables.State.CurrentSong); }
-                catch (Exception ex) { ModLog.Warn("DifficultySelectExtras.Editor", ex); }
-                return true;
-            }
             Announce();
             return true;
-        }
-
-        static void AnnounceEditor()
-        {
-            MenuAnnouncer.Focused(Loc.F("{0}, button", Loc.T("Key change editor (advanced)")) + ". " + Loc.F("{0} to open", Keys.Ok));
         }
 
         static void Announce()

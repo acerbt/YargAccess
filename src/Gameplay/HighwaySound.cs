@@ -240,7 +240,7 @@ namespace YargAccess
         // or the song's own key and its key changes (SongKey).
         internal static string ApplyKey(SongChart chart)
         {
-            if (ModSettings.FollowSongKey) return SongKey.Apply(chart);
+            if (ModSettings.FollowSongKey || SongKey.HasChoice()) return SongKey.Apply(chart);
             SongKey.Reset();
             CueBank.SetKey(9, true);
             CueBank.EnsureLoaded();

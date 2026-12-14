@@ -21,6 +21,8 @@ namespace YargAccess
         static bool _applied;
         static string _name = "";
         static int _index;
+        static int _chosen = -1;
+        static bool _active;
 
         public static IList<KeyDetect.Segment> Segments => _segments;
 
@@ -30,24 +32,44 @@ namespace YargAccess
             _segments.Clear();
             _chart = null;
             _applied = false;
+            _active = false;
+            _chosen = -1;
             _name = "";
             _index = 0;
         }
 
+        // True when this song has a key of its own: a Tone Key picked on the difficulty screen, or key changes set
+        // in the key change editor. Those apply whatever Note Sound Key is.
+        public static bool HasChoice()
+        {
+            string hash = CurrentHash();
+            return hash != null && (SongModifiers.Key(hash) >= 0 || KeyOverrides.For(hash) != null);
+        }
+
         // Works out the song's keys (once per chart and chosen key) and sets the first one.
-        // Returns a description for the log.
+        // The keys are the player's own key changes if the song has them (the key change editor), else the
+        // ones detected from the chart. A Tone Key picked for the song then moves all of them: to the picked
+        // tonic, keeping each key's tonality, or taking the picked tonality when it differs from the first
+        // key's. Returns a description for the log.
         public static string Apply(SongChart chart)
         {
-            if (ReferenceEquals(chart, _chart) && _applied) return _name;
+            string hash = CurrentHash();
+            int chosen = SongModifiers.Key(hash);
+            if (ReferenceEquals(chart, _chart) && _applied && chosen == _chosen) return _name;
             _chart = chart;
             _applied = true;
+            _chosen = chosen;
+            _active = true;
             _segments.Clear();
-            var saved = KeyOverrides.For(CurrentHash());
+            var saved = KeyOverrides.For(hash);
             if (saved != null)
             {
                 // The player's own key changes replace detection for this chart.
+                var list = new List<KeyOverrides.Change>();
+                foreach (var c in saved) list.Add(c.Copy());
+                if (chosen >= 0) KeyOverrides.Transpose(list, chosen / 2, chosen % 2 == 1);
                 var sync = chart.SyncTrack;
-                foreach (var c in saved)
+                foreach (var c in list)
                 {
                     var seg = new KeyDetect.Segment { Start = sync.TickToTime(c.Tick), Tonic = c.Tonic, Minor = c.Minor };
                     if (c.Custom)
@@ -58,7 +80,7 @@ namespace YargAccess
                     _segments.Add(seg);
                 }
                 _segments[0].Start = 0;
-                _name = "key changes set by the player, " + _segments.Count;
+                _name = "key changes set by the player, " + _segments.Count + (chosen >= 0 ? " (moved by the Tone Key chosen for this song)" : "");
             }
             else
             {
@@ -70,16 +92,29 @@ namespace YargAccess
                 {
                     _segments.AddRange(found);
                     _name = "key of " + found[0].Name + " (from " + (key != null ? key.Source : "the chart") + ")";
-                    for (int i = 1; i < found.Count; i++) _name += ", " + found[i].Name + " from " + Math.Round(found[i].Start, 1) + " s";
                 }
                 else
                 {
                     _segments.Add(new KeyDetect.Segment { Start = 0, Tonic = 9, Minor = true });
                     _name = "key unknown, A minor pentatonic";
                 }
+                if (chosen >= 0)
+                {
+                    int tonic = chosen / 2;
+                    bool minor = chosen % 2 == 1;
+                    int d = tonic - _segments[0].Tonic;
+                    bool retone = minor != _segments[0].Minor;
+                    foreach (var sg in _segments)
+                    {
+                        sg.Tonic = ((sg.Tonic + d) % 12 + 12) % 12;
+                        if (retone) sg.Minor = minor;
+                    }
+                    _name = "key of " + _segments[0].Name + " (chosen for this song)";
+                }
+                for (int i = 1; i < _segments.Count; i++) _name += ", " + _segments[i].Name + " from " + Math.Round(_segments[i].Start, 1) + " s";
             }
             var ids = new List<int>();
-            foreach (var s in _segments) ids.Add(s.Bank);
+            foreach (var sg in _segments) ids.Add(sg.Bank);
             CueBank.SetBank(_segments[0].Bank);
             CueBank.Prepare(ids);
             _index = 0;
@@ -94,7 +129,7 @@ namespace YargAccess
         // While a song plays: switches to the key of the current time.
         public static void Tick()
         {
-            if (_segments.Count < 2 || !ModSettings.FollowSongKey) return;
+            if (_segments.Count < 2 || !_active) return;
             try
             {
                 var gm = GameplayContext.Manager;

@@ -100,7 +100,7 @@ namespace YargAccess
                 foreach (Difficulty d in Enum.GetValues(typeof(Difficulty)))
                 {
                     Best b;
-                    if (All().TryGetValue(Key(prof.Id, e.Hash.ToString(), prof.CurrentInstrument, d, ModSettings.CallLength), out b) && (best == null || b.Score > best.Score))
+                    if (All().TryGetValue(Key(prof.Id, e.Hash.ToString(), prof.CurrentInstrument, d, SongModifiers.EffectiveCallLength(e.Hash.ToString())), out b) && (best == null || b.Score > best.Score))
                     { best = b; bestDiff = d; }
                 }
                 return best == null ? null : Loc.F("Listen and Repeat: {0}", Describe(best, bestDiff));

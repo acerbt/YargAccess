@@ -960,7 +960,13 @@ namespace YargAccess
                     + "On vocals the pitch window narrows as the difficulty rises: on Beginner any pitch counts, and on Expert you need to be within about four fifths of a semitone."))
                 .Page(Loc.T("Modifiers and presets"),
                     Loc.T("Modifiers change the chart, for example All Strums, No Kicks or Unpitched Only. Pick them under Modifiers on the difficulty screen. "
-                    + "Your profile's engine preset sets how forgiving the hit window is, and its rock meter preset sets how quickly you fail.")));
+                    + "Your profile's engine preset sets how forgiving the hit window is, and its rock meter preset sets how quickly you fail."))
+                .Page(Loc.T("Accessibility Modifiers"),
+                    Loc.T("Under Modifiers on the difficulty screen is Accessibility Modifiers, which YargAccess adds. {ok} opens it. Its settings are kept for the song you are about to play. "
+                    + "Call Length sets how many bars each Listen and Repeat pattern lasts in this song; with Play What You Hear it is disabled. "
+                    + "Tone Key sets the key the note sounds play in: Follow the song uses the song's own key, or you can pick one of the 24 keys, and the song's key changes move with it. "
+                    + "Key change editor (advanced) lets you set where the note sounds change key, by bar and beat, in a standard key or a custom scale of five tones. "
+                    + "{ok} on a row lists its choices or opens it, and Done goes back.")));
 
             list.Add(new Tutorial { Name = Loc.T("Scoring and Stars") }
                 .Page(Loc.T("Points"),

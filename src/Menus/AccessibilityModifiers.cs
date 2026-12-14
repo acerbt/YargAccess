@@ -1,0 +1,292 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Reflection;
+using HarmonyLib;
+using UnityEngine;
+using UnityEngine.Events;
+using YARG.Menu.DifficultySelect;
+using YARG.Menu.Navigation;
+
+namespace YargAccess
+{
+    // "Accessibility Modifiers" on the difficulty screen, under YARG's Modifiers and built from the same
+    // items: Enter opens a list (Call Length, Tone Key, Key change editor (advanced), Done), Enter on a row opens its choices, Enter on
+    // a choice picks it. The values are kept per song (SongModifiers). Only player one gets the item:
+    // the call length and the note sounds are player one's.
+    //
+    // YARG's menu knows nothing of these lists. While one is open its state is set to Modifiers, so
+    // YARG's own Back rebuilds the main list, and the patch below turns that into "one level back".
+    public static class AccessibilityModifiers
+    {
+        enum Level { None, List, Call, Key, Editor }
+
+        const BindingFlags BF = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+        static readonly Type MenuType = typeof(DifficultySelectMenu);
+        static readonly int[] CallChoices = { 0, 1, 2, 4 };
+
+        static Level _level;
+        static Level _from;
+
+        public static void Reset() { _level = Level.None; _from = Level.None; }
+
+        // Runs after YARG has built the main list.
+        public static void AfterMainMenu(DifficultySelectMenu menu)
+        {
+            if (_level == Level.Call || _level == Level.Key)
+            {
+                // Back from a list of choices: to the Accessibility Modifiers list.
+                _from = _level;
+                ShowList(menu);
+                return;
+            }
+            bool back = _level == Level.List;
+            _level = Level.None;
+            if (!Offered(menu)) return;
+
+            var group = Group(menu);
+            var container = Container(menu);
+            int before = group.Count;
+            Create(menu, Loc.T("Accessibility Modifiers"), Summary(), false, () => { _from = Level.None; ShowList(menu); });
+            if (group.Count != before + 1) return;
+
+            // With more players Sit Out and Disconnect end the list: the item goes above them, under Modifiers.
+            int index = group.Count - 1;
+            if (YARG.Player.PlayerContainer.Players.Count != 1 && group.Count >= 3)
+            {
+                var list = AccessTools.Field(typeof(NavigationGroup), "_navigatables")?.GetValue(group) as IList;
+                if (list != null)
+                {
+                    var item = list[list.Count - 1];
+                    list.RemoveAt(list.Count - 1);
+                    index = list.Count - 2;
+                    list.Insert(index, item);
+                    var t = container.GetChild(container.childCount - 1);
+                    t.SetSiblingIndex(container.childCount - 3);
+                }
+            }
+            if (back) group.SelectAt(index, SelectionOrigin.Programmatically);
+        }
+
+        // The item is offered to player one when the song has a part for them.
+        static bool Offered(DifficultySelectMenu menu)
+        {
+            var instruments = AccessTools.Field(MenuType, "_possibleInstruments")?.GetValue(menu) as ICollection;
+            if (instruments == null || instruments.Count == 0) return false;
+            var player = AccessTools.Property(MenuType, "CurrentPlayer")?.GetValue(menu, null) as YARG.Player.YargPlayer;
+            return player != null && ListenRepeat.IsPlayerOne(player.Profile);
+        }
+
+        static string Summary()
+        {
+            string hash = SongModifiers.CurrentHash;
+            var lines = new List<string>();
+            if (ModSettings.ListenAndRepeat) lines.Add(Loc.T("Call Length") + ": " + CallText(SongModifiers.CallLength(hash)));
+            lines.Add(Loc.T("Tone Key") + ": " + KeyText(SongModifiers.Key(hash)));
+            lines.Add(Loc.T("Key change editor (advanced)") + ": " + EditorText(hash));
+            return string.Join(".\n", lines.ToArray());
+        }
+
+        static void ShowList(DifficultySelectMenu menu)
+        {
+            try
+            {
+                _level = Level.List;
+                Clear(menu);
+                string hash = SongModifiers.CurrentHash;
+                // Call Length stays in the list with Play What You Hear, disabled, as on the YargAccess tab.
+                if (ModSettings.ListenAndRepeat)
+                    Create(menu, Loc.T("Call Length"), CallText(SongModifiers.CallLength(hash)), _from == Level.Call, () => ShowChoices(menu, Level.Call));
+                else
+                {
+                    string why = Loc.T("only for Listen and Repeat");
+                    Create(menu, Loc.F("{0}, disabled, {1}", Loc.T("Call Length"), why), CallText(SongModifiers.CallLength(hash)), false,
+                        () => MenuAnnouncer.SayShown(Loc.F("Disabled, {0}", why)));
+                }
+                Create(menu, Loc.T("Tone Key"), KeyText(SongModifiers.Key(hash)), _from == Level.Key, () => ShowChoices(menu, Level.Key));
+                Create(menu, Loc.T("Key change editor (advanced)"), EditorText(hash), _from == Level.Editor, () => OpenEditor());
+                CreateDone(menu, () => ToMain(menu));
+                var group = Group(menu);
+                if (_from == Level.None) group.SelectFirst();
+            }
+            catch (Exception ex) { ModLog.Warn("AccessibilityModifiers.ShowList", ex); }
+        }
+
+        static void ShowChoices(DifficultySelectMenu menu, Level level)
+        {
+            try
+            {
+                _level = level;
+                Clear(menu);
+                string hash = SongModifiers.CurrentHash;
+                bool any = false;
+                if (level == Level.Call)
+                {
+                    int now = SongModifiers.CallLength(hash);
+                    foreach (int c in CallChoices)
+                    {
+                        int choice = c;
+                        any |= choice == now;
+                        Create(menu, null, CallText(choice), choice == now, () => { SongModifiers.SetCallLength(hash, choice); Picked(menu, level); });
+                    }
+                }
+                else
+                {
+                    int now = SongModifiers.Key(hash);
+                    for (int k = -1; k < 24; k++)
+                    {
+                        int choice = k;
+                        any |= choice == now;
+                        Create(menu, null, KeyText(choice), choice == now, () => { SongModifiers.SetKey(hash, choice); Picked(menu, level); });
+                    }
+                }
+                if (!any) Group(menu).SelectFirst();
+            }
+            catch (Exception ex) { ModLog.Warn("AccessibilityModifiers.ShowChoices", ex); }
+        }
+
+        static void Picked(DifficultySelectMenu menu, Level level)
+        {
+            _from = level;
+            ShowList(menu);
+        }
+
+        // Done: back to the main list, as YARG's own Done does. AfterMainMenu then selects the item.
+        static void ToMain(DifficultySelectMenu menu)
+        {
+            SetState(menu, 0);
+            AccessTools.Method(MenuType, "UpdateForPlayer").Invoke(menu, null);
+        }
+
+        static void Clear(DifficultySelectMenu menu)
+        {
+            // Any state but Main: YARG's Back then goes "back to the main list" instead of leaving the screen.
+            SetState(menu, 3);
+            Group(menu).ClearNavigatables();
+            var container = Container(menu);
+            for (int i = container.childCount - 1; i >= 0; i--) UnityEngine.Object.Destroy(container.GetChild(i).gameObject);
+        }
+
+        static void SetState(DifficultySelectMenu menu, int state)
+        {
+            var f = AccessTools.Field(MenuType, "_menuState");
+            f.SetValue(menu, Enum.ToObject(f.FieldType, state));
+        }
+
+        static NavigationGroup Group(DifficultySelectMenu menu) => (NavigationGroup) AccessTools.Field(MenuType, "_navGroup").GetValue(menu);
+        static Transform Container(DifficultySelectMenu menu) => (Transform) AccessTools.Field(MenuType, "_container").GetValue(menu);
+
+        static void Create(DifficultySelectMenu menu, string header, string body, bool selected, Action action)
+        {
+            UnityAction a = () =>
+            {
+                try { action(); }
+                catch (Exception ex) { ModLog.Warn("AccessibilityModifiers", ex); }
+            };
+            if (header != null)
+                AccessTools.Method(MenuType, "CreateItem", new[] { typeof(string), typeof(string), typeof(bool), typeof(UnityAction) })
+                    .Invoke(menu, new object[] { header, body, selected, a });
+            else
+                AccessTools.Method(MenuType, "CreateItem", new[] { typeof(string), typeof(bool), typeof(UnityAction) })
+                    .Invoke(menu, new object[] { body, selected, a });
+        }
+
+        static void CreateDone(DifficultySelectMenu menu, Action action)
+        {
+            var green = AccessTools.Field(MenuType, "_difficultyGreenPrefab").GetValue(menu);
+            UnityAction a = () =>
+            {
+                try { action(); }
+                catch (Exception ex) { ModLog.Warn("AccessibilityModifiers", ex); }
+            };
+            AccessTools.Method(MenuType, "CreateItem", new[] { typeof(string), typeof(bool), typeof(DifficultyItem), typeof(UnityAction) })
+                .Invoke(menu, new object[] { YARG.Localization.Localize.Key("Menu.DifficultySelect", "Done"), false, green, a });
+        }
+
+        // The key change editor opens over the difficulty screen for this song; when it closes the list is shown again.
+        static void OpenEditor()
+        {
+            KeyEditor.OpenFor(YARG.GlobalVariables.State.CurrentSong);
+        }
+
+        public static void EditorClosed()
+        {
+            try
+            {
+                var menu = UnityEngine.Object.FindObjectOfType<DifficultySelectMenu>();
+                if (menu == null || !menu.gameObject.activeInHierarchy || _level != Level.List) return;
+                _from = Level.Editor;
+                ShowList(menu);
+                var nb = Group(menu).SelectedBehaviour;
+                if (nb != null) MenuAnnouncer.Announce(nb, true);
+            }
+            catch (Exception ex) { ModLog.Warn("AccessibilityModifiers.EditorClosed", ex); }
+        }
+
+        static string EditorText(string hash)
+        {
+            var saved = hash != null ? KeyOverrides.For(hash) : null;
+            return saved != null ? Loc.F("{0} key changes set", saved.Count) : Loc.T("Detected from the song");
+        }
+
+        static string CallText(int bars) => bars > 0 ? ListenRepeat.SizeName(bars)
+            : Loc.F("The Call Length setting, {0}", ListenRepeat.SizeName(ModSettings.CallLength));
+
+        static string KeyText(int key) => key < 0 ? Loc.T("Follow the song") : KeyName(key);
+
+        // Every name is a literal so each language can name the key its own way.
+        static string KeyName(int key)
+        {
+            switch (key)
+            {
+                case 0: return Loc.T("C major");
+                case 1: return Loc.T("C minor");
+                case 2: return Loc.T("C sharp major");
+                case 3: return Loc.T("C sharp minor");
+                case 4: return Loc.T("D major");
+                case 5: return Loc.T("D minor");
+                case 6: return Loc.T("E flat major");
+                case 7: return Loc.T("E flat minor");
+                case 8: return Loc.T("E major");
+                case 9: return Loc.T("E minor");
+                case 10: return Loc.T("F major");
+                case 11: return Loc.T("F minor");
+                case 12: return Loc.T("F sharp major");
+                case 13: return Loc.T("F sharp minor");
+                case 14: return Loc.T("G major");
+                case 15: return Loc.T("G minor");
+                case 16: return Loc.T("A flat major");
+                case 17: return Loc.T("A flat minor");
+                case 18: return Loc.T("A major");
+                case 19: return Loc.T("A minor");
+                case 20: return Loc.T("B flat major");
+                case 21: return Loc.T("B flat minor");
+                case 22: return Loc.T("B major");
+                default: return Loc.T("B minor");
+            }
+        }
+    }
+}
+
+namespace YargAccess.Patches
+{
+    [HarmonyPatch(typeof(DifficultySelectMenu), "CreateMainMenu")]
+    static class AccessibilityModifiersPatch
+    {
+        static bool Prepare() => PatchGuard.Has(typeof(DifficultySelectMenu), "CreateMainMenu");
+
+        static void Postfix(DifficultySelectMenu __instance)
+        {
+            try { AccessibilityModifiers.AfterMainMenu(__instance); }
+            catch (Exception ex) { ModLog.Warn("AccessibilityModifiersPatch", ex); }
+        }
+    }
+
+    [HarmonyPatch(typeof(DifficultySelectMenu), "OnEnable")]
+    static class AccessibilityModifiersOpenPatch
+    {
+        static bool Prepare() => PatchGuard.Has(typeof(DifficultySelectMenu), "OnEnable");
+
+        static void Prefix() { AccessibilityModifiers.Reset(); }
+    }
+}
