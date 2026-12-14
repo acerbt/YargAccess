@@ -47,9 +47,9 @@ namespace YargAccess
         }
 
         // Works out the song's keys (once per chart and chosen key) and sets the first one.
-        // The keys are the player's own key changes if the song has them (the key change editor), else the
-        // ones detected from the chart. A Tone Key picked for the song then moves all of them: to the picked
-        // tonic, keeping each key's tonality, or taking the picked tonality when it differs from the first
+        // The keys are the player's own key changes if the song has them (the key change editor), used as set,
+        // else the ones detected from the chart. A Tone Key picked for the song moves the detected ones: to the
+        // picked tonic, keeping each key's tonality, or taking the picked tonality when it differs from the first
         // key's. Returns a description for the log.
         public static string Apply(SongChart chart)
         {
@@ -67,7 +67,6 @@ namespace YargAccess
                 // The player's own key changes replace detection for this chart.
                 var list = new List<KeyOverrides.Change>();
                 foreach (var c in saved) list.Add(c.Copy());
-                if (chosen >= 0) KeyOverrides.Transpose(list, chosen / 2, chosen % 2 == 1);
                 var sync = chart.SyncTrack;
                 foreach (var c in list)
                 {
@@ -80,7 +79,7 @@ namespace YargAccess
                     _segments.Add(seg);
                 }
                 _segments[0].Start = 0;
-                _name = "key changes set by the player, " + _segments.Count + (chosen >= 0 ? " (moved by the Tone Key chosen for this song)" : "");
+                _name = "key changes set by the player, " + _segments.Count;
             }
             else
             {

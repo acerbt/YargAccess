@@ -18,7 +18,7 @@ namespace YargAccess
     // song plays, moving the cursor moves playback with it. Space plays from the cursor, or stops and takes the
     // cursor back to where playback last started; Control+Space plays from the cursor, or pauses and moves the
     // cursor to where playback is. Tab and Shift+Tab move between key changes, Enter opens the key change at the
-    // cursor, Delete removes it, Control+Z and Control+Y undo and redo, Control+G goes to a bar and beat, = and - move the key at the cursor a semitone, M and Shift+M make it minor or major, A to G set the root and Shift+letter the sharp, Control+S saves, F5 or Control+R
+    // cursor, Delete removes it, Control+Z and Control+Y undo and redo, Control+G goes to a bar and beat, = and - move the key at the cursor a semitone, M and Shift+M make it minor or major, A to G set the root and Shift+letter the sharp or flat, Control+S saves, F5 or Control+R
     // reloads the saved changes and Control+Q leaves the editor (both ask first when there are unsaved
     // changes). Escape opens the editor's menu.
     public static class KeyEditor
@@ -89,7 +89,7 @@ namespace YargAccess
                 var tk = Keyboard.current;
                 if (tk != null) { tk.onTextInput -= OnText; tk.onTextInput += OnText; }
                 string intro = Loc.F("Key change editor. {0}. Left and Right move by beat, Up and Down by bar, Space plays or stops, Enter edits the key change here, Escape opens the menu, Control Q exits.", Where());
-                Say(intro + " " + Loc.T("Tab and Shift Tab move between key changes, Delete removes one, Control Z and Control Y undo and redo.") + " " + Loc.T("Control G goes to a bar and beat.") + " " + Loc.T("Equals and Minus change the key by a semitone, M makes it minor and Shift M makes it major.") + " " + Loc.T("The letters A to G set the key, and Shift gives the sharp."));
+                Say(intro + " " + Loc.T("Tab and Shift Tab move between key changes, Delete removes one, Control Z and Control Y undo and redo.") + " " + Loc.T("Control G goes to a bar and beat.") + " " + Loc.T("Equals and Minus change the key by a semitone, M makes it minor and Shift M makes it major.") + " " + Loc.T("The letters A to G set the key. Shift gives a sharp or flat, and pressing it again switches them."));
             }
             catch (Exception ex) { ModLog.Warn("KeyEditor.Open", ex); IsOpen = false; }
         }
@@ -188,6 +188,9 @@ namespace YargAccess
             }
             catch (Exception ex) { ModLog.Warn("KeyEditor.Detect", ex); }
             if (_draft.Count == 0) _draft.Add(new KeyOverrides.Change());
+            // The keys as they are heard: a Tone Key chosen for the song moves the detected ones.
+            int chosen = SongModifiers.Key(_hash);
+            if (chosen >= 0) KeyOverrides.Transpose(_draft, chosen / 2, chosen % 2 == 1);
         }
 
         static KeyOverrides.Change At(uint tick)
@@ -204,14 +207,22 @@ namespace YargAccess
         }
 
         static readonly string[] NoteNames = { "C", "C sharp", "D", "D sharp", "E", "F", "F sharp", "G", "G sharp", "A", "A sharp", "B" };
+        static readonly string[] FlatNames = { "C", "D flat", "D", "E flat", "E", "F", "G flat", "G", "A flat", "A", "B flat", "B" };
+        // The usual spelling of a key, as the Tone Key list has it: C sharp, E flat, F sharp, A flat, B flat.
+        static readonly string[] KeyNames = { "C", "C sharp", "D", "E flat", "E", "F", "F sharp", "G", "A flat", "A", "B flat", "B" };
         static string Note(int midi) { return NoteNames[((midi % 12) + 12) % 12] + " " + (midi / 12 - 1); }
-        static string Root(int tonic) { return NoteNames[((tonic % 12) + 12) % 12]; }
+        // spell: 0 the usual spelling, 1 sharp, 2 flat.
+        static string Root(int tonic, int spell = 0)
+        {
+            int t = ((tonic % 12) + 12) % 12;
+            return spell == 1 ? NoteNames[t] : spell == 2 ? FlatNames[t] : KeyNames[t];
+        }
         static string Tonality(bool minor) { return minor ? Loc.T("Minor") : Loc.T("Major"); }
 
         static string Describe(KeyOverrides.Change c)
         {
             if (c == null) return Loc.T("no key");
-            if (!c.Custom) return Root(c.Tonic) + " " + Tonality(c.Minor);
+            if (!c.Custom) return Root(c.Tonic, c.Spell) + " " + Tonality(c.Minor);
             return Loc.F("custom scale, {0}, {1}, {2}, {3}, {4}", Note(c.Tones[0]), Note(c.Tones[1]), Note(c.Tones[2]), Note(c.Tones[3]), Note(c.Tones[4]));
         }
 
@@ -406,7 +417,7 @@ namespace YargAccess
             });
             if (!c.Custom)
             {
-                rows.Add(new Row { Label = Loc.T("Root"), Value = () => Root(c.Tonic), Adjust = (d, big) => { c.Tonic = (((c.Tonic + d * (big ? 7 : 1)) % 12) + 12) % 12; } });
+                rows.Add(new Row { Label = Loc.T("Root"), Value = () => Root(c.Tonic, c.Spell), Adjust = (d, big) => { c.Tonic = (((c.Tonic + d * (big ? 7 : 1)) % 12) + 12) % 12; c.Spell = 0; } });
                 rows.Add(new Row { Label = Loc.T("Tonality"), Value = () => Tonality(c.Minor), Adjust = (d, big) => { c.Minor = !c.Minor; } });
             }
             else
@@ -823,11 +834,12 @@ namespace YargAccess
         // = and - raise and lower the key at the cursor by a semitone, m makes it minor and Shift+M major, as a chord
         // symbol would. Only for a standard key: a custom scale is edited with Enter. If no key change starts at
         // the cursor, one is made there from the key in effect.
-        static void NudgeKey(int step, int tonality) { ChangeKey(step, tonality, -1); }
+        static void NudgeKey(int step, int tonality) { ChangeKey(step, tonality, -1, 0); }
 
-        // The letters A to G set the key's root at the cursor, keeping its tonality, and Shift gives the sharp.
-        // B sharp and E sharp are C and F under another name, so they select nothing and say so.
-        static void SetRoot(char letter, bool sharp)
+        // The letters A to G set the key's root at the cursor, keeping its tonality. Shift makes it sharp or flat:
+        // for A, D and G it switches between the two each time it is pressed (sharp first); B and E always give the
+        // flat and C and F the sharp, because B sharp, E sharp, C flat and F flat are other letters' natural notes.
+        static void SetRoot(char letter, bool shift)
         {
             int tonic;
             switch (letter)
@@ -840,15 +852,20 @@ namespace YargAccess
                 case 'A': tonic = 9; break;
                 default: tonic = 11; break;
             }
-            if (sharp && (letter == 'B' || letter == 'E'))
+            if (!shift) { ChangeKey(0, -1, tonic, 0); return; }
+            bool flat;
+            if (letter == 'B' || letter == 'E') flat = true;
+            else if (letter == 'C' || letter == 'F') flat = false;
+            else
             {
-                Say(Loc.F("{0} sharp is the same as {1}, so nothing was selected", letter.ToString(), letter == 'B' ? "C" : "F"));
-                return;
+                // Already the sharp of this letter, spelled as a sharp: the next press gives the flat.
+                var cur = Exactly(_beats[_pos]) ?? At(_beats[_pos]);
+                flat = cur != null && !cur.Custom && cur.Tonic == (tonic + 1) % 12 && cur.Spell == 1;
             }
-            ChangeKey(0, -1, sharp ? tonic + 1 : tonic);
+            ChangeKey(0, -1, flat ? (tonic + 11) % 12 : (tonic + 1) % 12, flat ? 2 : 1);
         }
 
-        static void ChangeKey(int step, int tonality, int root)
+        static void ChangeKey(int step, int tonality, int root, int spell = 0)
         {
             uint tick = _beats[_pos];
             var here = Exactly(tick);
@@ -857,9 +874,10 @@ namespace YargAccess
             if (cur.Custom) { Say(Loc.T("That key is a custom scale. Press Enter to edit it.")); return; }
             var c = cur.Copy();
             c.Tick = tick;
-            c.Tonic = root >= 0 ? root % 12 : (((c.Tonic + step) % 12) + 12) % 12;
+            if (root >= 0) { c.Tonic = root % 12; c.Spell = spell; }
+            else if (step != 0) { c.Tonic = (((c.Tonic + step) % 12) + 12) % 12; c.Spell = 0; }
             if (tonality >= 0) c.Minor = tonality == 1;
-            if (c.Tonic == cur.Tonic && c.Minor == cur.Minor) { Say(Loc.F("It is already {0}", Describe(cur))); return; }
+            if (c.Tonic == cur.Tonic && c.Minor == cur.Minor && c.Spell == cur.Spell) { Say(Loc.F("It is already {0}", Describe(cur))); return; }
             Remember();
             if (here != null) _draft.Remove(here);
             _draft.Add(c);

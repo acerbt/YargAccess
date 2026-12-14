@@ -1682,7 +1682,6 @@
   "Set where the note sounds change key in this song, by bar and beat, starting from the keys the mod detected. Each key change is a standard key or a custom scale of five tones. Your key changes replace the detected ones for this song, and apply whatever Note Sound Key is.": "この曲で音符サウンドの調が変わる位置を、小節と拍で設定します。MOD が検出した調から始まります。各転調は標準の調または 5 音のカスタムスケールです。設定した転調はこの曲の検出結果の代わりになり、ノーツ音のキーの設定にかかわらず適用されます。",
   "Settings kept for this song: its call length for Listen and Repeat, the key of its note sounds, and its key changes.": "この曲用に保存される設定: 聞いて繰り返すのコールの長さ、ノーツ音のキー、転調。",
   "The Call Length setting, {0}": "コールの長さの設定、{0}",
-  "The key the note sounds play in for this song. Follow the song uses the song's own key. Every key change in the song moves with it: to the key you pick, keeping each key's major or minor, or taking the major or minor you pick if it differs from the song's first key. This applies whatever Note Sound Key is.": "この曲で音符サウンドが鳴るキーです。曲に合わせるは曲自身のキーを使います。曲内のすべての転調もそれに合わせて移動します。選んだキーに移り、各調の長短はそのまま保たれますが、選んだ長短が曲の最初の調と異なる場合は、選んだ長短になります。ノーツ音のキーの設定にかかわらず適用されます。",
   "Tone Key": "音のキー",
   "Under Modifiers on the difficulty screen is Accessibility Modifiers, which YargAccess adds. {ok} opens it. Its settings are kept for the song you are about to play. Call Length sets how many bars each Listen and Repeat pattern lasts in this song; with Play What You Hear it is disabled. Tone Key sets the key the note sounds play in: Follow the song uses the song's own key, or you can pick one of the 24 keys, and the song's key changes move with it. Key change editor (advanced) lets you set where the note sounds change key, by bar and beat, in a standard key or a custom scale of five tones. {ok} on a row lists its choices or opens it, and Done goes back.": "難易度画面の「修飾」の下に、YargAccess が追加するアクセシビリティ修飾があります。{ok} で開きます。その設定は、これから演奏する曲用に保存されます。コールの長さは、この曲で聞いて繰り返すの各パターンが何小節続くかを決めます。聞いたまま演奏では無効です。音のキーは、ノーツ音が鳴るキーを決めます。曲に合わせるは曲自身のキーを使い、24 のキーから選ぶこともでき、曲内の転調もそれに合わせて移動します。転調エディター(上級)では、ノーツ音のキーが変わる位置を、小節と拍で、標準の調または 5 音のカスタムスケールとして設定できます。項目で {ok} を押すと選択肢が並ぶか開き、完了で戻ります。",
   "{0} key changes set": "転調 {0} 件を設定済み",
@@ -1704,6 +1703,6 @@
   "It is already {0}": "すでに {0} です",
   "That key is a custom scale. Press Enter to edit it.": "この調はカスタムスケールです。Enter で編集してください。",
   "Nothing changed": "変更はありません",
-  "The letters A to G set the key, and Shift gives the sharp.": "A から G のキーで調を設定し、Shift を押すとシャープになります。",
-  "{0} sharp is the same as {1}, so nothing was selected": "{0}シャープは {1} と同じなので、何も選択しませんでした"
+  "The key the note sounds play in for this song. Follow the song uses the song's own key. The song's detected key changes move with it: to the key you pick, keeping each key's major or minor, or taking the major or minor you pick if it differs from the song's first key. Key changes you set yourself in the key change editor are used as you set them. This applies whatever Note Sound Key is.": "この曲で音符サウンドが鳴るキーです。曲に合わせるは曲自身のキーを使います。検出された転調もそれに合わせて移動します。選んだキーに移り、各調の長短はそのまま保たれますが、選んだ長短が曲の最初の調と異なる場合は、選んだ長短になります。転調エディターで自分で設定した転調は、設定したとおりに使われます。ノーツ音のキーの設定にかかわらず適用されます。",
+  "The letters A to G set the key. Shift gives a sharp or flat, and pressing it again switches them.": "A から G のキーで調を設定します。Shift でシャープまたはフラットになり、もう一度押すと切り替わります。"
 }

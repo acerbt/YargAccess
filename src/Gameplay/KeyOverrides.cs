@@ -13,7 +13,7 @@ namespace YargAccess
     //
     // File lines (positions are chart ticks, shown to the player as a bar and beat):
     //   chart <hash>
-    //   key <tick> <tonic 0-11, C is 0> <major|minor>
+    //   key <tick> <tonic 0-11, C is 0> <major|minor> [sharp|flat]
     //   custom <tick> <tone1> <tone2> <tone3> <tone4> <tone5> <hold end> <hold dropped> <star power root> <major|minor>
     public static class KeyOverrides
     {
@@ -23,6 +23,9 @@ namespace YargAccess
             public bool Custom;
             public int Tonic = 9;
             public bool Minor = true;
+            // How the root is spelled when it is read out: 0 the usual spelling for a key (B flat, F sharp), 1 sharp, 2 flat.
+            // The pitch is the same either way.
+            public int Spell;
             // Custom scale: five tones, hold end and dropped pitches, star power root, all MIDI notes.
             public int[] Tones = { 69, 72, 74, 76, 79 };
             public int HoldEnd = 81, Dropped = 57, SpRoot = 81;
@@ -72,6 +75,7 @@ namespace YargAccess
                     {
                         c.Tonic = ((int.Parse(p[2], CultureInfo.InvariantCulture) % 12) + 12) % 12;
                         c.Minor = p[3] == "minor";
+                        c.Spell = p.Length >= 5 ? (p[4] == "sharp" ? 1 : p[4] == "flat" ? 2 : 0) : 0;
                     }
                     else if (p[0] == "custom" && p.Length >= 11)
                     {
@@ -120,7 +124,7 @@ namespace YargAccess
                     sb.Append("chart ").Append(kv.Key).Append('\n');
                     foreach (var c in kv.Value)
                     {
-                        if (!c.Custom) sb.Append("key ").Append(c.Tick).Append(' ').Append(c.Tonic).Append(c.Minor ? " minor" : " major").Append('\n');
+                        if (!c.Custom) sb.Append("key ").Append(c.Tick).Append(' ').Append(c.Tonic).Append(c.Minor ? " minor" : " major").Append(c.Spell == 1 ? " sharp" : c.Spell == 2 ? " flat" : "").Append('\n');
                         else
                         {
                             sb.Append("custom ").Append(c.Tick);
@@ -159,6 +163,7 @@ namespace YargAccess
                 else
                 {
                     c.Tonic = (((c.Tonic + d) % 12) + 12) % 12;
+                    c.Spell = 0;
                     if (retone) c.Minor = minor;
                 }
             }

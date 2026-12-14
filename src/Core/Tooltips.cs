@@ -269,7 +269,7 @@ namespace YargAccess
             if (RowStarts(spoken, Loc.T("Call Length")))
                 return Loc.T("Listen and Repeat: how many bars each pattern lasts in this song.");
             if (RowStarts(spoken, Loc.T("Tone Key")))
-                return Loc.T("The key the note sounds play in for this song. Follow the song uses the song's own key. Every key change in the song moves with it: to the key you pick, keeping each key's major or minor, or taking the major or minor you pick if it differs from the song's first key. This applies whatever Note Sound Key is.");
+                return Loc.T("The key the note sounds play in for this song. Follow the song uses the song's own key. The song's detected key changes move with it: to the key you pick, keeping each key's major or minor, or taking the major or minor you pick if it differs from the song's first key. Key changes you set yourself in the key change editor are used as you set them. This applies whatever Note Sound Key is.");
             if (RowStarts(spoken, Loc.T("Key change editor (advanced)")))
                 return Loc.T("Set where the note sounds change key in this song, by bar and beat, starting from the keys the mod detected. Each key change is a standard key or a custom scale of five tones. Your key changes replace the detected ones for this song, and apply whatever Note Sound Key is.");
             foreach (var kv in Rows)
