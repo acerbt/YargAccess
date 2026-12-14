@@ -1,6 +1,6 @@
 # Changelog
 
-12/14/2026 (0.1.10.1, the presentation build from the acerbt/YargAccess fork):
+12/14/2026 (0.1.10.1, the build from the acerbt/YargAccess fork):
 
 - Based on YargAccess 0.1.10. The mod still reports its version as 0.1.10.
 - Where 0.1.10 took a choice away, this build keeps it as a setting, and the default is 0.1.10's:
