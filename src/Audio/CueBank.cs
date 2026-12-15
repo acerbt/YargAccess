@@ -643,8 +643,8 @@ namespace YargAccess.Audio
                                              Synth.Noise(2600, 0.012, 0.0002, 0.003, bright, seed + 40), 0), peak);
         }
 
-        // A 909-style kick: the pitch falls from about 300 Hz to 55 Hz in a few hundredths of a second, the body dies
-        // away over about a tenth, the sum is pushed into soft clipping, and a spike of bright noise a millisecond
+        // A 909-style kick: the pitch falls from about 450 Hz to 120 Hz in a few hundredths of a second, the body dies
+        // away over about a twentieth, so it sits above the low end of the song's own kick instead of covering it, the sum is pushed into soft clipping, and a spike of bright noise a millisecond
         // long sits on the attack. The spike is what makes the start of it clear against a song.
         static float[] Kick909()
         {
@@ -656,9 +656,9 @@ namespace YargAccess.Audio
             for (int i = 0; i < n; i++)
             {
                 double t = (double) i / rate;
-                double f = 55 + 245 * Math.Exp(-t / 0.016);
+                double f = 120 + 330 * Math.Exp(-t / 0.014);
                 phase += 2 * Math.PI * f / rate;
-                double body = Math.Sin(phase) * Math.Exp(-t / 0.075);
+                double body = Math.Sin(phase) * Math.Exp(-t / 0.055);
                 double spike = (rnd.NextDouble() * 2 - 1) * Math.Exp(-t / 0.0007) * 1.4;
                 double v = Math.Tanh(1.7 * (body + spike));
                 if (t > 0.19) v *= (0.22 - t) / 0.03;
