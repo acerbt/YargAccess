@@ -837,6 +837,12 @@ namespace YargAccess
                     + "No Simultaneous Notes turns each chord into one button: the button that stays still between chords is dropped and the one that moves is kept, and Highest priority or Lowest priority decides when more than one moves. "
                     + "No Holds makes every held note as short as a tap. "
                     + "A part changed this way cannot be a full combo, and its score is lower because notes or sustain points are gone. They take effect from the next song.")))
+                .Page(Loc.T("Unstable tempo"),
+                    Loc.T("Unstable Tempo Sections is for songs whose tempo wanders, such as a free, rubato opening where the bar lines mean nothing and the notes can't be read against a beat. "
+                    + "It takes the notes out of those stretches in every part: guitar, bass, keys, pro keys and drums. "
+                    + "Where the tempo settles, even at a new speed, the notes come back, and a steady slowing down or speeding up is left alone. "
+                    + "Light takes out only the wildest stretches, Medium more, and Heavy milder ones too. "
+                    + "A part changed this way cannot be a full combo, and its score is lower because notes are gone. It works in either play style, for player one, and takes effect from the next song."))
                 .Page(Loc.T("Loudness Balance"),
                     Loc.T("Cue Loudness Balance evens out how loud the pitched cues seem. At the same level, low tones sound quieter than middle ones, and very high tones sound sharp and loud. Gentle and Strong raise the lowest cues and soften the highest ones, Strong twice as much as Gentle. It is off at first, and it works on the note sounds, the lane lead-ins, the drum and pro keys sounds and the vocal pitch guide."))
                 .Page(Loc.T("Mono Sound"),

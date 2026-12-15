@@ -38,15 +38,18 @@ namespace YargAccess.Patches
                 var guitar = track as InstrumentDifficulty<GuitarNote>;
                 var drums = track as InstrumentDifficulty<DrumNote>;
                 var keys = track as InstrumentDifficulty<ProKeysNote>;
-                bool cut = false;
+                // Unstable Tempo Sections comes first, so what Listen and Repeat builds its patterns from is what is left.
+                bool cut = guitar != null ? TempoSections.Apply(guitar, syncTrack, __instance)
+                    : drums != null ? TempoSections.Apply(drums, syncTrack, __instance)
+                    : keys != null && TempoSections.Apply(keys, syncTrack, __instance);
                 if (guitar != null)
                 {
-                    cut = ListenRepeat.Cut(guitar, syncTrack, __instance) || ListenRepeat.ClipBars(guitar, syncTrack, __instance);
+                    cut |= ListenRepeat.Cut(guitar, syncTrack, __instance) || ListenRepeat.ClipBars(guitar, syncTrack, __instance);
                     // The barrier-removing settings come after the bar clip, so they work on what is left.
                     cut |= BarrierRemoval.Apply(guitar, syncTrack, __instance);
                 }
-                else if (drums != null) cut = ListenRepeat.Cut(drums, syncTrack, __instance) || ListenRepeat.ClipBars(drums, syncTrack, __instance);
-                else if (keys != null) cut = ListenRepeat.Cut(keys, syncTrack, __instance) || ListenRepeat.ClipBars(keys, syncTrack, __instance);
+                else if (drums != null) cut |= ListenRepeat.Cut(drums, syncTrack, __instance) || ListenRepeat.ClipBars(drums, syncTrack, __instance);
+                else if (keys != null) cut |= ListenRepeat.Cut(keys, syncTrack, __instance) || ListenRepeat.ClipBars(keys, syncTrack, __instance);
                 if (cut) ListenRepeat.CutProfiles.Add(__instance.Id);
             }
             catch (Exception ex) { ModLog.Warn("ListenRepeatCutPatch", ex); }

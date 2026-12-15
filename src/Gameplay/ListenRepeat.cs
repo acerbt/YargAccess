@@ -576,6 +576,7 @@ namespace YargAccess
         {
             if (string.IsNullOrEmpty(replayPath)) return;
             BarrierRemoval.Save(replayPath);
+            TempoSections.Save(replayPath);
             if (ClipUsed)
             {
                 try { File.WriteAllText(replayPath + ".yargaccess.clip", "BarClip g" + _clipG + " d" + _clipD); }

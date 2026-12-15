@@ -57,6 +57,9 @@ namespace YargAccess
         public static NamedDropdown NoSimultaneous { get; private set; }
         public static NamedDropdown ReducedFrequency { get; private set; }
         public static bool NoHoldsOn => NoHolds != null && NoHolds.Value;
+        // Takes the notes out of stretches where the tempo keeps changing direction (see TempoSections).
+        public static NamedDropdown UnstableTempo { get; private set; }
+        public static int UnstableTempoLevel => UnstableTempo == null ? 0 : UnstableTempo.Value == "light" ? 1 : UnstableTempo.Value == "medium" ? 2 : UnstableTempo.Value == "heavy" ? 3 : 0;
         public static int NoSimultaneousMode => NoSimultaneous == null ? 0 : NoSimultaneous.Value == "high" ? 1 : NoSimultaneous.Value == "low" ? 2 : 0;
         public static int ReducedFrequencyLevel => ReducedFrequency == null ? 0 : ReducedFrequency.Value == "light" ? 1 : ReducedFrequency.Value == "medium" ? 2 : ReducedFrequency.Value == "heavy" ? 3 : 0;
         public static bool ClipLargerBars => LargerBars != null && LargerBars.Value == "clip";
@@ -313,6 +316,16 @@ namespace YargAccess
             NoHolds = new ToggleSetting(noHolds.Value, v => { noHolds.Value = v; Save(); });
             Register("NoHolds", Loc.T("No Holds"),
                 Loc.T("For players who can't hold a button down, or who need the time a hold takes up to move to the next fret position.") + " " + Loc.T("Every held note in your guitar, bass or keys part is as short as a tap: you press it and let go. No notes are taken out, but the sustain points are gone, so the score is lower and the part cannot be a full combo. Takes effect from the next song."), NoHolds);
+
+            var unstable = _category.CreateEntry("UnstableTempo", "off");
+            if (unstable.Value != "off" && unstable.Value != "light" && unstable.Value != "medium" && unstable.Value != "heavy") unstable.Value = "off";
+            UnstableTempo = new NamedDropdown(unstable.Value, v => { unstable.Value = v; Save(); });
+            UnstableTempo.Add("off", Loc.T("Off"));
+            UnstableTempo.Add("light", Loc.T("Light"));
+            UnstableTempo.Add("medium", Loc.T("Medium"));
+            UnstableTempo.Add("heavy", Loc.T("Heavy"));
+            Register("UnstableTempo", Loc.T("Unstable Tempo Sections"),
+                Loc.T("For players who can't find the beat where a song's tempo wanders, such as a free, rubato opening where the bar lines mean nothing.") + " " + Loc.T("Takes the notes out of every part, guitar, bass, keys, pro keys and drums, in the stretches where the tempo keeps speeding up and slowing down. Where the tempo settles, even at a new speed, the notes come back, and a steady slowing down or speeding up is left alone. Light takes out only the wildest stretches, Medium more, and Heavy milder ones too. The part has fewer notes, so the score is lower and it cannot be a full combo. Works in either play style, for player one. Takes effect from the next song."), UnstableTempo);
 
             // Rows that do nothing with the other settings as they are: they stay in the list, and their
             // name says why they are disabled.
