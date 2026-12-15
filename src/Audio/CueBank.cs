@@ -643,24 +643,27 @@ namespace YargAccess.Audio
                                              Synth.Noise(2600, 0.012, 0.0002, 0.003, bright, seed + 40), 0), peak);
         }
 
-        // The kick's hit bar sound, in the style of a 909's attack: a sharp spike on the very start over a burst of
-        // low band noise, like the pads' bursts but lower, with only a very short, quiet pitched thump under it.
-        // There is no sustained low tone, so it does not cover the low end of the song's own kick.
+        // The kick's hit bar sound, a middle point between a sustained low tone (which covered the song's own kick)
+        // and a plain noise burst (which sounded like a pad): a short pitched thump that falls from about 260 Hz to
+        // 110 Hz in a few hundredths of a second, so it is heard as a kick, with a burst of low noise and a sharp
+        // 909-style spike at the start, pushed a little into soft clipping so it punches. It stays above the sub range
+        // and is over in about 60 milliseconds.
         static float[] Kick909()
         {
             const int rate = CuePlayer.SampleRate;
-            var body = Synth.Noise(380, 0.07, 0.0004, 0.02, 1.0, 173);
-            int n = (int) (0.05 * rate);
+            var body = Synth.Noise(380, 0.06, 0.0004, 0.016, 0.6, 173);
+            int n = (int) (0.07 * rate);
             var thump = new float[n];
             double phase = 0;
             for (int i = 0; i < n; i++)
             {
                 double t = (double) i / rate;
-                phase += 2 * Math.PI * (150 + 130 * Math.Exp(-t / 0.008)) / rate;
-                thump[i] = (float) (Math.Sin(phase) * Math.Exp(-t / 0.014));
+                phase += 2 * Math.PI * (110 + 150 * Math.Exp(-t / 0.012)) / rate;
+                thump[i] = (float) (Math.Sin(phase) * Math.Exp(-t / 0.028));
             }
             var spike = Synth.Noise(3000, 0.008, 0.0001, 0.0012, 0.9, 174);
-            var mix = Synth.Overlay(Synth.Overlay(body, Synth.Level(thump, 0.35), 0), spike, 0);
+            var mix = Synth.Overlay(Synth.Overlay(body, Synth.Level(thump, 0.85), 0), spike, 0);
+            for (int i = 0; i < mix.Length; i++) mix[i] = (float) Math.Tanh(1.5 * mix[i]);
             return Synth.Level(mix, 0.98);
         }
 
