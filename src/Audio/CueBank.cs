@@ -664,16 +664,6 @@ namespace YargAccess.Audio
             return Synth.Level(mix, 0.98);
         }
 
-        // A cymbal pad's hit bar sound: a wash of noise in three bands (below, at and above the centre) with a soft
-        // attack and a tail that is longer than the pads', so it reads as a cymbal and not as the accent crack.
-        static float[] Cymbal(double centre, double seconds, double decay, int seed)
-        {
-            var mid = Synth.Noise(centre, seconds, 0.003, decay, 1.0, seed);
-            var low = Synth.Noise(centre * 0.7, seconds, 0.004, decay * 1.1, 0.6, seed + 20);
-            var high = Synth.Noise(centre * 1.4, seconds, 0.004, decay * 1.2, 0.5, seed + 40);
-            return Synth.Level(Synth.Overlay(Synth.Overlay(mid, low, 0), high, 0), 0.6);
-        }
-
         static float[] HitBarSound(string id)
         {
             switch (id)
@@ -691,14 +681,13 @@ namespace YargAccess.Audio
                 case "padblue": return PadBurst(640, 0.055, 0.0005, 0.012, 0.98, 0.35, 165);
                 case "padgreen":
                 case "padgreen5": return PadBurst(600, 0.06, 0.0005, 0.013, 0.98, 0.55, 166);
-                // The cymbals. A cymbal pad is thinner than a drum pad and is not fixed into the shell: it sits on a
-                // rod, so it is not damped by rubber mounts and it keeps sounding a little. They are duller than the
-                // drum pads, and made to be nothing like the accent cue (a sharp crack with a bright tone on it, around
-                // 2 kHz): a soft attack, a wash of noise in a few bands with no tone in it, and a longer tail, pitched
-                // lower (about 1 kHz). Yellow is the shortest and highest (hi-hat), green the longest and lowest (crash).
-                case "cymyellow": return Cymbal(1300, 0.12, 0.05, 167);
-                case "cymblue": return Cymbal(1100, 0.17, 0.07, 168);
-                case "cymgreen": return Cymbal(950, 0.22, 0.09, 169);
+                // The cymbals strike like the drum pads: the same short, tight burst with a bright transient on it.
+                // A cymbal pad is thinner and not fixed rigidly into the shell (it sits on a rod), so it is a little
+                // duller: a slightly slower attack, a little lower, less of the bright transient, and a little quieter.
+                // They are not the accent cue (a sharp 2 kHz crack with a tone) and not a long wash.
+                case "cymyellow": return PadBurst(650, 0.06, 0.001, 0.014, 0.8, 0.1, 167);
+                case "cymblue": return PadBurst(600, 0.06, 0.001, 0.014, 0.8, 0.2, 168);
+                case "cymgreen": return PadBurst(560, 0.065, 0.001, 0.015, 0.8, 0.35, 169);
                 default: return Synth.Noise(1200, 0.04, 0.0005, 0.008, 0.8, 160);
             }
         }
