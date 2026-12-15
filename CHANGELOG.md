@@ -3,6 +3,7 @@
 Unreleased (the build from the acerbt/YargAccess fork):
 
 - New: Drum Hit Bar Sounds, for drums. Drums had a sound ahead of each note but nothing at the moment to hit; this adds a short sound at that exact moment, after the note's own sound. Off is the default. Click is the same click for every pad, in the pad's lane. Per pad gives each pad its own short sound, with the cymbals softer and duller, like the thicker rubber of a cymbal pad, and the kick a low thud. On Expert Plus the kick is split between your feet: the main pedal on the right and the second pedal on the left, swapped if Lefty Flip is on in your profile. A ghost note's sound is softer and an accent's louder. Its volume, Drum hit bar Volume, is on the Drum Volumes page, and the Accessibility Cues Master Volume scales it. Listen and Repeat does not use it. The Drums tutorial has a page about it.
+- New: Drum Hit Bar Cue, with Off at first and Lane lead-in. A lane lead-in is each pad's own sound, an octave up, fading in from just before the hit in the pad's lane and cut off by the drum hit bar sound, as on guitar, bass and keys; if Drum Hit Bar Sounds is Off, a click cuts it off. Drum Lane Lead-in Length, Start Volume and Noise are advanced settings of their own, separate from the guitar ones. Notes too close together get a shorter lead-in, or none. Play What You Hear only; the rows say "disabled" in Listen and Repeat. The Drums tutorial has a page about it.
 
 12/14/2026 (0.1.10.1, the build from the acerbt/YargAccess fork):
 

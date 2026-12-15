@@ -900,6 +900,10 @@ namespace YargAccess
                     + "Off is the default. Click is the same click for every pad, in the pad's lane. Per pad gives each pad its own sound: the cymbals are softer and duller, and the kick is a low thud. "
                     + "On Expert Plus the kick is split between your feet: the main pedal sounds on the right and the second pedal on the left, and Lefty Flip in your profile swaps them. "
                     + "Its volume is on the Drum Volumes page. Listen and Repeat does not use it."))
+                .Page(Loc.T("Drum lane lead-in"),
+                    Loc.T("Drum Hit Bar Cue on Lane lead-in adds a rise into the hit bar sound. Each pad's own sound, an octave up, fades in in its lane from just before the hit, and the hit bar sound cuts it off: hit on that sound. "
+                    + "If Drum Hit Bar Sounds is Off, a click cuts it off. Notes too close together get a shorter lead-in, or none. "
+                    + "Drum Lane Lead-in Length, Start Volume and Noise are advanced settings, separate from the guitar ones. Listen and Repeat does not use it."))
                 .Page(Loc.T("Flams, rolls and swells"),
                     Loc.T("A flam is two pads hit a split second apart, one hand just behind the other: both pads play, the second right after the first. Hit them almost together. "
                     + "A roll is one pad hit quickly: its sound repeats fast, so keep hitting that pad, fast and steady, until it stops. "

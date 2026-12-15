@@ -18,6 +18,7 @@ namespace YargAccess
         const BindingFlags BF = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
 
         const double MinGap = 0.044;
+        const double MinLeadIn = 0.03;
 
         class Event
         {
@@ -25,6 +26,9 @@ namespace YargAccess
             public double Cue;
             public double Lead;
             public double Gap;
+            // The lane lead-in: how long it swells before the hit (real time, 0 for none) and when it starts.
+            public double LeadLen;
+            public double LeadAt;
             public List<int> Pads = new List<int>();
             public List<float> Volumes = new List<float>();
             // Per pad: 1 = ghost (a whisper with it), 2 = accent (a crack with it), 0 = plain.
@@ -54,7 +58,8 @@ namespace YargAccess
         static bool _fiveLane, _pro;
         // Drum hit bar sounds: Expert Plus splits the kick between the feet; Lefty Flip swaps the sides.
         static bool _splitKick, _lefty;
-        static int _hi;
+        static int _hi, _ldi;
+        static readonly List<int> _leadOrder = new List<int>();
         static double _lastHbTime = -999;
         static int _lastHbMask;
         static readonly List<Event> _events = new List<Event>();
@@ -349,7 +354,19 @@ namespace YargAccess
             {
                 e.Lead = CueLead.Before(sync, true, e.Time, speed);
                 e.Cue = e.HasCall ? e.Call : e.Time - e.Lead;
+                // Lane lead-in: as long as set (real time), shortened to fit after the previous note, with its
+                // peak on the hit. None where notes are too close for it to be heard.
+                e.LeadLen = 0;
+                if (ModSettings.DrumLaneLeadIn && !e.HasCall)
+                {
+                    double len = Math.Min(ModSettings.DrumLeadInSeconds * speed, e.Gap);
+                    if (len / speed >= MinLeadIn) e.LeadLen = len;
+                }
+                e.LeadAt = e.Time - e.LeadLen;
             }
+            _leadOrder.Clear();
+            for (int i = 0; i < _events.Count; i++) if (_events[i].LeadLen > 0) _leadOrder.Add(i);
+            _leadOrder.Sort((a, b) => { int c = _events[a].LeadAt.CompareTo(_events[b].LeadAt); return c != 0 ? c : a.CompareTo(b); });
             _order.Clear();
             for (int i = 0; i < _events.Count; i++) _order.Add(i);
             _order.Sort((a, b) => { int c = _events[a].Cue.CompareTo(_events[b].Cue); return c != 0 ? c : a.CompareTo(b); });
@@ -367,8 +384,8 @@ namespace YargAccess
                     break;
                 }
             }
-            _li = _fi = _hi = 0;
-            _builtLook = CueLead.Key(true);
+            _li = _fi = _hi = _ldi = 0;
+            _builtLook = LookKey();
             _builtSpeed = speed;
             _ei = 0;
             _lastTime = double.NaN;
@@ -387,7 +404,7 @@ namespace YargAccess
             try
             {
                 double now = GameplayContext.CueTime(_gm, _player);
-                if (CueLead.Key(true) != _builtLook || SongSpeed() != _builtSpeed) { Silence(); Schedule(); }
+                if (LookKey() != _builtLook || SongSpeed() != _builtSpeed) { Silence(); Schedule(); }
                 if (double.IsNaN(_lastTime) || now < _lastTime - 0.05 || now > _lastTime + 0.5) Seek(now);
                 _lastTime = now;
 
@@ -406,6 +423,11 @@ namespace YargAccess
                     var e = _events[_order[_ei]];
                     if (e.Time > now) Fire(e, e.Lead);
                     _ei++;
+                }
+                while (_ldi < _leadOrder.Count && _events[_leadOrder[_ldi]].LeadAt <= now)
+                {
+                    var e = _events[_leadOrder[_ldi++]];
+                    if (e.Time > now + 0.02 && e.LeadAt > now - 0.05 && ModSettings.DrumLaneLeadIn) PlayLeadIn(e);
                 }
                 // The hit bar sound: at the moment each note reaches the hit bar, after its sound ahead.
                 while (_hi < _events.Count && _events[_hi].Time <= now)
@@ -435,6 +457,8 @@ namespace YargAccess
             while (_ei < _order.Count && _events[_order[_ei]].Cue <= now) _ei++;
             _hi = 0;
             while (_hi < _events.Count && _events[_hi].Time <= now) _hi++;
+            _ldi = 0;
+            while (_ldi < _leadOrder.Count && _events[_leadOrder[_ldi]].LeadAt <= now) _ldi++;
             _lastHbTime = -999;
             _lastHbMask = 0;
             _li = 0;
@@ -489,6 +513,23 @@ namespace YargAccess
             if (!_splitKick) return 0f;
             float pan = second ? -KickSplitPan : KickSplitPan;
             return _lefty ? -pan : pan;
+        }
+
+        static string LookKey() => CueLead.Key(true) + "|" + ModSettings.DrumLeadInKey;
+
+        // The lane lead-in of a note: each pad's sound fading in in its lane, cut off by the hit bar sound at the hit.
+        static void PlayLeadIn(Event e)
+        {
+            int count = e.Pads.Count;
+            if (count == 0) return;
+            float volume = 0.8f / (float) Math.Sqrt(count);
+            double seconds = e.LeadLen / (_builtSpeed > 0 ? _builtSpeed : 1.0);
+            for (int i = 0; i < count; i++)
+            {
+                int pad = e.Pads[i];
+                float pan = pad == 0 ? KickPan(e.Second[i]) : PanOf(pad);
+                CueBank.PlayDrumLeadIn(SoundOf(pad), pan, seconds, volume);
+            }
         }
 
         static void HitBar(Event e)

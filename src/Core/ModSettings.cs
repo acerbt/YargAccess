@@ -82,6 +82,11 @@ namespace YargAccess
         public static NamedDropdown HitBarCue { get; private set; }
         // The drum hit bar sound: Off, one Click for every pad, or a sound for each Pad.
         public static NamedDropdown DrumHitBar { get; private set; }
+        // The drum hit bar cue: Off, or a lane lead-in into the hit bar sound. Its settings are its own, not the guitar's.
+        public static NamedDropdown DrumHitBarCue { get; private set; }
+        public static NamedDropdown DrumLeadInStart { get; private set; }
+        public static NamedDropdown DrumLeadInLength { get; private set; }
+        public static NamedDropdown DrumLeadInNoise { get; private set; }
         public static NamedDropdown LeadInStart { get; private set; }
         public static NamedDropdown LeadInLength { get; private set; }
         public static NamedDropdown LeadInNoise { get; private set; }
@@ -119,7 +124,22 @@ namespace YargAccess
         {
             get { int n; return LeadInNoise != null && int.TryParse(LeadInNoise.Value, out n) ? n : 0; }
         }
-        public static bool DrumHitBarOn => DrumHitBar != null && DrumHitBar.Value != "off" && !ListenAndRepeat;
+        public static bool DrumLaneLeadIn => DrumHitBarCue != null && DrumHitBarCue.Value == "lane" && !ListenAndRepeat;
+        // The hit bar sound also plays when only the lane lead-in is on, as the click that cuts it off.
+        public static bool DrumHitBarOn => DrumHitBar != null && (DrumHitBar.Value != "off" || DrumLaneLeadIn) && !ListenAndRepeat;
+        public static int DrumLeadInStartPercent
+        {
+            get { int n; return DrumLeadInStart != null && int.TryParse(DrumLeadInStart.Value, out n) ? n : 20; }
+        }
+        public static int DrumLeadInNoisePercent
+        {
+            get { int n; return DrumLeadInNoise != null && int.TryParse(DrumLeadInNoise.Value, out n) ? n : 0; }
+        }
+        public static double DrumLeadInSeconds
+        {
+            get { int n; return (DrumLeadInLength != null && int.TryParse(DrumLeadInLength.Value, out n) ? n : 300) / 1000.0; }
+        }
+        public static string DrumLeadInKey => (DrumLaneLeadIn ? "lane" : "off") + ":" + DrumLeadInStartPercent + ":" + (int) Math.Round(DrumLeadInSeconds * 1000);
         public static bool DrumHitBarPerPad => DrumHitBar != null && DrumHitBar.Value == "pad";
         public static bool LaneLeadIn => HitBarCue != null && HitBarCue.Value == "lane" && !ListenAndRepeat;
         public static int LeadInStartPercent
@@ -272,6 +292,10 @@ namespace YargAccess
             Disable("LargerBars", () => hearOnly() ?? (CueLead.IsBar(false) || CueLead.IsBar(true) ? null : Loc.T("needs a Bar Look-ahead")));
             Disable("HitBarCue", hearOnly);
             Disable("DrumHitBar", hearOnly);
+            Disable("DrumHitBarCue", hearOnly);
+            Disable("DrumLeadInStart", hearOnly);
+            Disable("DrumLeadInLength", hearOnly);
+            Disable("DrumLeadInNoise", hearOnly);
             Disable("LeadInStart", hearOnly);
             Disable("LeadInLength", hearOnly);
             Disable("LeadInNoise", hearOnly);
@@ -354,6 +378,40 @@ namespace YargAccess
             DrumHitBar.Add("pad", Loc.T("Per pad"));
             Register("DrumHitBar", Loc.T("Drum Hit Bar Sounds"),
                 Loc.T("A short sound at the exact moment each drum note reaches the hit bar, after the note's own sound ahead of it: hit on it. Off: drums have only the sound ahead. Click: the same short click for every pad, in the pad's lane. Per pad: each pad has its own short sound in its lane, the cymbals softer, and the kick a low thud. On Expert Plus the kick is split between your feet: the main pedal on the right and the second pedal on the left, swapped if Lefty Flip is on in your profile. Its volume is on the Drum Volumes page. Listen and Repeat does not use it."), DrumHitBar);
+
+            var drumCue = _category.CreateEntry("DrumHitBarCue", "off");
+            if (drumCue.Value != "off" && drumCue.Value != "lane") drumCue.Value = "off";
+            DrumHitBarCue = new NamedDropdown(drumCue.Value, v => { drumCue.Value = v; Save(); if (v == "lane") PlayPreview("drumleadin"); });
+            DrumHitBarCue.Add("off", Loc.T("Off"));
+            DrumHitBarCue.Add("lane", Loc.T("Lane lead-in"));
+            Register("DrumHitBarCue", Loc.T("Drum Hit Bar Cue"),
+                Loc.T("What leads you into the moment to hit a drum note, in Play What You Hear. Lane lead-in: the pad's own sound, an octave above the note, fades in from just before the hit, in the pad's lane, and is cut off at the moment to hit by the drum hit bar sound: hit on it. If Drum Hit Bar Sounds is Off, a click cuts it off. Notes too close together get a shorter lead-in, or none. Its settings are separate from the guitar, bass and keys Hit Bar Cue. Listen and Repeat does not use it."), DrumHitBarCue);
+
+            var dStart = _category.CreateEntry("DrumLeadInStart", "20");
+            int dStartPct;
+            if (!int.TryParse(dStart.Value, out dStartPct) || dStartPct < 0 || dStartPct > 60 || dStartPct % 10 != 0) dStart.Value = "20";
+            DrumLeadInStart = new NamedDropdown(dStart.Value, v => { dStart.Value = v; Save(); Audio.CueBank.FreeLeadIns(); PlayPreview("drumleadin"); });
+            for (int pct = 0; pct <= 60; pct += 10) DrumLeadInStart.Add(pct.ToString(), Loc.F("{0} percent", pct));
+            RegisterAdvanced("DrumLeadInStart", Loc.T("Drum Lane Lead-in Start Volume"),
+                Loc.T("How loud the drum lane lead-in is when it starts, as a share of its loudest. It rises from here to the peak at the moment to hit. 0 starts from silence; higher starts louder, so it is easier to notice early but the rise is less marked. 20 percent is the default. Needs Drum Hit Bar Cue on Lane lead-in."), DrumLeadInStart);
+
+            var dLen = _category.CreateEntry("DrumLeadInLength", "300");
+            int[] dLengths = { 100, 150, 200, 250, 300, 400, 500, 600, 800, 1000 };
+            int dLenMs;
+            if (!int.TryParse(dLen.Value, out dLenMs) || Array.IndexOf(dLengths, dLenMs) < 0) dLen.Value = "300";
+            DrumLeadInLength = new NamedDropdown(dLen.Value, v => { dLen.Value = v; Save(); });
+            foreach (int ms in dLengths)
+                DrumLeadInLength.Add(ms.ToString(), ms == 300 ? Loc.F("{0} milliseconds, recommended", ms) : Loc.F("{0} milliseconds", ms));
+            RegisterAdvanced("DrumLeadInLength", Loc.T("Drum Lane Lead-in Length"),
+                Loc.T("How long the drum lane lead-in swells before the moment to hit. The peak always lands on the hit, so a longer lead-in starts sooner and a shorter one starts later. It is a fixed length in milliseconds, whatever the tempo, and is shortened to fit when the previous note is closer than this. Needs Drum Hit Bar Cue on Lane lead-in."), DrumLeadInLength);
+
+            var dNoise = _category.CreateEntry("DrumLeadInNoise", "0");
+            int dNoisePct;
+            if (!int.TryParse(dNoise.Value, out dNoisePct) || dNoisePct < 0 || dNoisePct > 50 || dNoisePct % 10 != 0) dNoise.Value = "0";
+            DrumLeadInNoise = new NamedDropdown(dNoise.Value, v => { dNoise.Value = v; Save(); Audio.CueBank.FreeLeadIns(); PlayPreview("drumleadin"); });
+            for (int pct = 0; pct <= 50; pct += 10) DrumLeadInNoise.Add(pct.ToString(), pct == 0 ? Loc.T("Off") : Loc.F("{0} percent", pct));
+            RegisterAdvanced("DrumLeadInNoise", Loc.T("Drum Lane Lead-in Noise"),
+                Loc.T("Adds a band of high-frequency noise to the drum lane lead-in, rising and dropping off with it, for players who need more high-frequency energy to hear it. Off is the pure tone. Higher is more noise: it is easier to hear but less musical. Needs Drum Hit Bar Cue on Lane lead-in."), DrumLeadInNoise);
 
             // Which key the note sounds play in. Same key for every song is the upstream default (A minor
             // pentatonic); Follow the song's key works the key out from the chart and follows its key changes.

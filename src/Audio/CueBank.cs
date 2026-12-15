@@ -90,6 +90,8 @@ namespace YargAccess.Audio
                       Meaning = Loc.T("a slow rise while a fill runs, only when star power can be turned on: play anything, then hit the fill's last note to turn star power on") },
             new Cue { Id = "drumhitbar", Name = Loc.T("Drum hit bar"), Group = "drums", Pan = 0f,
                       Meaning = Loc.T("a short sound in the pad's lane at the exact moment a drum note reaches the hit bar, after the note's own sound: hit on it. Click is the same for every pad; Per pad gives each pad its own, the cymbals softer and the kick a low thud. Needs Drum Hit Bar Sounds on") },
+            new Cue { Id = "drumleadin", Name = Loc.T("Drum hit bar, lane lead-in"), Group = "drums", Pan = 0f,
+                      Meaning = Loc.T("a pad's sound an octave up, fading in its lane and cut off by the drum hit bar sound as the note reaches the hit bar: hit on the sound that cuts it off. Needs Drum Hit Bar Cue on Lane lead-in") },
             new Cue { Id = "drumactivator", Name = Loc.T("Star power hit"), Group = "drums", Pan = 0f,
                       Meaning = Loc.T("with the last note of a fill, when star power can be turned on: hitting this note turns star power on") },
             new Cue { Id = "drumghost", Name = Loc.T("Ghost note"), Group = "drums", Pan = -0.75f,
@@ -409,6 +411,7 @@ namespace YargAccess.Audio
                 _padHz[cyms[i]] = Synth.MidiToHz(sc.Tones[i + 1] + 12);
             }
             Get("drumhitbar").Sample = CuePlayer.Load(HitBarSound("click"));
+            Get("drumleadin").Sample = CuePlayer.Load(Shaped("hit", () => Synth.Swell(Synth.MidiToHz(sc.Tones[0]) * 2, 0.3, 0.2, 0, 0.5)));
             Get("drumroll").Sample = CuePlayer.Load(Repeat(RollLoop("padred", false), 2));
             Get("drumswell").Sample = CuePlayer.Load(Repeat(Mix(RollLoop("padred", false), RollLoop("padblue", true)), 2));
             double top = Synth.MidiToHz(sc.SpRoot);
@@ -745,6 +748,33 @@ namespace YargAccess.Audio
             return CuePlayer.Play(sample, pan, volume * Get("leadin").Volume * MasterVolume);
         }
 
+        // The drum lane lead-in: a pad's sound, an octave up, swelling to the hit. Its own start level and noise.
+        static readonly Dictionary<string, int> _drumLeadIns = new Dictionary<string, int>();
+        static string _drumLeadInSig = "";
+
+        public static int PlayDrumLeadIn(string padId, float pan, double seconds, float volume)
+        {
+            if (!EnsureLoaded()) return 0;
+            double padHz;
+            if (!_padHz.TryGetValue(padId, out padHz)) return 0;
+            int startPct = ModSettings.DrumLeadInStartPercent;
+            int noisePct = ModSettings.DrumLeadInNoisePercent;
+            string sig = startPct + ":" + noisePct + ":" + ModSettings.WaveFor("hit");
+            if (sig != _drumLeadInSig)
+            {
+                foreach (var h in _drumLeadIns.Values) CuePlayer.Free(h);
+                _drumLeadIns.Clear();
+                _drumLeadInSig = sig;
+            }
+            int ms = (int) Math.Round(seconds * 100) * 10;
+            if (ms < 10) return 0;
+            string key = padId + ":" + ms;
+            int sample;
+            if (!_drumLeadIns.TryGetValue(key, out sample))
+                _drumLeadIns[key] = sample = CuePlayer.Load(Shaped("hit", () => Synth.Swell(padHz * 2, ms / 1000.0, startPct / 100.0, noisePct / 100.0, 0.5)));
+            return CuePlayer.Play(sample, pan, volume * Get("drumleadin").Volume * MasterVolume);
+        }
+
         public static float PanOfFret(int fret) => FretPan(fret);
 
         // The click at a lane lead-in's hit point, in the note's lane (the middle of its lanes for a chord).
@@ -762,6 +792,9 @@ namespace YargAccess.Audio
         {
             foreach (var h in _leadIns.Values) CuePlayer.Free(h);
             _leadIns.Clear();
+            foreach (var h in _drumLeadIns.Values) CuePlayer.Free(h);
+            _drumLeadIns.Clear();
+            _drumLeadInSig = "";
         }
 
         static readonly HashSet<string> Shared = new HashSet<string> { "hit", "sweep", "hammeron", "pulloff", "tap", "splevel" };
