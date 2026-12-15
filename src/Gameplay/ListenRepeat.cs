@@ -107,6 +107,14 @@ namespace YargAccess
             return true;
         }
 
+        // A part changed by the chart modifiers (ChartModifiers) is treated like a clipped one: no full combo.
+        internal static void MarkCut(SyncTrack sync, YARG.Core.Game.YargProfile profile)
+        {
+            NewSong(sync);
+            ClipUsed = true;
+            if (profile != null) _clipProfiles.Add(profile.Id);
+        }
+
         // The player's profile, for a part that was clipped.
         static bool IsClipped(YARG.Gameplay.Player.BasePlayer p)
         {
@@ -192,7 +200,7 @@ namespace YargAccess
         public static string AnalyzingReplay;
 
         // A profile of a player in this session (not one read from the replay file).
-        static bool IsLive(YARG.Core.Game.YargProfile profile)
+        internal static bool IsLive(YARG.Core.Game.YargProfile profile)
         {
             if (profile == null) return false;
             foreach (var p in YARG.Player.PlayerContainer.Players)
@@ -490,7 +498,7 @@ namespace YargAccess
 
         // Takes out the listen notes the way YARG's own No Kicks does: star power, solo and activator
         // flags move to the nearest kept note, and the notes are linked again.
-        static void Remove<TNote>(InstrumentDifficulty<TNote> track, bool[] keep) where TNote : Note<TNote>
+        internal static void Remove<TNote>(InstrumentDifficulty<TNote> track, bool[] keep) where TNote : Note<TNote>
         {
             var notes = track.Notes;
             var kept = new List<TNote>(notes.Count);
@@ -520,7 +528,7 @@ namespace YargAccess
 
         // A star power phrase whose notes were all taken out can't be earned, so it is taken out of the
         // track's phrases too: YARG counts the phrases there for the score screen's total.
-        static int DropEmptyStarPower<TNote>(InstrumentDifficulty<TNote> track) where TNote : Note<TNote>
+        internal static int DropEmptyStarPower<TNote>(InstrumentDifficulty<TNote> track) where TNote : Note<TNote>
         {
             int lost = 0;
             var notes = track.Notes;
@@ -567,6 +575,7 @@ namespace YargAccess
         public static void SaveReplay(string replayPath)
         {
             if (string.IsNullOrEmpty(replayPath)) return;
+            ChartModifiers.Save(replayPath);
             if (ClipUsed)
             {
                 try { File.WriteAllText(replayPath + ".yargaccess.clip", "BarClip g" + _clipG + " d" + _clipD); }

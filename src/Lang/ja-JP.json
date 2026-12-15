@@ -1745,5 +1745,17 @@
   "the key a semitone up or down": "キーを半音上げ下げします",
   "the next and previous key change": "次と前の転調",
   "this help": "このヘルプ",
-  "undo and redo": "元に戻す・やり直し"
+  "undo and redo": "元に戻す・やり直し",
+  "Each chord in your guitar, bass or keys part becomes one button, so you never press two at once. The button that stays still between neighbouring chords is dropped and the one that moves is kept: 5 and 4, then 5 and 3, becomes 4, then 3. Where more than one button moves, or none does, the highest or the lowest of them is kept: Highest priority or Lowest priority. Play What You Hear only. A part with notes taken out cannot be a full combo, and its score is lower. Takes effect from the next song.": "ギター、ベース、キーボードのパートの各コードが1つのボタンになり、2つを同時に押すことがなくなります。隣り合うコードの間で動かないボタンは取り除かれ、動くほうが残ります。5と4、次に5と3なら、4、次に3になります。動くボタンが複数ある場合や、まったくない場合は、高い方か低い方が残ります。高い方を優先か低い方を優先で選びます。聞いたまま演奏のみ。ノーツを減らしたパートはフルコンボにならず、スコアも低くなります。次の曲から有効です。",
+  "Every held note in your guitar, bass or keys part is as short as a tap: you press it and let go. No notes are taken out, but the sustain points are gone, so the score is lower and the part cannot be a full combo. Play What You Hear only. Takes effect from the next song.": "ギター、ベース、キーボードのパートのロングノーツがすべてタップと同じ短さになり、押してすぐ離せば済みます。ノーツは取り除かれませんが、ロングノーツの得点がなくなるので、スコアが低くなりフルコンボにもなりません。聞いたまま演奏のみ。次の曲から有効です。",
+  "Heavy": "強め",
+  "Highest priority": "高い方を優先",
+  "Light": "軽め",
+  "Lowest priority": "低い方を優先",
+  "Making a part easier": "パートを易しくする",
+  "No Holds": "ロングノーツなし",
+  "No Simultaneous Notes": "同時押しなし",
+  "Reduced Note Frequency": "ノーツの頻度を減らす",
+  "Takes the busiest notes out of your guitar, bass or keys part so you can play every lane of Hard or Expert at a pace you can manage. Light: no two notes closer than a sixteenth note. Medium: no closer than an eighth note. Heavy: no closer than a quarter note. The distance follows the song's tempo. When notes are too close, the one on the stronger beat stays. Play What You Hear only. A part with notes taken out cannot be a full combo, and its score is lower because there are fewer notes. Takes effect from the next song.": "ギター、ベース、キーボードのパートから最も細かいノーツを取り除き、ハードやエキスパートのすべてのレーンを無理のないペースで演奏できるようにします。軽め:16分音符より近いノーツをなくします。中:8分音符より近いノーツをなくします。強め:4分音符より近いノーツをなくします。間隔は曲のテンポに合わせて変わります。2つのノーツが近すぎる場合は、強い拍にあるほうが残ります。聞いたまま演奏のみ。ノーツを減らしたパートはフルコンボにならず、ノーツが減るのでスコアも低くなります。次の曲から有効です。",
+  "Three settings take away one barrier each from your guitar, bass or keys part, in Play What You Hear. Reduced Note Frequency takes out the busiest notes, in Light, Medium or Heavy, so you can play every lane at a pace you can manage. No Simultaneous Notes turns each chord into one button: the button that stays still between chords is dropped and the one that moves is kept, and Highest priority or Lowest priority decides when more than one moves. No Holds makes every held note as short as a tap. A part changed this way cannot be a full combo, and its score is lower because notes or sustain points are gone. They take effect from the next song.": "3つの設定は、聞いたまま演奏で、ギター、ベース、キーボードのパートから障壁を1つずつ取り除きます。ノーツの頻度を減らすは、最も細かいノーツを軽め、中、強めで取り除き、すべてのレーンを無理のないペースで演奏できるようにします。同時押しなしは各コードを1つのボタンにします。コード間で動かないボタンは取り除かれ、動くボタンが残り、複数が動くときは高い方を優先か低い方を優先で決めます。ロングノーツなしは、すべてのロングノーツをタップと同じ短さにします。この方法で変えたパートはフルコンボにならず、ノーツやロングノーツの得点がなくなるのでスコアも低くなります。次の曲から有効です。"
 }
