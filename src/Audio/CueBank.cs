@@ -667,25 +667,14 @@ namespace YargAccess.Audio
             return Synth.Level(d, 0.98);
         }
 
-        // A cymbal pad's hit bar sound: band noise for the body, a few inharmonic partials that ring after the
-        // hit, and a soft, low tick so the start is not sharp.
+        // A cymbal pad's hit bar sound: a wash of noise in three bands (below, at and above the centre) with a soft
+        // attack and a tail that is longer than the pads', so it reads as a cymbal and not as the accent crack.
         static float[] Cymbal(double centre, double seconds, double decay, int seed)
         {
-            const int rate = CuePlayer.SampleRate;
-            var noise = Synth.Noise(centre, seconds, 0.0008, decay, 1.0, seed);
-            int n = noise.Length;
-            var ring = new float[n];
-            double[] ratios = { 0.9, 1.32, 1.88 };
-            for (int i = 0; i < n; i++)
-            {
-                double t = (double) i / rate, env = Math.Exp(-t / (decay * 1.5)), v = 0;
-                if (t < 0.001) env *= t / 0.001;
-                for (int k = 0; k < ratios.Length; k++) v += Math.Sin(2 * Math.PI * centre * ratios[k] * t + k * 1.3) / (1 + 0.3 * k);
-                ring[i] = (float) (v * env);
-            }
-            var tick = Synth.Noise(3200, 0.012, 0.0004, 0.003, 0.25, seed + 40);
-            var mix = Synth.Overlay(Synth.Overlay(noise, Synth.Level(ring, 0.5), 0), tick, 0);
-            return Synth.Level(mix, 0.6);
+            var mid = Synth.Noise(centre, seconds, 0.003, decay, 1.0, seed);
+            var low = Synth.Noise(centre * 0.7, seconds, 0.004, decay * 1.1, 0.6, seed + 20);
+            var high = Synth.Noise(centre * 1.4, seconds, 0.004, decay * 1.2, 0.5, seed + 40);
+            return Synth.Level(Synth.Overlay(Synth.Overlay(mid, low, 0), high, 0), 0.6);
         }
 
         static float[] HitBarSound(string id)
@@ -708,13 +697,13 @@ namespace YargAccess.Audio
                 case "padgreen":
                 case "padgreen5": return PadBurst(600, 0.06, 0.0005, 0.013, 0.98, 0.55, 166);
                 // The cymbals. A cymbal pad is thinner than a drum pad and is not fixed into the shell: it sits on a
-                // rod, so it is not damped by rubber mounts and it rings a little. They are duller than the drum pads,
-                // with no sharp attack of their own, but pitched high enough (1.2 to 1.7 kHz) to hear the body of the
-                // hit, with a short ring after it. Yellow is the shortest and highest (hi-hat), green the longest
-                // and lowest (crash).
-                case "cymyellow": return Cymbal(1700, 0.09, 0.03, 167);
-                case "cymblue": return Cymbal(1450, 0.13, 0.045, 168);
-                case "cymgreen": return Cymbal(1200, 0.18, 0.065, 169);
+                // rod, so it is not damped by rubber mounts and it keeps sounding a little. They are duller than the
+                // drum pads, and made to be nothing like the accent cue (a sharp crack with a bright tone on it, around
+                // 2 kHz): a soft attack, a wash of noise in a few bands with no tone in it, and a longer tail, pitched
+                // lower (about 1 kHz). Yellow is the shortest and highest (hi-hat), green the longest and lowest (crash).
+                case "cymyellow": return Cymbal(1300, 0.12, 0.05, 167);
+                case "cymblue": return Cymbal(1100, 0.17, 0.07, 168);
+                case "cymgreen": return Cymbal(950, 0.22, 0.09, 169);
                 default: return Synth.Noise(1200, 0.04, 0.0005, 0.008, 0.8, 160);
             }
         }
