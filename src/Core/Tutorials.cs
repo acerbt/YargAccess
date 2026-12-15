@@ -897,7 +897,7 @@ namespace YargAccess
                     + "Pads hit together sound together. A ghost note plays softly with a whisper, and an accent plays loudly with a sharp crack. The hits you play back have no sound of their own, only the hit or miss sound."))
                 .Page(Loc.T("Drum hit bar sounds"),
                     Loc.T("Drum Hit Bar Sounds adds a short sound at the exact moment each note reaches the hit bar, after the note's own sound ahead of it, so you can hit on it. "
-                    + "Off is the default. Click is the same click for every pad, in the pad's lane. Per pad gives each pad its own sound: the cymbals are bright and ring for a moment, and the kick is a punchy drum-machine kick with a sharp click at the start. "
+                    + "Off is the default. Click is the same click for every pad, in the pad's lane. Per pad gives each pad its own sound: the cymbals are duller than the pads but clear, and ring for a moment, and the kick is a punchy drum-machine kick with a sharp click at the start. "
                     + "On Expert Plus the kick is split between your feet: the main pedal sounds on the right and the second pedal on the left, and Lefty Flip in your profile swaps them. "
                     + "Its volume is on the Drum Volumes page. Listen and Repeat does not use it."))
                 .Page(Loc.T("Drum lane lead-in"),
