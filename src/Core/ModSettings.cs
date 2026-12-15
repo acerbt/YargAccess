@@ -52,6 +52,13 @@ namespace YargAccess
         public static NamedDropdown DrumLookAhead { get; private set; }
         // How many of the Look-ahead's note value, 1 to 8.
         public static NamedDropdown LargerBars { get; private set; }
+        // Barrier-removing settings for guitar, bass and keys (see BarrierRemoval).
+        public static ToggleSetting NoHolds { get; private set; }
+        public static NamedDropdown NoSimultaneous { get; private set; }
+        public static NamedDropdown ReducedFrequency { get; private set; }
+        public static bool NoHoldsOn => NoHolds != null && NoHolds.Value;
+        public static int NoSimultaneousMode => NoSimultaneous == null ? 0 : NoSimultaneous.Value == "high" ? 1 : NoSimultaneous.Value == "low" ? 2 : 0;
+        public static int ReducedFrequencyLevel => ReducedFrequency == null ? 0 : ReducedFrequency.Value == "light" ? 1 : ReducedFrequency.Value == "medium" ? 2 : ReducedFrequency.Value == "heavy" ? 3 : 0;
         public static bool ClipLargerBars => LargerBars != null && LargerBars.Value == "clip";
         public static NamedDropdown LookAheadCount { get; private set; }
         public static NamedDropdown DrumLookAheadCount { get; private set; }
@@ -280,6 +287,30 @@ namespace YargAccess
             Register("LargerBars", Loc.T("Larger Bar Handling"),
                 Loc.T("What a Bar Look-ahead does when a bar is longer than the bar before it, such as a 4/4 bar after a 7/8 bar. Compress squeezes the sounds a little closer together to fit, and keeps every note. Clip keeps the sounds' spacing and takes out of the chart the notes at the end of the longer bar that do not fit. A song played with notes taken out cannot be a full combo, and its score is lower because there are fewer notes. Take effect from the next song."), LargerBars);
 
+            var reduced = _category.CreateEntry("ReducedFrequency", "off");
+            if (reduced.Value != "off" && reduced.Value != "light" && reduced.Value != "medium" && reduced.Value != "heavy") reduced.Value = "off";
+            ReducedFrequency = new NamedDropdown(reduced.Value, v => { reduced.Value = v; Save(); });
+            ReducedFrequency.Add("off", Loc.T("Off"));
+            ReducedFrequency.Add("light", Loc.T("Light"));
+            ReducedFrequency.Add("medium", Loc.T("Medium"));
+            ReducedFrequency.Add("heavy", Loc.T("Heavy"));
+            Register("ReducedFrequency", Loc.T("Reduced Note Frequency"),
+                Loc.T("For players who can't press notes that quickly, or can't follow them by ear at that pace.") + " " + Loc.T("Takes the busiest notes out of your guitar, bass or keys part so you can play every lane of Hard or Expert at a pace you can manage. Light: no two notes closer than a sixteenth note. Medium: no closer than an eighth note. Heavy: no closer than a quarter note. The distance follows the song's tempo. When notes are too close, the one on the stronger beat stays. Play What You Hear only. A part with notes taken out cannot be a full combo, and its score is lower because there are fewer notes. Takes effect from the next song."), ReducedFrequency);
+
+            var noSimul = _category.CreateEntry("NoSimultaneous", "off");
+            if (noSimul.Value != "off" && noSimul.Value != "high" && noSimul.Value != "low") noSimul.Value = "off";
+            NoSimultaneous = new NamedDropdown(noSimul.Value, v => { noSimul.Value = v; Save(); });
+            NoSimultaneous.Add("off", Loc.T("Off"));
+            NoSimultaneous.Add("high", Loc.T("Highest priority"));
+            NoSimultaneous.Add("low", Loc.T("Lowest priority"));
+            Register("NoSimultaneous", Loc.T("No Simultaneous Notes"),
+                Loc.T("For players who can't easily press several buttons at once, or have trouble hearing which buttons make up a chord.") + " " + Loc.T("Each chord in your guitar, bass or keys part becomes one button, so you never press two at once. The button that stays still between neighbouring chords is dropped and the one that moves is kept: 5 and 4, then 5 and 3, becomes 4, then 3. Where more than one button moves, or none does, the highest or the lowest of them is kept: Highest priority or Lowest priority. Play What You Hear only. A part with notes taken out cannot be a full combo, and its score is lower. Takes effect from the next song."), NoSimultaneous);
+
+            var noHolds = _category.CreateEntry("NoHolds", false);
+            NoHolds = new ToggleSetting(noHolds.Value, v => { noHolds.Value = v; Save(); });
+            Register("NoHolds", Loc.T("No Holds"),
+                Loc.T("For players who can't hold a button down, or who need the time a hold takes up to move to the next fret position.") + " " + Loc.T("Every held note in your guitar, bass or keys part is as short as a tap: you press it and let go. No notes are taken out, but the sustain points are gone, so the score is lower and the part cannot be a full combo. Play What You Hear only. Takes effect from the next song."), NoHolds);
+
             // Rows that do nothing with the other settings as they are: they stay in the list, and their
             // name says why they are disabled.
             Func<string> lrOnly = () => ListenAndRepeat ? null : Loc.T("only for Listen and Repeat");
@@ -293,6 +324,9 @@ namespace YargAccess
             Disable("DrumLookAheadCount", hearOnly);
             Disable("BeatTickInterval", () => BeatTicks.Value ? null : Loc.T("Beat Ticks is off"));
             Disable("LargerBars", () => hearOnly() ?? (CueLead.IsBar(false) || CueLead.IsBar(true) ? null : Loc.T("needs a Bar Look-ahead")));
+            Disable("ReducedFrequency", hearOnly);
+            Disable("NoSimultaneous", hearOnly);
+            Disable("NoHolds", hearOnly);
             Disable("HitBarCue", hearOnly);
             Disable("DrumHitBar", hearOnly);
             Disable("DrumHitBarCue", hearOnly);
