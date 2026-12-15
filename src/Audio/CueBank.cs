@@ -641,8 +641,11 @@ namespace YargAccess.Audio
                 case "click": return Synth.Noise(1200, 0.04, 0.0005, 0.008, 0.8, 160);
                 // The kick: a short low thud that falls in pitch, with a beater click on top.
                 case "kick":
-                    return Synth.Level(Synth.Overlay(Synth.Glide(130, 48, 0.16, "thud", 0.9),
-                                                     Synth.Noise(1200, 0.012, 0.0003, 0.003, 0.5, 161), 0), 0.85);
+                    // The fall starts at 190 Hz and ends at 75 Hz, high enough to hear on headphones and small
+                    // speakers, with a louder beater click and a mid knock over it.
+                    return Synth.Level(Synth.Overlay(Synth.Overlay(Synth.Glide(190, 75, 0.15, "knock", 0.9),
+                                                                   Synth.Noise(1200, 0.015, 0.0003, 0.004, 0.8, 161), 0),
+                                                     Synth.Noise(420, 0.05, 0.0003, 0.012, 0.6, 170), 0), 0.95);
                 // The snare: a body burst with a bright rattle over it.
                 case "padred":
                     return Synth.Level(Synth.Overlay(Synth.Noise(900, 0.06, 0.0004, 0.014, 1.0, 162),
