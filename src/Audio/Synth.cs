@@ -126,8 +126,9 @@ namespace YargAccess.Audio
 
         // A tone that fades in and is cut off at its peak. Played so that the cut lands on a note's hit time,
         // where a click sounds: the fade is the lead-in, the cut is the note arriving. It starts at `start` of
-        // full level (0 to 1) and rises with a curve that is gentle at first and steepest at the end.
-        public static float[] Swell(double f, double rise, double start, double noise, double peak)
+        // full level (0 to 1) and rises with a curve that is gentle at first and steepest at the end: the share of the
+        // way through, to the power `power` (1 is a straight rise, 2 the usual, higher stays quieter for longer).
+        public static float[] Swell(double f, double rise, double start, double noise, double peak, double power = 2)
         {
             int n = Frames(rise), nr = n;
             var d = new float[n];
@@ -145,7 +146,7 @@ namespace YargAccess.Audio
             for (int i = 0; i < n; i++)
             {
                 double t = (double) i / Rate;
-                double env = i < nr ? start + (1 - start) * Math.Pow(t / rise, 2) : Math.Exp(-(t - rise) / 0.018);
+                double env = i < nr ? start + (1 - start) * Math.Pow(t / rise, power) : Math.Exp(-(t - rise) / 0.018);
                 phase += 2 * Math.PI * f / Rate;
                 d[i] = (float) (env * (Wave(phase, 0.7) + (noise > 0 ? noise * hiss[i] : 0)));
             }

@@ -99,6 +99,12 @@ namespace YargAccess
         public static NamedDropdown DrumLeadInStart { get; private set; }
         public static NamedDropdown DrumLeadInLength { get; private set; }
         public static NamedDropdown DrumLeadInNoise { get; private set; }
+        // How the lane lead-ins rise: even, standard, late or very late (see Synth.Swell).
+        public static NamedDropdown DrumLeadInCurve { get; private set; }
+        public static NamedDropdown LeadInCurve { get; private set; }
+        static double CurvePower(NamedDropdown d) => d == null ? 2 : d.Value == "even" ? 1 : d.Value == "late" ? 3 : d.Value == "later" ? 4 : 2;
+        public static double LeadInCurvePower => CurvePower(LeadInCurve);
+        public static double DrumLeadInCurvePower => CurvePower(DrumLeadInCurve);
         public static NamedDropdown LeadInStart { get; private set; }
         public static NamedDropdown LeadInLength { get; private set; }
         public static NamedDropdown LeadInNoise { get; private set; }
@@ -151,7 +157,7 @@ namespace YargAccess
         {
             get { int n; return (DrumLeadInLength != null && int.TryParse(DrumLeadInLength.Value, out n) ? n : 300) / 1000.0; }
         }
-        public static string DrumLeadInKey => (DrumLaneLeadIn ? "lane" : "off") + ":" + DrumLeadInStartPercent + ":" + (int) Math.Round(DrumLeadInSeconds * 1000);
+        public static string DrumLeadInKey => (DrumLaneLeadIn ? "lane" : "off") + ":" + DrumLeadInStartPercent + ":" + (int) Math.Round(DrumLeadInSeconds * 1000) + ":" + DrumLeadInCurvePower;
         public static bool DrumHitBarPerPad => DrumHitBar != null && DrumHitBar.Value == "pad";
         public static bool LaneLeadIn => HitBarCue != null && HitBarCue.Value == "lane" && !ListenAndRepeat;
         public static int LeadInStartPercent
@@ -163,7 +169,7 @@ namespace YargAccess
             get { int n; return (LeadInLength != null && int.TryParse(LeadInLength.Value, out n) ? n : 300) / 1000.0; }
         }
         // Changes when anything the lead-ins are scheduled or made from changes.
-        public static string LeadInKey => (LaneLeadIn ? "lane" : "classic") + ":" + LeadInStartPercent + ":" + (int) Math.Round(LeadInSeconds * 1000);
+        public static string LeadInKey => (LaneLeadIn ? "lane" : "classic") + ":" + LeadInStartPercent + ":" + (int) Math.Round(LeadInSeconds * 1000) + ":" + LeadInCurvePower;
         public static ToggleSetting TimeSignatureSpeech { get; private set; }
         public static ToggleSetting PitchGuide { get; private set; }
         public static ToggleSetting PitchFeedback { get; private set; }
@@ -333,6 +339,8 @@ namespace YargAccess
             Disable("DrumLeadInStart", hearOnly);
             Disable("DrumLeadInLength", hearOnly);
             Disable("DrumLeadInNoise", hearOnly);
+            Disable("DrumLeadInCurve", hearOnly);
+            Disable("LeadInCurve", hearOnly);
             Disable("LeadInStart", hearOnly);
             Disable("LeadInLength", hearOnly);
             Disable("LeadInNoise", hearOnly);
@@ -371,6 +379,16 @@ namespace YargAccess
             for (int pct = 0; pct <= 50; pct += 10) LeadInNoise.Add(pct.ToString(), pct == 0 ? Loc.T("Off") : Loc.F("{0} percent", pct));
             RegisterAdvanced("LeadInNoise", Loc.T("Lane Lead-in Noise"),
                 Loc.T("Adds a band of high-frequency noise to the lane lead-in, rising and dropping off with it, for players who need more high-frequency energy to hear it. Off is the pure tone. Higher is more noise: it is easier to hear but less musical. Needs Hit Bar Cue on Lane lead-in."), LeadInNoise);
+
+            var leadCurve = _category.CreateEntry("LeadInCurve", "standard");
+            if (leadCurve.Value != "even" && leadCurve.Value != "standard" && leadCurve.Value != "late" && leadCurve.Value != "later") leadCurve.Value = "standard";
+            LeadInCurve = new NamedDropdown(leadCurve.Value, v => { leadCurve.Value = v; Save(); Audio.CueBank.FreeLeadIns(); Audio.CuePlayer.Stop(_previewChannel); _previewChannel = Audio.CueBank.PlayLeadInPreview(false); });
+            LeadInCurve.Add("even", Loc.T("Even"));
+            LeadInCurve.Add("standard", Loc.T("Standard"));
+            LeadInCurve.Add("late", Loc.T("Late"));
+            LeadInCurve.Add("later", Loc.T("Very late"));
+            RegisterAdvanced("LeadInCurve", Loc.T("Lane Lead-in Curve"),
+                Loc.T("How the lane lead-in rises from its start volume to the peak at the moment to hit. Even rises at a steady rate, so every moment of it tells you about the same about how long is left. Standard, the default, is gentle at first and steeper toward the end. Late and Very late stay quieter for longer and rise sharply just before the hit, which is clearer about the last moments but later to notice. Changing it plays the lead-in. Needs Hit Bar Cue on Lane lead-in."), LeadInCurve);
 
             var leadClick = _category.CreateEntry("LeadInClick", "center");
             if (leadClick.Value != "center" && leadClick.Value != "lane") leadClick.Value = "center";
@@ -456,6 +474,16 @@ namespace YargAccess
             for (int pct = 0; pct <= 50; pct += 10) DrumLeadInNoise.Add(pct.ToString(), pct == 0 ? Loc.T("Off") : Loc.F("{0} percent", pct));
             RegisterAdvanced("DrumLeadInNoise", Loc.T("Drum Lane Lead-in Noise"),
                 Loc.T("Adds a band of high-frequency noise to the drum lane lead-in, rising and dropping off with it, for players who need more high-frequency energy to hear it. Off is the pure tone. Higher is more noise: it is easier to hear but less musical. Needs Drum Hit Bar Cue on Lane lead-in."), DrumLeadInNoise);
+
+            var dCurve = _category.CreateEntry("DrumLeadInCurve", "standard");
+            if (dCurve.Value != "even" && dCurve.Value != "standard" && dCurve.Value != "late" && dCurve.Value != "later") dCurve.Value = "standard";
+            DrumLeadInCurve = new NamedDropdown(dCurve.Value, v => { dCurve.Value = v; Save(); Audio.CueBank.FreeLeadIns(); Audio.CuePlayer.Stop(_previewChannel); _previewChannel = Audio.CueBank.PlayLeadInPreview(true); });
+            DrumLeadInCurve.Add("even", Loc.T("Even"));
+            DrumLeadInCurve.Add("standard", Loc.T("Standard"));
+            DrumLeadInCurve.Add("late", Loc.T("Late"));
+            DrumLeadInCurve.Add("later", Loc.T("Very late"));
+            RegisterAdvanced("DrumLeadInCurve", Loc.T("Drum Lane Lead-in Curve"),
+                Loc.T("How the drum lane lead-in rises from its start volume to the peak at the moment to hit. Even rises at a steady rate, so every moment of it tells you about the same about how long is left. Standard, the default, is gentle at first and steeper toward the end. Late and Very late stay quieter for longer and rise sharply just before the hit, which is clearer about the last moments but later to notice. Changing it plays the lead-in. Needs Drum Hit Bar Cue on Lane lead-in."), DrumLeadInCurve);
 
             // Which key the note sounds play in. Same key for every song is the upstream default (A minor
             // pentatonic); Follow the song's key works the key out from the chart and follows its key changes.

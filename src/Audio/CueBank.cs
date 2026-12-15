@@ -776,7 +776,8 @@ namespace YargAccess.Audio
             if (!EnsureLoaded()) return 0;
             int startPct = ModSettings.LeadInStartPercent;
             int noisePct = ModSettings.LeadInNoisePercent;
-            string sig = startPct + ":" + noisePct + ":" + ModSettings.WaveFor("hit");
+            double power = ModSettings.LeadInCurvePower;
+            string sig = startPct + ":" + noisePct + ":" + power + ":" + ModSettings.WaveFor("hit");
             if (sig != _leadInSig)
             {
                 foreach (var h in _leadIns.Values) CuePlayer.Free(h);
@@ -788,7 +789,7 @@ namespace YargAccess.Audio
             string key = Math.Round(hz * 100) + ":" + ms;
             int sample;
             if (!_leadIns.TryGetValue(key, out sample))
-                _leadIns[key] = sample = CuePlayer.Load(Shaped("hit", () => Synth.Swell(hz, ms / 1000.0, startPct / 100.0, noisePct / 100.0, 0.5)));
+                _leadIns[key] = sample = CuePlayer.Load(Shaped("hit", () => Synth.Swell(hz, ms / 1000.0, startPct / 100.0, noisePct / 100.0, 0.5, power)));
             return CuePlayer.Play(sample, pan, volume * Get("leadin").Volume * MasterVolume);
         }
 
@@ -803,7 +804,8 @@ namespace YargAccess.Audio
             if (!_padHz.TryGetValue(padId, out padHz)) return 0;
             int startPct = ModSettings.DrumLeadInStartPercent;
             int noisePct = ModSettings.DrumLeadInNoisePercent;
-            string sig = startPct + ":" + noisePct + ":" + ModSettings.WaveFor("hit");
+            double power = ModSettings.DrumLeadInCurvePower;
+            string sig = startPct + ":" + noisePct + ":" + power + ":" + ModSettings.WaveFor("hit");
             if (sig != _drumLeadInSig)
             {
                 foreach (var h in _drumLeadIns.Values) CuePlayer.Free(h);
@@ -815,8 +817,14 @@ namespace YargAccess.Audio
             string key = padId + ":" + ms;
             int sample;
             if (!_drumLeadIns.TryGetValue(key, out sample))
-                _drumLeadIns[key] = sample = CuePlayer.Load(Shaped("hit", () => Synth.Swell(padHz * 2, ms / 1000.0, startPct / 100.0, noisePct / 100.0, 0.5)));
+                _drumLeadIns[key] = sample = CuePlayer.Load(Shaped("hit", () => Synth.Swell(padHz * 2, ms / 1000.0, startPct / 100.0, noisePct / 100.0, 0.5, power)));
             return CuePlayer.Play(sample, pan, volume * Get("drumleadin").Volume * MasterVolume);
+        }
+
+        // The lane lead-in as the settings make it, on the middle fret or the red pad, for the rows that change its curve.
+        public static int PlayLeadInPreview(bool drums)
+        {
+            return drums ? PlayDrumLeadIn("padred", 0f, ModSettings.DrumLeadInSeconds, 1f) : PlayFretLeadIn(3, ModSettings.LeadInSeconds, 1f);
         }
 
         public static float PanOfFret(int fret) => FretPan(fret);

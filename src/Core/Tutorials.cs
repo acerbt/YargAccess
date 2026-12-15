@@ -910,6 +910,11 @@ namespace YargAccess
                     + "Off is the default. Click is the same click for every pad, in the pad's lane. Per pad gives each pad its own sound: the cymbals are like the pads but slightly duller, and the kick is a punchy drum-machine kick with a sharp click at the start. "
                     + "On Expert Plus the kick is split between your feet: the main pedal sounds on the right and the second pedal on the left, and Lefty Flip in your profile swaps them. "
                     + "Its volume is on the Drum Volumes page. Listen and Repeat does not use it."))
+                .Page(Loc.T("Lead-in curve"),
+                    Loc.T("Lane Lead-in Curve and Drum Lane Lead-in Curve set how a lane lead-in rises to the hit. They are advanced settings. "
+                    + "Even rises at a steady rate. Standard, the default, is gentle at first and steeper toward the end. "
+                    + "Late and Very late stay quieter for longer and rise sharply just before the hit: the last moments are clearer, but you notice the note later. "
+                    + "Changing one plays the lead-in so you can hear it. Start Volume, Length and Noise still apply."))
                 .Page(Loc.T("Drum lane lead-in"),
                     Loc.T("Drum Hit Bar Cue on Lane lead-in adds a rise into the hit bar sound. Each pad's own sound, an octave up, fades in in its lane from just before the hit, and the hit bar sound cuts it off: hit on that sound. "
                     + "If Drum Hit Bar Sounds is Off, a click cuts it off. Notes too close together get a shorter lead-in, or none. "

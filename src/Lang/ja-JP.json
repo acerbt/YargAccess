@@ -1801,5 +1801,15 @@
   "Drum hit bar, kick (Per pad): a short low knock with a sharp click as a kick note reaches the hit bar. On Expert Plus the second pedal plays on the left": "ドラムの判定ライン, キック (パッドごと): キックのノーツが判定ラインに届くときの、鋭いクリックのある短い低いノック音。Expert Plusでは2つ目のペダルは左で鳴ります",
   "Drum hit bar, red pad (Per pad): a short crack as a note for the red pad reaches the hit bar": "ドラムの判定ライン、赤のパッド(パッドごと):赤のパッドのノーツが判定ラインに届くときの短い破裂音",
   "Drum hit bar, yellow cymbal (Per pad): like the yellow pad's sound but slightly duller, as a cymbal pad is": "ドラムの判定ライン、黄のシンバル(パッドごと):黄のパッドの音に似ていますが、シンバルパッドらしく少しこもっています",
-  "Drum hit bar, yellow pad (Per pad): a short tap as a note for the yellow pad reaches the hit bar, the reference the others are matched to": "ドラムの判定ライン、黄のパッド(パッドごと):黄のパッドのノーツが判定ラインに届くときの短いタップ音。ほかのパッドはこれに合わせています"
+  "Drum hit bar, yellow pad (Per pad): a short tap as a note for the yellow pad reaches the hit bar, the reference the others are matched to": "ドラムの判定ライン、黄のパッド(パッドごと):黄のパッドのノーツが判定ラインに届くときの短いタップ音。ほかのパッドはこれに合わせています",
+  "Drum Lane Lead-in Curve": "ドラムのレーン予告音のカーブ",
+  "Even": "均等",
+  "How the drum lane lead-in rises from its start volume to the peak at the moment to hit. Even rises at a steady rate, so every moment of it tells you about the same about how long is left. Standard, the default, is gentle at first and steeper toward the end. Late and Very late stay quieter for longer and rise sharply just before the hit, which is clearer about the last moments but later to notice. Changing it plays the lead-in. Needs Drum Hit Bar Cue on Lane lead-in.": "ドラムのレーン予告音が開始音量から叩く瞬間の頂点まで上がる曲線を設定します。均等は一定の速さで上がるので、どの瞬間もあとどれくらいかがほぼ同じようにわかります。標準は初期値で、最初はゆるやかで終わりに向かって急になります。遅めとかなり遅めは長く小さいままで、叩く直前に急に上がるため、最後の瞬間は分かりやすい反面、気づくのは遅くなります。変更すると予告音が鳴ります。ドラムの判定ライン予告がレーン予告音のときに使われます。",
+  "How the lane lead-in rises from its start volume to the peak at the moment to hit. Even rises at a steady rate, so every moment of it tells you about the same about how long is left. Standard, the default, is gentle at first and steeper toward the end. Late and Very late stay quieter for longer and rise sharply just before the hit, which is clearer about the last moments but later to notice. Changing it plays the lead-in. Needs Hit Bar Cue on Lane lead-in.": "レーン予告音が開始音量から叩く瞬間の頂点まで上がる曲線を設定します。均等は一定の速さで上がるので、どの瞬間もあとどれくらいかがほぼ同じようにわかります。標準は初期値で、最初はゆるやかで終わりに向かって急になります。遅めとかなり遅めは長く小さいままで、叩く直前に急に上がるため、最後の瞬間は分かりやすい反面、気づくのは遅くなります。変更すると予告音が鳴ります。判定ラインの合図がレーン予告音のときに使われます。",
+  "Lane Lead-in Curve": "レーン予告音のカーブ",
+  "Lane Lead-in Curve and Drum Lane Lead-in Curve set how a lane lead-in rises to the hit. They are advanced settings. Even rises at a steady rate. Standard, the default, is gentle at first and steeper toward the end. Late and Very late stay quieter for longer and rise sharply just before the hit: the last moments are clearer, but you notice the note later. Changing one plays the lead-in so you can hear it. Start Volume, Length and Noise still apply.": "レーン予告音のカーブとドラムのレーン予告音のカーブは、レーン予告音が叩く瞬間まで上がる曲線を設定します。どちらも詳細設定です。均等は一定の速さで上がります。標準は初期値で、最初はゆるやかで終わりに向かって急になります。遅めとかなり遅めは長く小さいままで、叩く直前に急に上がるため、最後の瞬間は分かりやすい反面、ノーツに気づくのは遅くなります。変更すると予告音が鳴るので聞いて確かめられます。開始音量、長さ、ノイズの設定も引き続き使われます。",
+  "Late": "遅め",
+  "Lead-in curve": "予告音のカーブ",
+  "Standard": "標準",
+  "Very late": "かなり遅め"
 }
