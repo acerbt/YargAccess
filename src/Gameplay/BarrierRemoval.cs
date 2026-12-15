@@ -13,7 +13,7 @@ namespace YargAccess
     // parts): Reduced Note Frequency thins busy passages, No Simultaneous Notes turns each chord into one
     // button, and No Holds takes the length off every sustain. They edit the player's part as it is built,
     // the same way Clip mode does, so the part has fewer notes (or none held), a lower score, and no full combo.
-    // They apply to player one in Play What You Hear; a replay keeps what it was played with in a file next to it.
+    // They apply to player one in either play style; a replay keeps what it was played with in a file next to it.
     public static class BarrierRemoval
     {
         public struct Mods
@@ -51,7 +51,7 @@ namespace YargAccess
                 if (replay != null && !(state.PlayingWithReplay && ListenRepeat.IsLive(profile))) return Read(replay.FilePath, profile);
             }
             catch { }
-            if (ModSettings.ListenAndRepeat || !ListenRepeat.IsPlayerOne(profile)) return default(Mods);
+            if (!ListenRepeat.IsPlayerOne(profile)) return default(Mods);
             return Live();
         }
 

@@ -2,11 +2,11 @@
 
 Unreleased (the build from the acerbt/YargAccess fork):
 
-- New: three accessibility settings that remove one barrier each from your guitar, bass or keys part, in Play What You Hear, so you can stay on a harder difficulty for its rhythms and use of every button instead of dropping to an easier one. They are for players who can't hold a button down or need that time to move between fret positions (No Holds), who can't easily press several buttons at once or have trouble hearing chord combinations (No Simultaneous Notes), or who can't play notes that quickly (Reduced Note Frequency). They change the chart the way Clip mode does, so the part cannot be a full combo and its score is lower; a replay keeps what it was played with. They take effect from the next song and apply to player one.
+- New: three accessibility settings that remove one barrier each from your guitar, bass or keys part, in either play style, so you can stay on a harder difficulty for its rhythms and use of every button instead of dropping to an easier one. They are for players who can't hold a button down or need that time to move between fret positions (No Holds), who can't easily press several buttons at once or have trouble hearing chord combinations (No Simultaneous Notes), or who can't play notes that quickly (Reduced Note Frequency). They change the chart the way Clip mode does, so the part cannot be a full combo and its score is lower; a replay keeps what it was played with. They take effect from the next song and apply to player one.
   - Reduced Note Frequency: Off, Light, Medium or Heavy. Notes closer together than a sixteenth, eighth or quarter note, by the song's tempo, are thinned, and the note on the stronger beat stays. Star power phrases and solos keep going, and a phrase left with no notes is dropped.
   - No Simultaneous Notes: Off, Highest priority or Lowest priority. Each chord becomes one button. The button that is also in the chord before or after is dropped and the one that moves is kept, so 5 and 4, then 5 and 3, becomes 4, then 3. Where more than one button moves, or none does, the highest or lowest is kept.
   - No Holds: every held note is as short as a tap. No notes are taken out, but the sustain points are gone.
-  - Pro keys, drums and vocals are not covered yet. The rows say "disabled" in Listen and Repeat. The Settings tutorial has a "Removing barriers" page about them.
+  - Pro keys, drums and vocals are not covered yet. The Settings tutorial has a "Removing barriers" page about them.
 
 12/14/2026 (0.1.10.1, the build from the acerbt/YargAccess fork):
 
