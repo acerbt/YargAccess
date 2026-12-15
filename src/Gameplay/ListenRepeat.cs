@@ -48,20 +48,37 @@ namespace YargAccess
         public static bool ClipUsed { get; private set; }
         static readonly HashSet<Guid> _clipProfiles = new HashSet<Guid>();
         static int _clipG, _clipD;
+        static bool _clipRelated;
 
         // The bars of the Look-ahead to clip with for this part, or 0 for none: the live settings, or a replay's.
-        static int ClipBarsFor(YARG.Core.Game.YargProfile profile, bool drums)
+        // `related` is whether Fixed Lead In Related Meters was on: the live setting, or the replay's.
+        static int ClipBarsFor(YARG.Core.Game.YargProfile profile, bool drums, out bool related)
         {
+            related = false;
             try
             {
-                if (AnalyzingReplay != null) return ReadClip(AnalyzingReplay, drums);
+                if (AnalyzingReplay != null) { related = ReadClipRelated(AnalyzingReplay); return ReadClip(AnalyzingReplay, drums); }
                 var state = YARG.GlobalVariables.State;
                 var replay = state.CurrentReplay;
-                if (replay != null && !(state.PlayingWithReplay && IsLive(profile))) return ReadClip(replay.FilePath, drums);
+                if (replay != null && !(state.PlayingWithReplay && IsLive(profile))) { related = ReadClipRelated(replay.FilePath); return ReadClip(replay.FilePath, drums); }
             }
             catch { }
             if (ModSettings.ListenAndRepeat || !ModSettings.ClipLargerBars || !CueLead.IsBar(drums) || !IsPlayerOne(profile)) return 0;
+            related = ModSettings.FixedRelatedMeters;
             return CueLead.Count(drums);
+        }
+
+        static bool ReadClipRelated(string replayPath)
+        {
+            try
+            {
+                var path = replayPath + ".yargaccess.clip";
+                if (!File.Exists(path)) return false;
+                foreach (var part in File.ReadAllText(path).Trim().Split(' '))
+                    if (part == "f1") return true;
+            }
+            catch { }
+            return false;
         }
 
         static int ReadClip(string replayPath, bool drums)
@@ -86,14 +103,15 @@ namespace YargAccess
             if (track == null || sync == null || track.Notes.Count == 0) return false;
             NewSong(sync);
             bool drums = typeof(TNote) == typeof(DrumNote);
-            int count = ClipBarsFor(profile, drums);
+            bool related;
+            int count = ClipBarsFor(profile, drums, out related);
             if (count <= 0) return false;
             var notes = track.Notes;
             int n = notes.Count, dropped = 0;
             var keep = new bool[n];
             for (int i = 0; i < n; i++)
             {
-                keep[i] = notes[i].IsBigRockEnding || !CueLead.BarClips(sync, count, notes[i].Tick);
+                keep[i] = notes[i].IsBigRockEnding || !CueLead.BarClips(sync, count, notes[i].Tick, related);
                 if (!keep[i]) dropped++;
             }
             if (dropped == 0) return false;
@@ -101,6 +119,7 @@ namespace YargAccess
             int lost = DropEmptyStarPower(track);
             ClipUsed = true;
             if (drums) _clipD = count; else _clipG = count;
+            _clipRelated = related;
             if (profile != null) _clipProfiles.Add(profile.Id);
             MelonLogger.Msg("Bar Look-ahead clip: " + track.Instrument + " " + track.Difficulty + ", " + count + " bars, "
                 + dropped + " of " + n + " notes taken out" + (lost > 0 ? ", " + lost + " star power phrases left with no notes taken out" : ""));
@@ -155,6 +174,7 @@ namespace YargAccess
             _clipProfiles.Clear();
             ClipUsed = false;
             _clipG = _clipD = 0;
+            _clipRelated = false;
             SongUsed = false;
             SongCallLength = 0;
             _mi = _ti = 0;
@@ -578,7 +598,7 @@ namespace YargAccess
             BarrierRemoval.Save(replayPath);
             if (ClipUsed)
             {
-                try { File.WriteAllText(replayPath + ".yargaccess.clip", "BarClip g" + _clipG + " d" + _clipD); }
+                try { File.WriteAllText(replayPath + ".yargaccess.clip", "BarClip g" + _clipG + " d" + _clipD + (_clipRelated ? " f1" : "")); }
                 catch (Exception ex) { ModLog.Warn("ListenRepeat.SaveReplay clip", ex); }
             }
             if (!SongUsed) return;

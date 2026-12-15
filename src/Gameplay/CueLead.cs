@@ -226,7 +226,7 @@ namespace YargAccess
 
         // With Clip: whether the note at `tick` does not fit, because its bar is longer than the bar `count`
         // bars before and the note falls past the end of that bar.
-        public static bool BarClips(SyncTrack sync, int count, uint tick)
+        public static bool BarClips(SyncTrack sync, int count, uint tick, bool fixedRelated)
         {
             try
             {
@@ -235,7 +235,7 @@ namespace YargAccess
                 uint res = sync.Resolution > 0 ? sync.Resolution : 480;
                 // Before the first bar there is nothing to compare with.
                 if (bj < 0) return false;
-                if (ModSettings.FixedRelatedMeters && Related(li, lj, res)) return false;
+                if (fixedRelated && Related(li, lj, res)) return false;
                 return li > lj && offset >= lj;
             }
             catch (Exception ex) { ModLog.Warn("CueLead.BarClips", ex); return false; }
