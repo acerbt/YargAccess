@@ -29,6 +29,8 @@ namespace YargAccess
             public List<float> Volumes = new List<float>();
             // Per pad: 1 = ghost (a whisper with it), 2 = accent (a crack with it), 0 = plain.
             public List<int> Marks = new List<int>();
+            // Per pad: true for a kick played with the second pedal (Expert Plus).
+            public List<bool> Second = new List<bool>();
             public int Mask;
             public bool Star;
             public bool StarStart;
@@ -50,6 +52,11 @@ namespace YargAccess
         static DrumsEngine _engine;
         static GameManager _gm;
         static bool _fiveLane, _pro;
+        // Drum hit bar sounds: Expert Plus splits the kick between the feet; Lefty Flip swaps the sides.
+        static bool _splitKick, _lefty;
+        static int _hi;
+        static double _lastHbTime = -999;
+        static int _lastHbMask;
         static readonly List<Event> _events = new List<Event>();
         static readonly List<int> _order = new List<int>();
         static int _ei;
@@ -132,6 +139,8 @@ namespace YargAccess
                     var inst = p.Player.Profile.CurrentInstrument;
                     _fiveLane = inst == Instrument.FiveLaneDrums;
                     _pro = inst == Instrument.ProDrums;
+                    _splitKick = p.Player.Profile.CurrentDifficulty == YARG.Core.Difficulty.ExpertPlus;
+                    _lefty = p.Player.Profile.LeftyFlip;
                     _keyName = HighwaySound.ApplyKey(_gm.Chart);
                     BuildLanePans();
                     Wire(notes);
@@ -308,6 +317,7 @@ namespace YargAccess
                     // Ghost: soft with a whisper. Accent: loud with a crack, so the two are easy to tell apart.
                     e.Volumes.Add(c.IsGhost ? 0.35f : c.IsAccent ? 1f : 0.75f);
                     e.Marks.Add(c.IsGhost ? 1 : c.IsAccent ? 2 : 0);
+                    e.Second.Add(c.IsDoubleKick);
                     if (c.Pad >= 0 && c.Pad < 30) e.Mask |= 1 << c.Pad;
                 }
                 if (e.Pads.Count == 0) continue;
@@ -357,7 +367,7 @@ namespace YargAccess
                     break;
                 }
             }
-            _li = _fi = 0;
+            _li = _fi = _hi = 0;
             _builtLook = CueLead.Key(true);
             _builtSpeed = speed;
             _ei = 0;
@@ -397,6 +407,12 @@ namespace YargAccess
                     if (e.Time > now) Fire(e, e.Lead);
                     _ei++;
                 }
+                // The hit bar sound: at the moment each note reaches the hit bar, after its sound ahead.
+                while (_hi < _events.Count && _events[_hi].Time <= now)
+                {
+                    var e = _events[_hi++];
+                    if (e.Time > now - 0.05 && ModSettings.DrumHitBarOn && !e.HasCall) HitBar(e);
+                }
                 while (_li < _lanes.Count && _lanes[_li].Cue <= now)
                 {
                     var l = _lanes[_li++];
@@ -417,6 +433,10 @@ namespace YargAccess
             Silence();
             _ei = 0;
             while (_ei < _order.Count && _events[_order[_ei]].Cue <= now) _ei++;
+            _hi = 0;
+            while (_hi < _events.Count && _events[_hi].Time <= now) _hi++;
+            _lastHbTime = -999;
+            _lastHbMask = 0;
             _li = 0;
             while (_li < _lanes.Count && _lanes[_li].End <= now) _li++;
             _fi = 0;
@@ -459,6 +479,34 @@ namespace YargAccess
             }
             if (e.StarStart && HighwaySound.PhraseMakesReady(_engine, active)) { _lastSpark = e.Time; CueBank.Play("spstart", 0.8f); }
             else if (e.Star && e.Time - _lastSpark >= 0.15) { _lastSpark = e.Time; CueBank.Play("spnote", 0.8f); }
+        }
+
+        // How far to the side the kick sounds when Expert Plus splits it between the feet.
+        const float KickSplitPan = 0.5f;
+
+        static float KickPan(bool second)
+        {
+            if (!_splitKick) return 0f;
+            float pan = second ? -KickSplitPan : KickSplitPan;
+            return _lefty ? -pan : pan;
+        }
+
+        static void HitBar(Event e)
+        {
+            bool perPad = ModSettings.DrumHitBarPerPad;
+            // A repeat of the same pads within a few milliseconds is one sound, as with the sounds ahead.
+            bool soon = e.Time - _lastHbTime < MinGap;
+            if (soon && (e.Mask & ~_lastHbMask) == 0) return;
+            _lastHbMask = soon ? _lastHbMask | e.Mask : e.Mask;
+            _lastHbTime = e.Time;
+            for (int i = 0; i < e.Pads.Count; i++)
+            {
+                int pad = e.Pads[i];
+                float pan = pad == 0 ? KickPan(e.Second[i]) : PanOf(pad);
+                // A ghost note is softer and an accent is louder, as with the sounds ahead.
+                float volume = 0.3f + 0.8f * e.Volumes[i];
+                CueBank.PlayDrumHitBar(SoundOf(pad), perPad, pan, volume);
+            }
         }
 
         static void LogSummary()

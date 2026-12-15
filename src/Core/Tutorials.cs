@@ -895,6 +895,11 @@ namespace YargAccess
                     + "Every note plays its own pads, repeated ones too, so a beat sounds the way it is played. On Expert that gets busy; learning it by ear is the point."),
                     Loc.T("With Listen and Repeat on, each pattern plays its pads first; then hit the same pads in the same rhythm, in time with the song. "
                     + "Pads hit together sound together. A ghost note plays softly with a whisper, and an accent plays loudly with a sharp crack. The hits you play back have no sound of their own, only the hit or miss sound."))
+                .Page(Loc.T("Drum hit bar sounds"),
+                    Loc.T("Drum Hit Bar Sounds adds a short sound at the exact moment each note reaches the hit bar, after the note's own sound ahead of it, so you can hit on it. "
+                    + "Off is the default. Click is the same click for every pad, in the pad's lane. Per pad gives each pad its own sound: the cymbals are softer and duller, and the kick is a low thud. "
+                    + "On Expert Plus the kick is split between your feet: the main pedal sounds on the right and the second pedal on the left, and Lefty Flip in your profile swaps them. "
+                    + "Its volume is on the Drum Volumes page. Listen and Repeat does not use it."))
                 .Page(Loc.T("Flams, rolls and swells"),
                     Loc.T("A flam is two pads hit a split second apart, one hand just behind the other: both pads play, the second right after the first. Hit them almost together. "
                     + "A roll is one pad hit quickly: its sound repeats fast, so keep hitting that pad, fast and steady, until it stops. "

@@ -80,6 +80,8 @@ namespace YargAccess
         public static bool HoldReleasesFollowLookAhead => !ListenAndRepeat;
         // The hit bar cue: Classic sweep or Lane lead-in (Play What You Hear only; Listen and Repeat keeps the classic sweep).
         public static NamedDropdown HitBarCue { get; private set; }
+        // The drum hit bar sound: Off, one Click for every pad, or a sound for each Pad.
+        public static NamedDropdown DrumHitBar { get; private set; }
         public static NamedDropdown LeadInStart { get; private set; }
         public static NamedDropdown LeadInLength { get; private set; }
         public static NamedDropdown LeadInNoise { get; private set; }
@@ -117,6 +119,8 @@ namespace YargAccess
         {
             get { int n; return LeadInNoise != null && int.TryParse(LeadInNoise.Value, out n) ? n : 0; }
         }
+        public static bool DrumHitBarOn => DrumHitBar != null && DrumHitBar.Value != "off" && !ListenAndRepeat;
+        public static bool DrumHitBarPerPad => DrumHitBar != null && DrumHitBar.Value == "pad";
         public static bool LaneLeadIn => HitBarCue != null && HitBarCue.Value == "lane" && !ListenAndRepeat;
         public static int LeadInStartPercent
         {
@@ -267,6 +271,7 @@ namespace YargAccess
             Disable("DrumLookAheadCount", hearOnly);
             Disable("LargerBars", () => hearOnly() ?? (CueLead.IsBar(false) || CueLead.IsBar(true) ? null : Loc.T("needs a Bar Look-ahead")));
             Disable("HitBarCue", hearOnly);
+            Disable("DrumHitBar", hearOnly);
             Disable("LeadInStart", hearOnly);
             Disable("LeadInLength", hearOnly);
             Disable("LeadInNoise", hearOnly);
@@ -340,6 +345,15 @@ namespace YargAccess
             CueRepeats = new ToggleSetting(repeats.Value, v => { repeats.Value = v; Save(); });
             Register("CueRepeats", Loc.T("Cue Repeated Notes"),
                 Loc.T("On: every note plays its sound ahead. Off: a run of the same fret or chord plays only the first one and holds its sound through the run, so busy passages stay readable: keep the fret down and strum on the hit bar sounds. Drums always play every note."), CueRepeats);
+
+            var drumHitBar = _category.CreateEntry("DrumHitBar", "off");
+            if (drumHitBar.Value != "off" && drumHitBar.Value != "click" && drumHitBar.Value != "pad") drumHitBar.Value = "off";
+            DrumHitBar = new NamedDropdown(drumHitBar.Value, v => { drumHitBar.Value = v; Save(); Audio.CueBank.PlayDrumHitBarPreview(v); });
+            DrumHitBar.Add("off", Loc.T("Off"));
+            DrumHitBar.Add("click", Loc.T("Click"));
+            DrumHitBar.Add("pad", Loc.T("Per pad"));
+            Register("DrumHitBar", Loc.T("Drum Hit Bar Sounds"),
+                Loc.T("A short sound at the exact moment each drum note reaches the hit bar, after the note's own sound ahead of it: hit on it. Off: drums have only the sound ahead. Click: the same short click for every pad, in the pad's lane. Per pad: each pad has its own short sound in its lane, the cymbals softer, and the kick a low thud. On Expert Plus the kick is split between your feet: the main pedal on the right and the second pedal on the left, swapped if Lefty Flip is on in your profile. Its volume is on the Drum Volumes page. Listen and Repeat does not use it."), DrumHitBar);
 
             // Which key the note sounds play in. Same key for every song is the upstream default (A minor
             // pentatonic); Follow the song's key works the key out from the chart and follows its key changes.
