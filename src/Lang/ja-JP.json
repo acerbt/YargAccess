@@ -1793,5 +1793,13 @@
   "Evens out how loud the pitched cues seem across the range. To the ear, low tones are quieter than middle ones at the same level, and very high tones sound sharp and loud, so this raises the lowest cues and softens the highest. Gentle does half as much as Strong. It works from the pitch of each sound: the note sounds, the lane lead-ins, the drum and pro keys sounds and the vocal pitch guide. A low cue can only be raised as far as a sound can go without distorting. Off is how the mod has always sounded.": "音程のあるキューが音域全体でどれだけ大きく聞こえるかをそろえます。耳には、同じレベルでも低い音は中音より小さく聞こえ、とても高い音は鋭く大きく聞こえるので、いちばん低いキューを上げ、いちばん高いキューを和らげます。控えめは、強めの半分の効果です。各音の高さに基づいて働き、ノーツの音、レーンのリードイン、ドラムとプロキーの音、ボーカルのピッチガイドが対象です。低いキューは、音が歪まない範囲までしか上げられません。オフは、これまでどおりのMODの音です。",
   "Gentle": "控えめ",
   "Loudness Balance": "音量バランス",
-  "Strong": "強め"
+  "Strong": "強め",
+  "Drum hit bar, blue cymbal (Per pad): like the blue pad's sound but slightly duller, as a cymbal pad is": "ドラムの判定ライン、青のシンバル(パッドごと):青のパッドの音に似ていますが、シンバルパッドらしく少しこもっています",
+  "Drum hit bar, blue pad (Per pad): a short tap as a note for the blue pad reaches the hit bar, with a little more bright attack than yellow": "ドラムの判定ライン、青のパッド(パッドごと):青のパッドのノーツが判定ラインに届くときの短いタップ音。黄より少し明るいアタックがあります",
+  "Drum hit bar, green cymbal (Per pad): like the green pad's sound but slightly duller, as a cymbal pad is": "ドラムの判定ライン、緑のシンバル(パッドごと):緑のパッドの音に似ていますが、シンバルパッドらしく少しこもっています",
+  "Drum hit bar, green pad (Per pad): a short tap as a note for the green pad reaches the hit bar, with the most bright attack of the pads so it is as clear as yellow": "ドラムの判定ライン、緑のパッド(パッドごと):緑のパッドのノーツが判定ラインに届くときの短いタップ音。パッドの中でいちばん明るいアタックがあり、黄と同じくらいはっきり聞こえます",
+  "Drum hit bar, kick (Per pad): a short low knock with a sharp click as a kick note reaches the hit bar. On Expert Plus the second pedal plays on the left": "ドラムの判定ライン, キック (パッドごと): キックのノーツが判定ラインに届くときの、鋭いクリックのある短い低いノック音。Expert Plusでは2つ目のペダルは左で鳴ります",
+  "Drum hit bar, red pad (Per pad): a short crack as a note for the red pad reaches the hit bar": "ドラムの判定ライン、赤のパッド(パッドごと):赤のパッドのノーツが判定ラインに届くときの短い破裂音",
+  "Drum hit bar, yellow cymbal (Per pad): like the yellow pad's sound but slightly duller, as a cymbal pad is": "ドラムの判定ライン、黄のシンバル(パッドごと):黄のパッドの音に似ていますが、シンバルパッドらしく少しこもっています",
+  "Drum hit bar, yellow pad (Per pad): a short tap as a note for the yellow pad reaches the hit bar, the reference the others are matched to": "ドラムの判定ライン、黄のパッド(パッドごと):黄のパッドのノーツが判定ラインに届くときの短いタップ音。ほかのパッドはこれに合わせています"
 }
