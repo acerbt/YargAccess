@@ -116,19 +116,22 @@ namespace YargAccess
             return true;
         }
 
-        // Reduced Note Frequency: no two kept notes closer than the gap for the level, in note lengths so it
-        // follows the tempo. When two notes are too close, the one on the stronger beat position stays.
+        // Reduced Note Frequency: no two kept notes closer than the gap for the level, in seconds, so a fast song
+        // is thinned as much as a slow one (eighth notes at 200 BPM feel like sixteenths at 100). The gaps are
+        // the sixteenth, eighth and quarter note of a 120 BPM song. When two notes are too close, the one on the
+        // stronger beat position stays.
         static int Thin(InstrumentDifficulty<GuitarNote> track, SyncTrack sync, int level)
         {
             uint res = sync.Resolution;
             if (res < 4) return 0;
-            uint gap = level == 1 ? res / 4 : level == 2 ? res / 2 : res;
+            // A hair under the gap so notes exactly on it (sixteenths at 120 BPM) are not caught by rounding.
+            double gap = (level == 1 ? 0.125 : level == 2 ? 0.25 : 0.5) - 0.002;
             var notes = track.Notes;
             int n = notes.Count, dropped = 0, last = -1;
             var keep = new bool[n];
             for (int i = 0; i < n; i++)
             {
-                if (last < 0 || notes[i].Tick - notes[last].Tick >= gap) { keep[i] = true; last = i; continue; }
+                if (last < 0 || notes[i].Time - notes[last].Time >= gap) { keep[i] = true; last = i; continue; }
                 if (Strength(notes[i].Tick, res) > Strength(notes[last].Tick, res)) { keep[last] = false; keep[i] = true; last = i; }
             }
             for (int i = 0; i < n; i++) if (!keep[i]) dropped++;
