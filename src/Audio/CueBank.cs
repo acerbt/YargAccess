@@ -667,12 +667,20 @@ namespace YargAccess.Audio
         }
 
         // padId is the pad's sound id; with perPad off every pad gets the same click.
-        public static int PlayDrumHitBar(string padId, bool perPad, float pan, float volume)
+        // delayMs is a few milliseconds of silence before the sound, built into the sample so it is exact: pads
+        // hit together are spread across it so their noise bursts do not add up in phase.
+        public static int PlayDrumHitBar(string padId, bool perPad, float pan, float volume, int delayMs = 0)
         {
             if (!EnsureLoaded()) return 0;
-            string key = perPad ? padId : "click";
+            string id = perPad ? padId : "click";
+            string key = delayMs > 0 ? id + ":" + delayMs : id;
             int sample;
-            if (!_hitBar.TryGetValue(key, out sample)) _hitBar[key] = sample = CuePlayer.Load(HitBarSound(key));
+            if (!_hitBar.TryGetValue(key, out sample))
+            {
+                var data = HitBarSound(id);
+                if (delayMs > 0) data = Synth.Overlay(new float[0], data, delayMs / 1000.0);
+                _hitBar[key] = sample = CuePlayer.Load(data);
+            }
             var c = Get("drumhitbar");
             return CuePlayer.Play(sample, pan, volume * c.Volume * MasterVolume);
         }

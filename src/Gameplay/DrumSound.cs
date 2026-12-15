@@ -508,6 +508,9 @@ namespace YargAccess
         // How far to the side the kick sounds when Expert Plus splits it between the feet.
         const float KickSplitPan = 0.5f;
 
+        // The gap between pads hit together, for each lane further right.
+        const int PadStaggerMs = 3;
+
         static float KickPan(bool second)
         {
             if (!_splitKick) return 0f;
@@ -546,7 +549,17 @@ namespace YargAccess
                 float pan = pad == 0 ? KickPan(e.Second[i]) : PanOf(pad);
                 // A ghost note is softer; everything else is full level, since the sounds are already as loud as they go.
                 float volume = e.Volumes[i] < 0.5f ? 0.7f : 1f;
-                CueBank.PlayDrumHitBar(SoundOf(pad), perPad, pan, volume);
+                // Pads hit together are spread a few milliseconds apart, left to right, so their noise bursts
+                // do not add up in phase and hide each other. A pad hit alone, and the kick, are exact.
+                int rank = 0;
+                if (pad != 0)
+                    for (int j = 0; j < e.Pads.Count; j++)
+                    {
+                        if (j == i || e.Pads[j] == 0) continue;
+                        float other = PanOf(e.Pads[j]);
+                        if (other < pan || (other == pan && j < i)) rank++;
+                    }
+                CueBank.PlayDrumHitBar(SoundOf(pad), perPad, pan, volume, rank * PadStaggerMs);
             }
         }
 
