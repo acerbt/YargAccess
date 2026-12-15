@@ -547,7 +547,7 @@ namespace YargAccess
                 // A ghost note is softer and an accent is louder, as with the sounds ahead.
                 float volume = 0.3f + 0.8f * e.Volumes[i];
                 // The kick is lower and harder to hear than the pads, so it plays a little louder.
-                if (pad == 0) volume *= 1.4f;
+                if (pad == 0) volume *= 1.25f;
                 CueBank.PlayDrumHitBar(SoundOf(pad), perPad, pan, volume);
             }
         }

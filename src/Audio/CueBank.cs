@@ -633,6 +633,7 @@ namespace YargAccess.Audio
         // The drum hit bar sounds: short noise bursts that mark the exact moment a drum note reaches the hit bar.
         // They do not depend on the key, so they are made when first needed and kept until Rebuild.
         static readonly Dictionary<string, int> _hitBar = new Dictionary<string, int>();
+        const float HitBarGain = 2f;
 
         static float[] HitBarSound(string id)
         {
@@ -671,7 +672,9 @@ namespace YargAccess.Audio
             int sample;
             if (!_hitBar.TryGetValue(key, out sample)) _hitBar[key] = sample = CuePlayer.Load(HitBarSound(key));
             var c = Get("drumhitbar");
-            return CuePlayer.Play(sample, pan, volume * c.Volume * MasterVolume);
+            // 100 percent is twice the sample's level (about 6 dB), so the sounds can sit above the song, as the
+            // guitar hit bar click does. Channel volumes above 1 work, as in Scaled in CuePlayer.
+            return CuePlayer.Play(sample, pan, volume * HitBarGain * c.Volume * MasterVolume);
         }
 
         // Heard when Drum Hit Bar Sounds changes: the click, or the snare's own sound for Per pad.
