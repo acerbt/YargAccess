@@ -6,13 +6,14 @@ using YARG.Gameplay;
 namespace YargAccess
 {
     // Says each time signature change before it comes: a bar before ("7 4 time next bar"), or more bars
-    // when one bar is under 1.5 s ("7 4 time in 2 bars"). A change to the same signature is not said. Off with Speech During Songs Off
+    // when one bar is under 1.5 s ("7 4 time in 2 bars"). Quick says "7 4 next" or "7 4 in 2", a second ahead. A change to the same signature is not said. Off with Speech During Songs Off
     // or Announce Time Signatures off.
     public static class TimeSignatureSpeech
     {
-        struct Change { public double At; public uint Numerator, Denominator; public int Bars; }
+        struct Change { public double At; public uint Numerator, Denominator; public int Bars; public bool Quick; }
 
-        const double Lead = 1.5; // seconds: about as long as the line takes to say
+        // Seconds ahead: about as long as the line takes to say, so the quick line is said a little later.
+        const double Lead = 1.5, QuickLead = 1.0;
 
         static GameManager _gm;
         static List<Change> _changes;
@@ -58,8 +59,10 @@ namespace YargAccess
                 {
                     var c = _changes[_ci];
                     if (c.At > now - 0.25)
-                        Captions.Say(c.Bars <= 1 ? Loc.F("{0} {1} time next bar", c.Numerator, c.Denominator)
-                            : Loc.F("{0} {1} time in {2} bars", c.Numerator, c.Denominator, c.Bars), false);
+                        Captions.Say(c.Quick
+                            ? (c.Bars <= 1 ? Loc.F("{0} {1} next", c.Numerator, c.Denominator) : Loc.F("{0} {1} in {2}", c.Numerator, c.Denominator, c.Bars))
+                            : (c.Bars <= 1 ? Loc.F("{0} {1} time next bar", c.Numerator, c.Denominator)
+                                : Loc.F("{0} {1} time in {2} bars", c.Numerator, c.Denominator, c.Bars)), false);
                     _ci++;
                 }
             }
@@ -72,6 +75,8 @@ namespace YargAccess
             var list = new List<Change>();
             var ts = sync.TimeSignatures;
             if (ts == null) return list;
+            bool quick = ModSettings.TimeSignatureQuick;
+            double lead = quick ? QuickLead : Lead;
             uint res = sync.Resolution > 0 ? sync.Resolution : 480;
             for (int i = 1; i < ts.Count; i++)
             {
@@ -87,13 +92,13 @@ namespace YargAccess
                 // starts.
                 uint tick = cur.Tick;
                 int bars = 0;
-                while (tick >= prev.Tick + bar && (bars == 0 || cur.Time - sync.TickToTime(tick) < Lead))
+                while (tick >= prev.Tick + bar && (bars == 0 || cur.Time - sync.TickToTime(tick) < lead))
                 {
                     tick -= bar;
                     bars++;
                 }
                 if (bars == 0) { tick = prev.Tick; bars = 1; }
-                list.Add(new Change { At = sync.TickToTime(tick), Numerator = cur.Numerator, Denominator = cur.Denominator, Bars = bars });
+                list.Add(new Change { At = sync.TickToTime(tick), Numerator = cur.Numerator, Denominator = cur.Denominator, Bars = bars, Quick = quick });
             }
             list.Sort((a, b) => a.At.CompareTo(b.At));
             return list;

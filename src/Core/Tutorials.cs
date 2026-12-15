@@ -830,6 +830,11 @@ namespace YargAccess
                     Loc.T("Announce Time Signatures says when the song is about to change time signature, for example 7 4 time next bar, or in 2 bars when the bars are short. It is quiet when Speech During Songs is Off. "
                     + "Cue Repeated Notes is off at first: a run of the same fret or chord plays only its first note and holds its sound through the run. "
                     + "Turn it on to hear every note. Drums always play every note.")))
+                .Page(Loc.T("Time signature announcements"),
+                    Loc.T("Announce Time Signatures says when the song is about to change time signature. Time Signature Announcement Style picks how it says it. "
+                    + "Regular says it in full, for example 7 4 time next bar, or 7 4 time in 2 bars when the bars are short. "
+                    + "Quick says 7 4 next, or 7 4 in 2, which is shorter to listen to in a busy passage and is said a little later. "
+                    + "Both are quiet when Speech During Songs is Off. A change of style takes effect from the next song."))
                 .Page(Loc.T("Removing barriers"),
                     J(Loc.T("These settings remove barriers. You can stay on a harder difficulty for its rhythms and use of every button, and take away only the one thing in your way, instead of dropping to an easier one. They are for players who can't hold a button down or who need that time to move between fret positions, who can't easily press several buttons at once, who have trouble hearing chord combinations, or who can't play notes that quickly."),
                     Loc.T("Three settings take away one barrier each from your guitar, bass or keys part. "

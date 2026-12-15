@@ -1801,5 +1801,13 @@
   "Drum hit bar, kick (Per pad): a short low knock with a sharp click as a kick note reaches the hit bar. On Expert Plus the second pedal plays on the left": "드럼 히트 바, 킥 (패드별): 킥 노트가 히트 바에 닿을 때 나는, 날카로운 클릭이 있는 짧고 낮은 노크 소리. Expert Plus에서는 두 번째 페달이 왼쪽에서 소리 납니다",
   "Drum hit bar, red pad (Per pad): a short crack as a note for the red pad reaches the hit bar": "드럼 히트 바, 빨강 패드(패드별): 빨강 패드의 노트가 히트 바에 닿을 때 나는 짧은 타격음",
   "Drum hit bar, yellow cymbal (Per pad): like the yellow pad's sound but slightly duller, as a cymbal pad is": "드럼 히트 바, 노랑 심벌(패드별): 노랑 패드 소리와 비슷하지만 심벌 패드답게 조금 더 둔탁합니다",
-  "Drum hit bar, yellow pad (Per pad): a short tap as a note for the yellow pad reaches the hit bar, the reference the others are matched to": "드럼 히트 바, 노랑 패드(패드별): 노랑 패드의 노트가 히트 바에 닿을 때 나는 짧은 탭 소리로, 나머지 패드가 이에 맞춰져 있습니다"
+  "Drum hit bar, yellow pad (Per pad): a short tap as a note for the yellow pad reaches the hit bar, the reference the others are matched to": "드럼 히트 바, 노랑 패드(패드별): 노랑 패드의 노트가 히트 바에 닿을 때 나는 짧은 탭 소리로, 나머지 패드가 이에 맞춰져 있습니다",
+  "Announce Time Signatures is off": "박자표 변경 알림이 꺼져 있음",
+  "Announce Time Signatures says when the song is about to change time signature. Time Signature Announcement Style picks how it says it. Regular says it in full, for example 7 4 time next bar, or 7 4 time in 2 bars when the bars are short. Quick says 7 4 next, or 7 4 in 2, which is shorter to listen to in a busy passage and is said a little later. Both are quiet when Speech During Songs is Off. A change of style takes effect from the next song.": "박자표 변경 알림은 곡의 박자표가 곧 바뀔 때 알려 줍니다. 박자표 알림 방식은 말하는 방법을 고릅니다. 기본은 다음 마디부터 7 4, 마디가 짧으면 2마디 후 7 4처럼 전체를 말합니다. 빠르게는 다음 7 4, 2후 7 4처럼 말해서 바쁜 구간에서도 듣기 짧고 조금 늦게 말합니다. 곡 중 음성이 끔이면 둘 다 말하지 않습니다. 방식을 바꾸면 다음 곡부터 적용됩니다.",
+  "How a time signature change is announced. Regular says it in full, for example \"7 4 time next bar\", or \"7 4 time in 2 bars\" when the bars are short. Quick says \"7 4 next\", or \"7 4 in 2\", which is shorter to listen to in a busy passage and is said a little later. Needs Announce Time Signatures on. Takes effect from the next song.": "박자표 변경을 어떻게 알려 줄지 정합니다. 기본은 \"다음 마디부터 7 4\", 마디가 짧으면 \"2마디 후 7 4\"처럼 전체를 말합니다. 빠르게는 \"다음 7 4\"나 \"2후 7 4\"처럼 말해서 바쁜 구간에서도 듣기 짧고 조금 늦게 말합니다. 박자표 변경 알림이 켜져 있어야 합니다. 다음 곡부터 적용됩니다.",
+  "Quick": "빠르게",
+  "Time Signature Announcement Style": "박자표 알림 방식",
+  "Time signature announcements": "박자표 알림",
+  "{0} {1} in {2}": "{2}후 {0} {1}",
+  "{0} {1} next": "다음 {0} {1}"
 }

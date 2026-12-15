@@ -1801,5 +1801,13 @@
   "Drum hit bar, kick (Per pad): a short low knock with a sharp click as a kick note reaches the hit bar. On Expert Plus the second pedal plays on the left": "ドラムの判定ライン, キック (パッドごと): キックのノーツが判定ラインに届くときの、鋭いクリックのある短い低いノック音。Expert Plusでは2つ目のペダルは左で鳴ります",
   "Drum hit bar, red pad (Per pad): a short crack as a note for the red pad reaches the hit bar": "ドラムの判定ライン、赤のパッド(パッドごと):赤のパッドのノーツが判定ラインに届くときの短い破裂音",
   "Drum hit bar, yellow cymbal (Per pad): like the yellow pad's sound but slightly duller, as a cymbal pad is": "ドラムの判定ライン、黄のシンバル(パッドごと):黄のパッドの音に似ていますが、シンバルパッドらしく少しこもっています",
-  "Drum hit bar, yellow pad (Per pad): a short tap as a note for the yellow pad reaches the hit bar, the reference the others are matched to": "ドラムの判定ライン、黄のパッド(パッドごと):黄のパッドのノーツが判定ラインに届くときの短いタップ音。ほかのパッドはこれに合わせています"
+  "Drum hit bar, yellow pad (Per pad): a short tap as a note for the yellow pad reaches the hit bar, the reference the others are matched to": "ドラムの判定ライン、黄のパッド(パッドごと):黄のパッドのノーツが判定ラインに届くときの短いタップ音。ほかのパッドはこれに合わせています",
+  "Announce Time Signatures is off": "拍子の変化を読み上げるがオフ",
+  "Announce Time Signatures says when the song is about to change time signature. Time Signature Announcement Style picks how it says it. Regular says it in full, for example 7 4 time next bar, or 7 4 time in 2 bars when the bars are short. Quick says 7 4 next, or 7 4 in 2, which is shorter to listen to in a busy passage and is said a little later. Both are quiet when Speech During Songs is Off. A change of style takes effect from the next song.": "拍子の変化を読み上げるは、曲の拍子が変わる前にそれを知らせます。拍子の読み上げスタイルで言い方を選びます。標準は、次の小節から7分の4拍子、小節が短いときは2小節後に7分の4拍子のように、全部を読み上げます。短めは、次は7分の4、2小節後に7分の4のように言うので、忙しい部分でも聞きやすく、少し遅れて読み上げます。曲中の読み上げがオフのときは、どちらも読み上げません。スタイルの変更は次の曲から有効です。",
+  "How a time signature change is announced. Regular says it in full, for example \"7 4 time next bar\", or \"7 4 time in 2 bars\" when the bars are short. Quick says \"7 4 next\", or \"7 4 in 2\", which is shorter to listen to in a busy passage and is said a little later. Needs Announce Time Signatures on. Takes effect from the next song.": "拍子の変化の読み上げ方を選びます。標準は、「次の小節から7分の4拍子」や、小節が短いときの「2小節後に7分の4拍子」のように全部を読み上げます。短めは、「次は7分の4」や「2小節後に7分の4」のように言うので、忙しい部分でも聞きやすく、少し遅れて読み上げます。拍子の変化を読み上げるがオンのときに使われます。次の曲から有効です。",
+  "Quick": "短め",
+  "Time Signature Announcement Style": "拍子の読み上げスタイル",
+  "Time signature announcements": "拍子の読み上げ",
+  "{0} {1} in {2}": "{2}後に{1}分の{0}",
+  "{0} {1} next": "次は{1}分の{0}"
 }

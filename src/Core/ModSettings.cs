@@ -165,6 +165,9 @@ namespace YargAccess
         // Changes when anything the lead-ins are scheduled or made from changes.
         public static string LeadInKey => (LaneLeadIn ? "lane" : "classic") + ":" + LeadInStartPercent + ":" + (int) Math.Round(LeadInSeconds * 1000);
         public static ToggleSetting TimeSignatureSpeech { get; private set; }
+        // How a time signature change is announced: Regular, in full, or Quick, shorter and said a little later.
+        public static NamedDropdown TimeSignatureStyle { get; private set; }
+        public static bool TimeSignatureQuick => TimeSignatureStyle != null && TimeSignatureStyle.Value == "quick";
         public static ToggleSetting PitchGuide { get; private set; }
         public static ToggleSetting PitchFeedback { get; private set; }
 
@@ -326,6 +329,7 @@ namespace YargAccess
             Disable("LookAheadCount", hearOnly);
             Disable("DrumLookAheadCount", hearOnly);
             Disable("BeatTickInterval", () => BeatTicks.Value ? null : Loc.T("Beat Ticks is off"));
+            Disable("TimeSignatureStyle", () => TimeSignatureSpeech.Value ? null : Loc.T("Announce Time Signatures is off"));
             Disable("LargerBars", () => hearOnly() ?? (CueLead.IsBar(false) || CueLead.IsBar(true) ? null : Loc.T("needs a Bar Look-ahead")));
             Disable("HitBarCue", hearOnly);
             Disable("DrumHitBar", hearOnly);
@@ -408,6 +412,14 @@ namespace YargAccess
             TimeSignatureSpeech = new ToggleSetting(tsig.Value, v => { tsig.Value = v; Save(); });
             Register("TimeSignatureSpeech", Loc.T("Announce Time Signatures"),
                 Loc.T("A bar before the song changes time signature, says the new one, for example \"7 4 time next bar\". Not said when Speech During Songs is Off."), TimeSignatureSpeech);
+
+            var tsigStyle = _category.CreateEntry("TimeSignatureStyle", "regular");
+            if (tsigStyle.Value != "regular" && tsigStyle.Value != "quick") tsigStyle.Value = "regular";
+            TimeSignatureStyle = new NamedDropdown(tsigStyle.Value, v => { tsigStyle.Value = v; Save(); });
+            TimeSignatureStyle.Add("regular", Loc.T("Regular"));
+            TimeSignatureStyle.Add("quick", Loc.T("Quick"));
+            Register("TimeSignatureStyle", Loc.T("Time Signature Announcement Style"),
+                Loc.T("How a time signature change is announced. Regular says it in full, for example \"7 4 time next bar\", or \"7 4 time in 2 bars\" when the bars are short. Quick says \"7 4 next\", or \"7 4 in 2\", which is shorter to listen to in a busy passage and is said a little later. Needs Announce Time Signatures on. Takes effect from the next song."), TimeSignatureStyle);
 
             var repeats = _category.CreateEntry("CueRepeats", false);
             CueRepeats = new ToggleSetting(repeats.Value, v => { repeats.Value = v; Save(); });
