@@ -837,6 +837,8 @@ namespace YargAccess
                     + "No Simultaneous Notes turns each chord into one button: the button that stays still between chords is dropped and the one that moves is kept, and Highest priority or Lowest priority decides when more than one moves. "
                     + "No Holds makes every held note as short as a tap. "
                     + "A part changed this way cannot be a full combo, and its score is lower because notes or sustain points are gone. They take effect from the next song.")))
+                .Page(Loc.T("Loudness Balance"),
+                    Loc.T("Cue Loudness Balance evens out how loud the pitched cues seem. At the same level, low tones sound quieter than middle ones, and very high tones sound sharp and loud. Gentle and Strong raise the lowest cues and soften the highest ones, Strong twice as much as Gentle. It is off at first, and it works on the note sounds, the lane lead-ins, the drum and pro keys sounds and the vocal pitch guide."))
                 .Page(Loc.T("Mono Sound"),
                     Loc.T("Each lane's sound plays in its own place, from far left for the leftmost lane to far right for the rightmost. "
                     + "If you hear with one ear or play on one speaker, turn on Mono Sound: every cue then plays in the centre, the same in both ears. "

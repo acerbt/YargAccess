@@ -8,6 +8,33 @@ namespace YargAccess.Audio
 
         public static double MidiToHz(double midi) => 440.0 * Math.Pow(2.0, (midi - 69.0) / 12.0);
 
+        // Loudness balance. To the ear a low tone is quieter than a middle one at the same level, and a very high
+        // tone sounds sharp and loud. Weight() returns the peak a pitched sound should be made at: lows raised by
+        // half the A-weighting difference from 1 kHz (up to 9 dB), nothing between 1 and 1.5 kHz, and highs lowered
+        // by 3 dB an octave above 1.5 kHz (up to 9 dB), all times the setting's amount (0 off, 0.5 gentle, 1 strong).
+        // A raised sound is never made louder than a sample can be.
+        static double BalanceDb(double f)
+        {
+            if (f <= 0) return 0;
+            if (f < 1000)
+            {
+                double f2 = f * f;
+                double ra = 12194.0 * 12194.0 * f2 * f2 / ((f2 + 20.6 * 20.6) * Math.Sqrt((f2 + 107.7 * 107.7) * (f2 + 737.9 * 737.9)) * (f2 + 12194.0 * 12194.0));
+                double a = 20 * Math.Log10(ra) + 2.0;
+                return Math.Min(9.0, -0.5 * a);
+            }
+            if (f > 1500) return -Math.Min(9.0, 3.0 * Math.Log(f / 1500.0, 2.0));
+            return 0;
+        }
+
+        public static double Weight(double f, double peak)
+        {
+            double amount = ModSettings.LoudnessBalanceAmount;
+            if (amount <= 0) return peak;
+            double w = peak * Math.Pow(10.0, BalanceDb(f) * amount / 20.0);
+            return Math.Min(w, Math.Max(0.98, peak));
+        }
+
         public static float[] Tone(double f, double seconds, double attack, double decay, double bright, double peak)
         {
             int n = Frames(seconds);
@@ -19,7 +46,7 @@ namespace YargAccess.Audio
                 if (attack > 0 && t < attack) env *= t / attack;
                 d[i] = (float) (env * Wave(2 * Math.PI * f * t, bright));
             }
-            return Finish(d, peak);
+            return Finish(d, Weight(f, peak));
         }
 
         public static float[] Loop(double f, double bright, double peak)
@@ -28,7 +55,7 @@ namespace YargAccess.Audio
             int k = Math.Max(1, (int) Math.Round(f));
             var d = new float[n];
             for (int i = 0; i < n; i++) d[i] = (float) Wave(2 * Math.PI * k * i / n, bright);
-            Normalize(d, peak);
+            Normalize(d, Weight(f, peak));
             return d;
         }
 
@@ -122,7 +149,7 @@ namespace YargAccess.Audio
                 phase += 2 * Math.PI * f / Rate;
                 d[i] = (float) (env * (Wave(phase, 0.7) + (noise > 0 ? noise * hiss[i] : 0)));
             }
-            return Finish(d, peak);
+            return Finish(d, Weight(f, peak));
         }
 
         public static float[] Slur(double f0, double f1, double seconds, double glide, double attack, double decay, double bright, double peak)
@@ -139,7 +166,7 @@ namespace YargAccess.Audio
                 if (attack > 0 && t < attack) env *= t / attack;
                 d[i] = (float) (env * Wave(phase, bright));
             }
-            return Finish(d, peak);
+            return Finish(d, Weight(f1, peak));
         }
 
         public static float[] Sequence(double[] hz, double spacing, double each, double bright, double peak)
