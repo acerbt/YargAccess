@@ -636,6 +636,13 @@ namespace YargAccess.Audio
         // They do not depend on the key, so they are made when first needed and kept until Rebuild.
         static readonly Dictionary<string, int> _hitBar = new Dictionary<string, int>();
 
+        // A noise burst with a short bright transient over it (2600 Hz, `bright` of the burst's level).
+        static float[] PadBurst(double centre, double seconds, double attack, double decay, double peak, double bright, int seed)
+        {
+            return Synth.Level(Synth.Overlay(Synth.Noise(centre, seconds, attack, decay, 1.0, seed),
+                                             Synth.Noise(2600, 0.012, 0.0002, 0.003, bright, seed + 40), 0), peak);
+        }
+
         static float[] HitBarSound(string id)
         {
             switch (id)
@@ -649,19 +656,21 @@ namespace YargAccess.Audio
                     return Synth.Level(Synth.Overlay(Synth.Overlay(Synth.Glide(190, 75, 0.15, "knock", 0.9),
                                                                    Synth.Noise(650, 0.06, 0.0004, 0.014, 1.0, 173), 0),
                                                      Synth.Noise(1200, 0.015, 0.0003, 0.004, 0.8, 161), 0), 0.98);
-                // The snare: a body burst with a bright rattle over it.
+                // The pads sit close together in pitch, with the yellow pad (700 Hz) as the reference. Each pad
+                // further right has less high-frequency attack of its own, so a short bright transient is added
+                // and made stronger for each pad to the right, so that they all sound about as clear as yellow.
                 case "padred":
-                    return Synth.Level(Synth.Overlay(Synth.Noise(900, 0.06, 0.0004, 0.014, 1.0, 162),
-                                                     Synth.Noise(1800, 0.04, 0.0004, 0.008, 0.4, 163), 0), 0.98);
-                // The toms: the same hard strike, lower for each pad further right.
-                case "padyellow": return Synth.Noise(700, 0.05, 0.0005, 0.012, 0.98, 164);
-                case "padblue": return Synth.Noise(560, 0.055, 0.0005, 0.012, 0.98, 165);
+                    return Synth.Level(Synth.Overlay(Synth.Noise(800, 0.06, 0.0004, 0.014, 1.0, 162),
+                                                     Synth.Noise(1800, 0.04, 0.0004, 0.008, 0.5, 163), 0), 0.98);
+                case "padyellow": return PadBurst(700, 0.05, 0.0005, 0.012, 0.98, 0.15, 164);
+                case "padblue": return PadBurst(640, 0.055, 0.0005, 0.012, 0.98, 0.35, 165);
                 case "padgreen":
-                case "padgreen5": return Synth.Noise(440, 0.06, 0.0005, 0.013, 0.98, 166);
-                // The cymbals: a slower attack, a softer level and a duller burst, like the thicker rubber of a cymbal pad.
-                case "cymyellow": return Synth.Noise(780, 0.07, 0.004, 0.02, 0.6, 167);
-                case "cymblue": return Synth.Noise(620, 0.07, 0.004, 0.02, 0.6, 168);
-                case "cymgreen": return Synth.Noise(500, 0.08, 0.004, 0.022, 0.6, 169);
+                case "padgreen5": return PadBurst(600, 0.06, 0.0005, 0.013, 0.98, 0.55, 166);
+                // The cymbals: a slower attack, a softer level and a duller burst, like the thicker rubber of a
+                // cymbal pad, with the same extra attack for the lanes further right.
+                case "cymyellow": return PadBurst(780, 0.07, 0.004, 0.02, 0.6, 0.12, 167);
+                case "cymblue": return PadBurst(700, 0.07, 0.004, 0.02, 0.6, 0.3, 168);
+                case "cymgreen": return PadBurst(650, 0.08, 0.004, 0.022, 0.6, 0.5, 169);
                 default: return Synth.Noise(1200, 0.04, 0.0005, 0.008, 0.8, 160);
             }
         }
