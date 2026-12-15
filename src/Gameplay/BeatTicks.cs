@@ -64,9 +64,16 @@ namespace YargAccess
             catch (Exception ex) { ModLog.Warn("BeatTicks.Tick", ex); }
         }
 
+        // The song's length in seconds, or a generous cap while the game does not know it yet: on the first
+        // play it can read as zero for a moment, which would otherwise cut the ticks off a few seconds in.
         static double SongSeconds()
         {
-            try { return Math.Max(1.0, _gm.SongLength); } catch { return 36000.0; }
+            try
+            {
+                double len = _gm.SongLength;
+                return len >= 30.0 ? len : 7200.0;
+            }
+            catch { return 7200.0; }
         }
 
         // The ticks of a song. As the chart specifies: its own beat lines, a bar sound on each measure line and a
