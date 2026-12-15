@@ -88,6 +88,10 @@ namespace YargAccess.Audio
                       Meaning = Loc.T("two pads' sounds alternating fast, each in its lane: a swell. Keep hitting the two pads in turn until it stops; the exact timing does not matter. Expert, and Hard on some charts") },
             new Cue { Id = "drumfill", Name = Loc.T("Fill"), Group = "drums", Pan = 0f,
                       Meaning = Loc.T("a slow rise while a fill runs, only when star power can be turned on: play anything, then hit the fill's last note to turn star power on") },
+            new Cue { Id = "drumhitbar", Name = Loc.T("Drum hit bar"), Group = "drums", Pan = 0f,
+                      Meaning = Loc.T("a short sound in the pad's lane at the exact moment a drum note reaches the hit bar, after the note's own sound: hit on it. Click is the same for every pad; Per pad gives each pad its own, the cymbals softer and the kick a low thud. Needs Drum Hit Bar Sounds on") },
+            new Cue { Id = "drumleadin", Name = Loc.T("Drum hit bar, lane lead-in"), Group = "drums", Pan = 0f,
+                      Meaning = Loc.T("a pad's sound an octave up, fading in its lane and cut off by the drum hit bar sound as the note reaches the hit bar: hit on the sound that cuts it off. Needs Drum Hit Bar Cue on Lane lead-in") },
             new Cue { Id = "drumactivator", Name = Loc.T("Star power hit"), Group = "drums", Pan = 0f,
                       Meaning = Loc.T("with the last note of a fill, when star power can be turned on: hitting this note turns star power on") },
             new Cue { Id = "drumghost", Name = Loc.T("Ghost note"), Group = "drums", Pan = -0.75f,
@@ -406,6 +410,8 @@ namespace YargAccess.Audio
                 _drumHits[cyms[i]] = CuePlayer.Load(Hit(sc.Tones[i + 1] + 12, 126 + i));
                 _padHz[cyms[i]] = Synth.MidiToHz(sc.Tones[i + 1] + 12);
             }
+            Get("drumhitbar").Sample = CuePlayer.Load(HitBarSound("click"));
+            Get("drumleadin").Sample = CuePlayer.Load(Shaped("hit", () => Synth.Swell(Synth.MidiToHz(sc.Tones[0]) * 2, 0.3, 0.2, 0, 0.5)));
             Get("drumroll").Sample = CuePlayer.Load(Repeat(RollLoop("padred", false), 2));
             Get("drumswell").Sample = CuePlayer.Load(Repeat(Mix(RollLoop("padred", false), RollLoop("padblue", true)), 2));
             double top = Synth.MidiToHz(sc.SpRoot);
@@ -624,6 +630,77 @@ namespace YargAccess.Audio
             return Shaped("drums", () => Synth.Tone(Synth.MidiToHz(midi), Math.Max(0.22, 3.1 * dec), 0.002, dec, bright, 0.5));
         }
 
+        // The drum hit bar sounds: short noise bursts that mark the exact moment a drum note reaches the hit bar.
+        // They are made as loud as a sample can be (cymbals a little under), because a cue's channel volume
+        // never goes above 1 at full music volume, so the level is in the sample, as with the guitar hit bar click.
+        // They do not depend on the key, so they are made when first needed and kept until Rebuild.
+        static readonly Dictionary<string, int> _hitBar = new Dictionary<string, int>();
+
+        // A noise burst with a short bright transient over it (2600 Hz, `bright` of the burst's level).
+        static float[] PadBurst(double centre, double seconds, double attack, double decay, double peak, double bright, int seed)
+        {
+            return Synth.Level(Synth.Overlay(Synth.Noise(centre, seconds, attack, decay, 1.0, seed),
+                                             Synth.Noise(2600, 0.012, 0.0002, 0.003, bright, seed + 40), 0), peak);
+        }
+
+        static float[] HitBarSound(string id)
+        {
+            switch (id)
+            {
+                case "click": return Synth.Noise(1200, 0.04, 0.0005, 0.008, 0.98, 160);
+                // The kick: a short low thud that falls in pitch, with a beater click on top.
+                case "kick":
+                    // The fall starts at 190 Hz and ends at 75 Hz, high enough to hear on headphones and small
+                    // speakers. Over it, a noise burst like the pads' (about 650 Hz, the old beat tick's) and a
+                    // beater click, so the kick cuts through the song.
+                    return Synth.Level(Synth.Overlay(Synth.Overlay(Synth.Glide(190, 75, 0.15, "knock", 0.9),
+                                                                   Synth.Noise(650, 0.06, 0.0004, 0.014, 1.0, 173), 0),
+                                                     Synth.Noise(1200, 0.015, 0.0003, 0.004, 0.8, 161), 0), 0.98);
+                // The pads sit close together in pitch, with the yellow pad (700 Hz) as the reference. Each pad
+                // further right has less high-frequency attack of its own, so a short bright transient is added
+                // and made stronger for each pad to the right, so that they all sound about as clear as yellow.
+                case "padred":
+                    return Synth.Level(Synth.Overlay(Synth.Noise(800, 0.06, 0.0004, 0.014, 1.0, 162),
+                                                     Synth.Noise(1800, 0.04, 0.0004, 0.008, 0.5, 163), 0), 0.98);
+                case "padyellow": return PadBurst(700, 0.05, 0.0005, 0.012, 0.98, 0.15, 164);
+                case "padblue": return PadBurst(640, 0.055, 0.0005, 0.012, 0.98, 0.35, 165);
+                case "padgreen":
+                case "padgreen5": return PadBurst(600, 0.06, 0.0005, 0.013, 0.98, 0.55, 166);
+                // The cymbals: a slower attack, a softer level and a duller burst, like the thicker rubber of a
+                // cymbal pad, with the same extra attack for the lanes further right.
+                case "cymyellow": return PadBurst(780, 0.07, 0.004, 0.02, 0.6, 0.12, 167);
+                case "cymblue": return PadBurst(700, 0.07, 0.004, 0.02, 0.6, 0.3, 168);
+                case "cymgreen": return PadBurst(650, 0.08, 0.004, 0.022, 0.6, 0.5, 169);
+                default: return Synth.Noise(1200, 0.04, 0.0005, 0.008, 0.8, 160);
+            }
+        }
+
+        // padId is the pad's sound id; with perPad off every pad gets the same click.
+        // delayMs is a few milliseconds of silence before the sound, built into the sample so it is exact: pads
+        // hit together are spread across it so their noise bursts do not add up in phase.
+        public static int PlayDrumHitBar(string padId, bool perPad, float pan, float volume, int delayMs = 0)
+        {
+            if (!EnsureLoaded()) return 0;
+            string id = perPad ? padId : "click";
+            string key = delayMs > 0 ? id + ":" + delayMs : id;
+            int sample;
+            if (!_hitBar.TryGetValue(key, out sample))
+            {
+                var data = HitBarSound(id);
+                if (delayMs > 0) data = Synth.Overlay(new float[0], data, delayMs / 1000.0);
+                _hitBar[key] = sample = CuePlayer.Load(data);
+            }
+            var c = Get("drumhitbar");
+            return CuePlayer.Play(sample, pan, volume * c.Volume * MasterVolume);
+        }
+
+        // Heard when Drum Hit Bar Sounds changes: the click, or the snare's own sound for Per pad.
+        public static void PlayDrumHitBarPreview(string mode)
+        {
+            if (mode == "off") return;
+            PlayDrumHitBar(mode == "pad" ? "padred" : "click", mode == "pad", 0f, 1f);
+        }
+
         // The ghost whisper or accent crack, in the pad's place.
         public static int PlayDrumMark(bool ghost, float pan, float volume)
         {
@@ -694,6 +771,33 @@ namespace YargAccess.Audio
             return CuePlayer.Play(sample, pan, volume * Get("leadin").Volume * MasterVolume);
         }
 
+        // The drum lane lead-in: a pad's sound, an octave up, swelling to the hit. Its own start level and noise.
+        static readonly Dictionary<string, int> _drumLeadIns = new Dictionary<string, int>();
+        static string _drumLeadInSig = "";
+
+        public static int PlayDrumLeadIn(string padId, float pan, double seconds, float volume)
+        {
+            if (!EnsureLoaded()) return 0;
+            double padHz;
+            if (!_padHz.TryGetValue(padId, out padHz)) return 0;
+            int startPct = ModSettings.DrumLeadInStartPercent;
+            int noisePct = ModSettings.DrumLeadInNoisePercent;
+            string sig = startPct + ":" + noisePct + ":" + ModSettings.WaveFor("hit");
+            if (sig != _drumLeadInSig)
+            {
+                foreach (var h in _drumLeadIns.Values) CuePlayer.Free(h);
+                _drumLeadIns.Clear();
+                _drumLeadInSig = sig;
+            }
+            int ms = (int) Math.Round(seconds * 100) * 10;
+            if (ms < 10) return 0;
+            string key = padId + ":" + ms;
+            int sample;
+            if (!_drumLeadIns.TryGetValue(key, out sample))
+                _drumLeadIns[key] = sample = CuePlayer.Load(Shaped("hit", () => Synth.Swell(padHz * 2, ms / 1000.0, startPct / 100.0, noisePct / 100.0, 0.5)));
+            return CuePlayer.Play(sample, pan, volume * Get("drumleadin").Volume * MasterVolume);
+        }
+
         public static float PanOfFret(int fret) => FretPan(fret);
 
         // The click at a lane lead-in's hit point, in the note's lane (the middle of its lanes for a chord).
@@ -711,6 +815,9 @@ namespace YargAccess.Audio
         {
             foreach (var h in _leadIns.Values) CuePlayer.Free(h);
             _leadIns.Clear();
+            foreach (var h in _drumLeadIns.Values) CuePlayer.Free(h);
+            _drumLeadIns.Clear();
+            _drumLeadInSig = "";
         }
 
         static readonly HashSet<string> Shared = new HashSet<string> { "hit", "sweep", "hammeron", "pulloff", "tap", "splevel" };
@@ -740,6 +847,8 @@ namespace YargAccess.Audio
                 _keys.Clear();
                 foreach (var g in _guides.Values) CuePlayer.Free(g);
                 _guides.Clear();
+                foreach (var h in _hitBar.Values) CuePlayer.Free(h);
+                _hitBar.Clear();
                 FreeLeadIns();
                 _leadInSig = "";
                 Use(_bank);
