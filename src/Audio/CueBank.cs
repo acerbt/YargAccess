@@ -631,35 +631,37 @@ namespace YargAccess.Audio
         }
 
         // The drum hit bar sounds: short noise bursts that mark the exact moment a drum note reaches the hit bar.
+        // They are made as loud as a sample can be (cymbals a little under), because a cue's channel volume
+        // never goes above 1 at full music volume, so the level is in the sample, as with the guitar hit bar click.
         // They do not depend on the key, so they are made when first needed and kept until Rebuild.
         static readonly Dictionary<string, int> _hitBar = new Dictionary<string, int>();
-        const float HitBarGain = 2f;
 
         static float[] HitBarSound(string id)
         {
             switch (id)
             {
-                case "click": return Synth.Noise(1200, 0.04, 0.0005, 0.008, 0.8, 160);
+                case "click": return Synth.Noise(1200, 0.04, 0.0005, 0.008, 0.98, 160);
                 // The kick: a short low thud that falls in pitch, with a beater click on top.
                 case "kick":
                     // The fall starts at 190 Hz and ends at 75 Hz, high enough to hear on headphones and small
-                    // speakers, with a louder beater click and a mid knock over it.
+                    // speakers. Over it, a noise burst like the pads' (about 650 Hz, the old beat tick's) and a
+                    // beater click, so the kick cuts through the song.
                     return Synth.Level(Synth.Overlay(Synth.Overlay(Synth.Glide(190, 75, 0.15, "knock", 0.9),
-                                                                   Synth.Noise(1200, 0.015, 0.0003, 0.004, 0.8, 161), 0),
-                                                     Synth.Noise(420, 0.05, 0.0003, 0.012, 0.6, 170), 0), 0.95);
+                                                                   Synth.Noise(650, 0.06, 0.0004, 0.014, 1.0, 173), 0),
+                                                     Synth.Noise(1200, 0.015, 0.0003, 0.004, 0.8, 161), 0), 0.98);
                 // The snare: a body burst with a bright rattle over it.
                 case "padred":
                     return Synth.Level(Synth.Overlay(Synth.Noise(900, 0.06, 0.0004, 0.014, 1.0, 162),
-                                                     Synth.Noise(1800, 0.04, 0.0004, 0.008, 0.4, 163), 0), 0.8);
+                                                     Synth.Noise(1800, 0.04, 0.0004, 0.008, 0.4, 163), 0), 0.98);
                 // The toms: the same hard strike, lower for each pad further right.
-                case "padyellow": return Synth.Noise(700, 0.05, 0.0005, 0.012, 0.75, 164);
-                case "padblue": return Synth.Noise(560, 0.055, 0.0005, 0.012, 0.75, 165);
+                case "padyellow": return Synth.Noise(700, 0.05, 0.0005, 0.012, 0.98, 164);
+                case "padblue": return Synth.Noise(560, 0.055, 0.0005, 0.012, 0.98, 165);
                 case "padgreen":
-                case "padgreen5": return Synth.Noise(440, 0.06, 0.0005, 0.013, 0.75, 166);
+                case "padgreen5": return Synth.Noise(440, 0.06, 0.0005, 0.013, 0.98, 166);
                 // The cymbals: a slower attack, a softer level and a duller burst, like the thicker rubber of a cymbal pad.
-                case "cymyellow": return Synth.Noise(780, 0.07, 0.004, 0.02, 0.42, 167);
-                case "cymblue": return Synth.Noise(620, 0.07, 0.004, 0.02, 0.42, 168);
-                case "cymgreen": return Synth.Noise(500, 0.08, 0.004, 0.022, 0.42, 169);
+                case "cymyellow": return Synth.Noise(780, 0.07, 0.004, 0.02, 0.6, 167);
+                case "cymblue": return Synth.Noise(620, 0.07, 0.004, 0.02, 0.6, 168);
+                case "cymgreen": return Synth.Noise(500, 0.08, 0.004, 0.022, 0.6, 169);
                 default: return Synth.Noise(1200, 0.04, 0.0005, 0.008, 0.8, 160);
             }
         }
@@ -672,9 +674,7 @@ namespace YargAccess.Audio
             int sample;
             if (!_hitBar.TryGetValue(key, out sample)) _hitBar[key] = sample = CuePlayer.Load(HitBarSound(key));
             var c = Get("drumhitbar");
-            // 100 percent is twice the sample's level (about 6 dB), so the sounds can sit above the song, as the
-            // guitar hit bar click does. Channel volumes above 1 work, as in Scaled in CuePlayer.
-            return CuePlayer.Play(sample, pan, volume * HitBarGain * c.Volume * MasterVolume);
+            return CuePlayer.Play(sample, pan, volume * c.Volume * MasterVolume);
         }
 
         // Heard when Drum Hit Bar Sounds changes: the click, or the snare's own sound for Per pad.

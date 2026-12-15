@@ -544,10 +544,8 @@ namespace YargAccess
             {
                 int pad = e.Pads[i];
                 float pan = pad == 0 ? KickPan(e.Second[i]) : PanOf(pad);
-                // A ghost note is softer and an accent is louder, as with the sounds ahead.
-                float volume = 0.3f + 0.8f * e.Volumes[i];
-                // The kick is lower and harder to hear than the pads, so it plays a little louder.
-                if (pad == 0) volume *= 1.25f;
+                // A ghost note is softer; everything else is full level, since the sounds are already as loud as they go.
+                float volume = e.Volumes[i] < 0.5f ? 0.7f : 1f;
                 CueBank.PlayDrumHitBar(SoundOf(pad), perPad, pan, volume);
             }
         }
