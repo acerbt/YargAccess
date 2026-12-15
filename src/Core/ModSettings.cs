@@ -47,6 +47,7 @@ namespace YargAccess
         public static MelonPreferences_Entry<string> SongModifiersPref { get; private set; }
         public static NamedDropdown CallLengthSetting { get; private set; }
         public static ToggleSetting DuckMusic { get; private set; }
+        public static ToggleSetting FixedRelatedMeters { get; private set; }
         public static SliderSetting DuckAmount { get; private set; }
         public static NamedDropdown LookAhead { get; private set; }
         public static NamedDropdown DrumLookAhead { get; private set; }
@@ -290,6 +291,11 @@ namespace YargAccess
             Register("LargerBars", Loc.T("Larger Bar Handling"),
                 Loc.T("What a Bar Look-ahead does when a bar is longer than the bar before it, such as a 4/4 bar after a 7/8 bar. Compress squeezes the sounds a little closer together to fit, and keeps every note. Clip keeps the sounds' spacing and takes out of the chart the notes at the end of the longer bar that do not fit. A song played with notes taken out cannot be a full combo, and its score is lower because there are fewer notes. Take effect from the next song."), LargerBars);
 
+            var related = _category.CreateEntry("FixedRelatedMeters", false);
+            FixedRelatedMeters = new ToggleSetting(related.Value, v => { related.Value = v; Save(); });
+            Register("FixedRelatedMeters", Loc.T("Fixed Lead In Related Meters"),
+                Loc.T("A Bar Look-ahead cues a bar four beats ahead per bar when it and the bar before it are different lengths that are each a whole number of half notes, such as 4/4 and 6/4, instead of squeezing or clipping. Other changes, such as 3/4 or 7/8, are still handled by Larger Bar Handling. Takes effect from the next song."), FixedRelatedMeters);
+
             var reduced = _category.CreateEntry("ReducedFrequency", "off");
             if (reduced.Value != "off" && reduced.Value != "light" && reduced.Value != "medium" && reduced.Value != "heavy") reduced.Value = "off";
             ReducedFrequency = new NamedDropdown(reduced.Value, v => { reduced.Value = v; Save(); });
@@ -326,6 +332,7 @@ namespace YargAccess
             Disable("LookAheadCount", hearOnly);
             Disable("DrumLookAheadCount", hearOnly);
             Disable("BeatTickInterval", () => BeatTicks.Value ? null : Loc.T("Beat Ticks is off"));
+            Disable("FixedRelatedMeters", () => hearOnly() ?? (CueLead.IsBar(false) || CueLead.IsBar(true) ? null : Loc.T("needs a Bar Look-ahead")));
             Disable("LargerBars", () => hearOnly() ?? (CueLead.IsBar(false) || CueLead.IsBar(true) ? null : Loc.T("needs a Bar Look-ahead")));
             Disable("HitBarCue", hearOnly);
             Disable("DrumHitBar", hearOnly);

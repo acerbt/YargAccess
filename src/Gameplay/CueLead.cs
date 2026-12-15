@@ -192,6 +192,15 @@ namespace YargAccess
             return true;
         }
 
+        // Related bars: two bars of different lengths that are both a whole number of half notes long, such as
+        // 4/4 and 6/4. With Fixed Lead In Related Meters, a bar that is related to the bar before it is cued
+        // four beats ahead per bar of Look-ahead, whatever the lengths, so nothing is squeezed or taken out.
+        static bool Related(double li, double lj, uint res)
+        {
+            long whole = 2L * res;
+            return li != lj && li > 0 && lj > 0 && ((long) li) % whole == 0 && ((long) lj) % whole == 0;
+        }
+
         static double BarBefore(SyncTrack sync, bool drums, int count, double time)
         {
             try
@@ -200,6 +209,8 @@ namespace YargAccess
                 uint at = TickAt(sync, time);
                 double li, offset, bj, lj;
                 if (!BarsAt(sync, count, at, out li, out offset, out bj, out lj)) return 2.0 * count;
+                if (ModSettings.FixedRelatedMeters && Related(li, lj, res))
+                    return Math.Max(0.0, sync.TickToTime(at) - TimeAt(sync, at - 4.0 * res * count, res));
                 // A longer bar's sounds are squeezed to fit, or with Clip kept at their spacing (the notes that
                 // do not fit are taken out of the chart, see BarClips).
                 bool keep = li <= lj || ModSettings.ClipLargerBars || FitsUnsqueezed(sync, drums, (uint) Math.Round(at - offset), offset, lj);
@@ -224,6 +235,7 @@ namespace YargAccess
                 uint res = sync.Resolution > 0 ? sync.Resolution : 480;
                 // Before the first bar there is nothing to compare with.
                 if (bj < 0) return false;
+                if (ModSettings.FixedRelatedMeters && Related(li, lj, res)) return false;
                 return li > lj && offset >= lj;
             }
             catch (Exception ex) { ModLog.Warn("CueLead.BarClips", ex); return false; }
