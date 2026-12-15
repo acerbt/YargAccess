@@ -116,38 +116,50 @@ namespace YargAccess
             return true;
         }
 
-        // Reduced Note Frequency: no two kept notes closer than the gap for the level, in seconds, so a fast song
-        // is thinned as much as a slow one (eighth notes at 200 BPM feel like sixteenths at 100). The gaps are
-        // the sixteenth, eighth and quarter note of a 120 BPM song. When two notes are too close, the one on the
-        // stronger beat position stays.
+        // Reduced Note Frequency: a run is three or more notes in a row, each no further from the next than the
+        // gap for the level, in seconds (the sixteenth, eighth and quarter note of a 120 BPM song), so a fast
+        // song is thinned as much as a slow one. Two close notes are left alone. In a run the first note stays
+        // and a note too close to the last one kept is taken out; when a note moves to a different button and
+        // the kept one before it only repeated its button, the move takes its place, so the shape of the line stays.
         static int Thin(InstrumentDifficulty<GuitarNote> track, SyncTrack sync, int level)
         {
-            uint res = sync.Resolution;
-            if (res < 4) return 0;
-            // A hair under the gap so notes exactly on it (sixteenths at 120 BPM) are not caught by rounding.
-            double gap = (level == 1 ? 0.125 : level == 2 ? 0.25 : 0.5) - 0.002;
+            double gap = level == 1 ? 0.125 : level == 2 ? 0.25 : 0.5;
+            // A hair over the gap so notes exactly on it (sixteenths at 120 BPM) count as close despite rounding.
+            double near = gap + 0.002;
             var notes = track.Notes;
-            int n = notes.Count, dropped = 0, last = -1;
+            int n = notes.Count, dropped = 0;
             var keep = new bool[n];
-            for (int i = 0; i < n; i++)
+            for (int i = 0; i < n; i++) keep[i] = true;
+            int start = 0;
+            while (start < n)
             {
-                if (last < 0 || notes[i].Time - notes[last].Time >= gap) { keep[i] = true; last = i; continue; }
-                if (Strength(notes[i].Tick, res) > Strength(notes[last].Tick, res)) { keep[last] = false; keep[i] = true; last = i; }
+                int end = start;
+                while (end + 1 < n && notes[end + 1].Time - notes[end].Time <= near) end++;
+                if (end - start + 1 >= 3) dropped += ThinRun(notes, keep, start, end, near);
+                start = end + 1;
             }
-            for (int i = 0; i < n; i++) if (!keep[i]) dropped++;
             if (dropped == 0) return 0;
             ListenRepeat.Remove(track, keep);
             ListenRepeat.DropEmptyStarPower(track);
             return dropped;
         }
 
-        // 3 on a beat, 2 on an eighth, 1 on a sixteenth, 0 anywhere else.
-        static int Strength(uint tick, uint res)
+        static int ThinRun(List<GuitarNote> notes, bool[] keep, int a, int b, double near)
         {
-            if (tick % res == 0) return 3;
-            if (tick % (res / 2) == 0) return 2;
-            if (tick % (res / 4) == 0) return 1;
-            return 0;
+            int last = a, prev = -1, dropped = 0;
+            for (int k = a + 1; k <= b; k++)
+            {
+                if (notes[k].Time - notes[last].Time > near) { prev = last; last = k; continue; }
+                bool lastRepeats = prev >= 0 && notes[last].NoteMask == notes[prev].NoteMask;
+                if (lastRepeats && notes[k].NoteMask != notes[last].NoteMask && notes[k].Time - notes[prev].Time > near)
+                {
+                    keep[last] = false;
+                    last = k;
+                }
+                else keep[k] = false;
+                dropped++;
+            }
+            return dropped;
         }
 
         // The order of the frets from low to high: open is below green.
