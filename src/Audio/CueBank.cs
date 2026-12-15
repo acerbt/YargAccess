@@ -643,28 +643,25 @@ namespace YargAccess.Audio
                                              Synth.Noise(2600, 0.012, 0.0002, 0.003, bright, seed + 40), 0), peak);
         }
 
-        // A 909-style kick: the pitch falls from about 450 Hz to 120 Hz in a few hundredths of a second, the body dies
-        // away over about a twentieth, so it sits above the low end of the song's own kick instead of covering it, the sum is pushed into soft clipping, and a spike of bright noise a millisecond
-        // long sits on the attack. The spike is what makes the start of it clear against a song.
+        // The kick's hit bar sound, in the style of a 909's attack: a sharp spike on the very start over a burst of
+        // low band noise, like the pads' bursts but lower, with only a very short, quiet pitched thump under it.
+        // There is no sustained low tone, so it does not cover the low end of the song's own kick.
         static float[] Kick909()
         {
             const int rate = CuePlayer.SampleRate;
-            int n = (int) (0.22 * rate);
-            var d = new float[n];
-            var rnd = new Random(173);
+            var body = Synth.Noise(380, 0.07, 0.0004, 0.02, 1.0, 173);
+            int n = (int) (0.05 * rate);
+            var thump = new float[n];
             double phase = 0;
             for (int i = 0; i < n; i++)
             {
                 double t = (double) i / rate;
-                double f = 120 + 330 * Math.Exp(-t / 0.014);
-                phase += 2 * Math.PI * f / rate;
-                double body = Math.Sin(phase) * Math.Exp(-t / 0.055);
-                double spike = (rnd.NextDouble() * 2 - 1) * Math.Exp(-t / 0.0007) * 1.4;
-                double v = Math.Tanh(1.7 * (body + spike));
-                if (t > 0.19) v *= (0.22 - t) / 0.03;
-                d[i] = (float) v;
+                phase += 2 * Math.PI * (150 + 130 * Math.Exp(-t / 0.008)) / rate;
+                thump[i] = (float) (Math.Sin(phase) * Math.Exp(-t / 0.014));
             }
-            return Synth.Level(d, 0.98);
+            var spike = Synth.Noise(3000, 0.008, 0.0001, 0.0012, 0.9, 174);
+            var mix = Synth.Overlay(Synth.Overlay(body, Synth.Level(thump, 0.35), 0), spike, 0);
+            return Synth.Level(mix, 0.98);
         }
 
         // A cymbal pad's hit bar sound: a wash of noise in three bands (below, at and above the centre) with a soft
@@ -682,9 +679,7 @@ namespace YargAccess.Audio
             switch (id)
             {
                 case "click": return Synth.Noise(1200, 0.04, 0.0005, 0.008, 0.98, 160);
-                // The kick, in the style of a 909: a sine that falls fast from high to low, pushed into soft clipping
-                // so it punches, with a short sharp spike at the very start. It sounds nothing like the low thud of
-                // the missed-note sound.
+                // The kick: a sharp spike and a burst of low noise with a brief quiet thump, not a sustained tone.
                 case "kick": return Kick909();
                 // The pads sit close together in pitch, with the yellow pad (700 Hz) as the reference. Each pad
                 // further right has less high-frequency attack of its own, so a short bright transient is added
