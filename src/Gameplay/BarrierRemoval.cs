@@ -9,12 +9,12 @@ using YARG.Core.Game;
 
 namespace YargAccess
 {
-    // Three chart modifiers that take away one barrier each, for guitar, bass and keys (the five-fret
+    // Three barrier-removing settings that take away one barrier each, for guitar, bass and keys (the five-fret
     // parts): Reduced Note Frequency thins busy passages, No Simultaneous Notes turns each chord into one
     // button, and No Holds takes the length off every sustain. They edit the player's part as it is built,
     // the same way Clip mode does, so the part has fewer notes (or none held), a lower score, and no full combo.
     // They apply to player one in Play What You Hear; a replay keeps what it was played with in a file next to it.
-    public static class ChartModifiers
+    public static class BarrierRemoval
     {
         public struct Mods
         {
@@ -92,7 +92,7 @@ namespace YargAccess
                     lines.Add(kv.Key + " h" + (kv.Value.NoHolds ? 1 : 0) + " s" + kv.Value.Simultaneous + " f" + kv.Value.Frequency);
                 File.WriteAllLines(replayPath + ".yargaccess.mods", lines.ToArray());
             }
-            catch (Exception ex) { ModLog.Warn("ChartModifiers.Save", ex); }
+            catch (Exception ex) { ModLog.Warn("BarrierRemoval.Save", ex); }
         }
 
         // Returns whether this part was changed.
@@ -109,7 +109,7 @@ namespace YargAccess
             if (thinned + single + held == 0) return false;
             ListenRepeat.MarkCut(sync, profile);
             _used[profile.Id] = m;
-            MelonLogger.Msg("Chart modifiers: " + track.Instrument + " " + track.Difficulty + ", " + total + " notes: "
+            MelonLogger.Msg("Barrier-removing settings: " + track.Instrument + " " + track.Difficulty + ", " + total + " notes: "
                 + thinned + " taken out for Reduced Note Frequency " + m.Frequency
                 + ", " + single + " chords made single notes (" + (m.Simultaneous == 1 ? "highest" : m.Simultaneous == 2 ? "lowest" : "off") + ")"
                 + ", " + held + " holds removed");
@@ -228,7 +228,7 @@ namespace YargAccess
                 if (_guitarFlags == null) _guitarFlags = AccessTools.Field(typeof(GuitarNote), "_guitarFlags");
                 if (_guitarFlags != null) _guitarFlags.SetValue(note, (GuitarNoteFlags) _guitarFlags.GetValue(note) & ~clear);
             }
-            catch (Exception ex) { ModLog.Warn("ChartModifiers flags", ex); }
+            catch (Exception ex) { ModLog.Warn("BarrierRemoval flags", ex); }
         }
     }
 }

@@ -829,12 +829,13 @@ namespace YargAccess
                     Loc.T("Announce Time Signatures says when the song is about to change time signature, for example 7 4 time next bar, or in 2 bars when the bars are short. It is quiet when Speech During Songs is Off. "
                     + "Cue Repeated Notes is off at first: a run of the same fret or chord plays only its first note and holds its sound through the run. "
                     + "Turn it on to hear every note. Drums always play every note.")))
-                .Page(Loc.T("Making a part easier"),
+                .Page(Loc.T("Removing barriers"),
+                    J(Loc.T("These settings remove barriers. You can stay on a harder difficulty for its rhythms and use of every button, and take away only the one thing in your way, instead of dropping to an easier one. They are for players who can't hold a button down or who need that time to move between fret positions, who can't easily press several buttons at once, who have trouble hearing chord combinations, or who can't play notes that quickly."),
                     Loc.T("Three settings take away one barrier each from your guitar, bass or keys part, in Play What You Hear. "
                     + "Reduced Note Frequency takes out the busiest notes, in Light, Medium or Heavy, so you can play every lane at a pace you can manage. "
                     + "No Simultaneous Notes turns each chord into one button: the button that stays still between chords is dropped and the one that moves is kept, and Highest priority or Lowest priority decides when more than one moves. "
                     + "No Holds makes every held note as short as a tap. "
-                    + "A part changed this way cannot be a full combo, and its score is lower because notes or sustain points are gone. They take effect from the next song."))
+                    + "A part changed this way cannot be a full combo, and its score is lower because notes or sustain points are gone. They take effect from the next song.")))
                 .Page(Loc.T("Mono Sound"),
                     Loc.T("Each lane's sound plays in its own place, from far left for the leftmost lane to far right for the rightmost. "
                     + "If you hear with one ear or play on one speaker, turn on Mono Sound: every cue then plays in the centre, the same in both ears. "

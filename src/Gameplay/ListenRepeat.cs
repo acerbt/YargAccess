@@ -107,7 +107,7 @@ namespace YargAccess
             return true;
         }
 
-        // A part changed by the chart modifiers (ChartModifiers) is treated like a clipped one: no full combo.
+        // A part changed by the barrier-removing settings (BarrierRemoval) is treated like a clipped one: no full combo.
         internal static void MarkCut(SyncTrack sync, YARG.Core.Game.YargProfile profile)
         {
             NewSong(sync);
@@ -575,7 +575,7 @@ namespace YargAccess
         public static void SaveReplay(string replayPath)
         {
             if (string.IsNullOrEmpty(replayPath)) return;
-            ChartModifiers.Save(replayPath);
+            BarrierRemoval.Save(replayPath);
             if (ClipUsed)
             {
                 try { File.WriteAllText(replayPath + ".yargaccess.clip", "BarClip g" + _clipG + " d" + _clipD); }

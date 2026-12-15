@@ -52,7 +52,7 @@ namespace YargAccess
         public static NamedDropdown DrumLookAhead { get; private set; }
         // How many of the Look-ahead's note value, 1 to 8.
         public static NamedDropdown LargerBars { get; private set; }
-        // Chart modifiers for guitar, bass and keys (see ChartModifiers).
+        // Barrier-removing settings for guitar, bass and keys (see BarrierRemoval).
         public static ToggleSetting NoHolds { get; private set; }
         public static NamedDropdown NoSimultaneous { get; private set; }
         public static NamedDropdown ReducedFrequency { get; private set; }
@@ -269,7 +269,7 @@ namespace YargAccess
             ReducedFrequency.Add("medium", Loc.T("Medium"));
             ReducedFrequency.Add("heavy", Loc.T("Heavy"));
             Register("ReducedFrequency", Loc.T("Reduced Note Frequency"),
-                Loc.T("Takes the busiest notes out of your guitar, bass or keys part so you can play every lane of Hard or Expert at a pace you can manage. Light: no two notes closer than a sixteenth note. Medium: no closer than an eighth note. Heavy: no closer than a quarter note. The distance follows the song's tempo. When notes are too close, the one on the stronger beat stays. Play What You Hear only. A part with notes taken out cannot be a full combo, and its score is lower because there are fewer notes. Takes effect from the next song."), ReducedFrequency);
+                Loc.T("For players who can't press notes that quickly, or can't follow them by ear at that pace.") + " " + Loc.T("Takes the busiest notes out of your guitar, bass or keys part so you can play every lane of Hard or Expert at a pace you can manage. Light: no two notes closer than a sixteenth note. Medium: no closer than an eighth note. Heavy: no closer than a quarter note. The distance follows the song's tempo. When notes are too close, the one on the stronger beat stays. Play What You Hear only. A part with notes taken out cannot be a full combo, and its score is lower because there are fewer notes. Takes effect from the next song."), ReducedFrequency);
 
             var noSimul = _category.CreateEntry("NoSimultaneous", "off");
             if (noSimul.Value != "off" && noSimul.Value != "high" && noSimul.Value != "low") noSimul.Value = "off";
@@ -278,12 +278,12 @@ namespace YargAccess
             NoSimultaneous.Add("high", Loc.T("Highest priority"));
             NoSimultaneous.Add("low", Loc.T("Lowest priority"));
             Register("NoSimultaneous", Loc.T("No Simultaneous Notes"),
-                Loc.T("Each chord in your guitar, bass or keys part becomes one button, so you never press two at once. The button that stays still between neighbouring chords is dropped and the one that moves is kept: 5 and 4, then 5 and 3, becomes 4, then 3. Where more than one button moves, or none does, the highest or the lowest of them is kept: Highest priority or Lowest priority. Play What You Hear only. A part with notes taken out cannot be a full combo, and its score is lower. Takes effect from the next song."), NoSimultaneous);
+                Loc.T("For players who can't easily press several buttons at once, or have trouble hearing which buttons make up a chord.") + " " + Loc.T("Each chord in your guitar, bass or keys part becomes one button, so you never press two at once. The button that stays still between neighbouring chords is dropped and the one that moves is kept: 5 and 4, then 5 and 3, becomes 4, then 3. Where more than one button moves, or none does, the highest or the lowest of them is kept: Highest priority or Lowest priority. Play What You Hear only. A part with notes taken out cannot be a full combo, and its score is lower. Takes effect from the next song."), NoSimultaneous);
 
             var noHolds = _category.CreateEntry("NoHolds", false);
             NoHolds = new ToggleSetting(noHolds.Value, v => { noHolds.Value = v; Save(); });
             Register("NoHolds", Loc.T("No Holds"),
-                Loc.T("Every held note in your guitar, bass or keys part is as short as a tap: you press it and let go. No notes are taken out, but the sustain points are gone, so the score is lower and the part cannot be a full combo. Play What You Hear only. Takes effect from the next song."), NoHolds);
+                Loc.T("For players who can't hold a button down, or who need the time a hold takes up to move to the next fret position.") + " " + Loc.T("Every held note in your guitar, bass or keys part is as short as a tap: you press it and let go. No notes are taken out, but the sustain points are gone, so the score is lower and the part cannot be a full combo. Play What You Hear only. Takes effect from the next song."), NoHolds);
 
             // Rows that do nothing with the other settings as they are: they stay in the list, and their
             // name says why they are disabled.

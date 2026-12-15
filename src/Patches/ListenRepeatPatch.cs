@@ -42,8 +42,8 @@ namespace YargAccess.Patches
                 if (guitar != null)
                 {
                     cut = ListenRepeat.Cut(guitar, syncTrack, __instance) || ListenRepeat.ClipBars(guitar, syncTrack, __instance);
-                    // The chart modifiers come after the bar clip, so they work on what is left.
-                    cut |= ChartModifiers.Apply(guitar, syncTrack, __instance);
+                    // The barrier-removing settings come after the bar clip, so they work on what is left.
+                    cut |= BarrierRemoval.Apply(guitar, syncTrack, __instance);
                 }
                 else if (drums != null) cut = ListenRepeat.Cut(drums, syncTrack, __instance) || ListenRepeat.ClipBars(drums, syncTrack, __instance);
                 else if (keys != null) cut = ListenRepeat.Cut(keys, syncTrack, __instance) || ListenRepeat.ClipBars(keys, syncTrack, __instance);
