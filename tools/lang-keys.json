@@ -1069,7 +1069,7 @@
     "Tab and Shift+Tab",
     "Tab and Shift+Tab switch between them.",
     "Tab {0}",
-    "Takes the busiest notes out of your guitar, bass or keys part so you can play every lane of Hard or Expert at a pace you can manage. Light: no two notes closer than a sixteenth note. Medium: no closer than an eighth note. Heavy: no closer than a quarter note. The distance follows the song\u0027s tempo. When notes are too close, the one on the stronger beat stays. A part with notes taken out cannot be a full combo, and its score is lower because there are fewer notes. Takes effect from the next song.",
+    "Takes the busiest notes out of your guitar, bass or keys part so you can play every lane of Hard or Expert at a pace you can manage. Light: no two notes closer than an eighth of a second, the same as sixteenth notes at 120 BPM. Medium: no closer than a quarter of a second, eighth notes at 120 BPM. Heavy: no closer than half a second, quarter notes at 120 BPM. The distance is in time, not in note lengths, so a fast song is thinned as much as a slow one: eighth notes at 200 BPM go by faster than at 120, and Medium takes some of them out. When notes are too close, the one on the stronger beat stays. A part with notes taken out cannot be a full combo, and its score is lower because there are fewer notes. Takes effect from the next song.",
     "Tap Knock Gap",
     "Tap note",
     "Taps become hammer-ons and pull-offs, which only work right after a note you hit.",
