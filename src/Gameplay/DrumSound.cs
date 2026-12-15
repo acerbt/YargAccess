@@ -346,10 +346,16 @@ namespace YargAccess
             Schedule();
         }
 
+        static IEnumerable<double> EventTimes(List<Event> events)
+        {
+            foreach (var e in events) yield return e.Time;
+        }
+
         static void Schedule()
         {
             double speed = SongSpeed();
             var sync = _gm.Chart.SyncTrack;
+            CueLead.Plan(sync, true, EventTimes(_events));
             foreach (var e in _events)
             {
                 e.Lead = CueLead.Before(sync, true, e.Time, speed);

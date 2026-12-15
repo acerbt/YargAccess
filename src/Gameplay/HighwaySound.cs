@@ -307,12 +307,18 @@ namespace YargAccess
 
         static string LookKey() => CueLead.Key(false) + "|" + ModSettings.LeadInKey + "|" + CueBank.TapPreRoll;
 
+        static IEnumerable<double> EventTimes(List<Event> events)
+        {
+            foreach (var e in events) yield return e.Time;
+        }
+
         static void Schedule()
         {
             double speed = SongSpeed();
             var sync = _gm.Chart.SyncTrack;
             bool lane = ModSettings.LaneLeadIn;
             double wanted = ModSettings.LeadInSeconds;
+            CueLead.Plan(sync, false, EventTimes(_events));
             foreach (var e in _events)
             {
                 e.Lead = CueLead.Before(sync, false, e.Time, speed);

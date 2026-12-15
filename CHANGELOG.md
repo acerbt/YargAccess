@@ -12,6 +12,7 @@
   - No Holds: every held note is as short as a tap. No notes are taken out, but the sustain points are gone.
   - Pro keys, drums and vocals are not covered yet. The Settings tutorial has a "Removing barriers" page about them.
 - New: the Sound Glossary has an entry for each Per pad hit bar sound: the kick, the red, yellow, blue and green pads, and the yellow, blue and green cymbals. Each one plays when you move to it.
+- Changed: Bar Look-ahead with Compress squeezes a longer bar's sounds only when they would not otherwise fit. Before, any bar longer than the one before it was squeezed, so a 4/4 bar after a 3/4 bar whose notes all sit in its first beats had its sounds moved closer together for no reason. Now such a bar keeps the sounds' spacing, and a bar with a note too late to fit is squeezed as before. Clip is unchanged.
 - New: Cue Loudness Balance, Off at first, with Gentle and Strong. It evens out how loud the pitched cues seem across the range: low tones, which sound quieter at the same level, are raised, and very high ones, which sound sharp and loud (the lane lead-ins and cymbal sounds an octave up can get very high), are softened. It works on the note sounds, lane lead-ins, drum and pro keys sounds and the vocal pitch guide. Gentle does half as much as Strong.
 
 12/14/2026 (0.1.10.1, the build from the acerbt/YargAccess fork):

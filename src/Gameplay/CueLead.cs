@@ -92,7 +92,7 @@ namespace YargAccess
         public static double Before(SyncTrack sync, bool drums, double time, double speed)
         {
             if (IsMs(drums)) return NominalSeconds(drums) * (speed > 0 ? speed : 1.0);
-            if (IsBar(drums)) return sync == null ? NominalSeconds(drums) : BarBefore(sync, Count(drums), time);
+            if (IsBar(drums)) return sync == null ? NominalSeconds(drums) : BarBefore(sync, drums, Count(drums), time);
             int div = Division(Note(drums));
             if (sync == null) return NominalSeconds(drums);
             try
@@ -122,9 +122,54 @@ namespace YargAccess
         // the other way, say 4/4 after 7/8) the sounds are squeezed to fit, so every bar's sounds stay inside
         // the one bar and none run into the next bar's; the order of the sounds is always the notes' order.
         // When it is the same length or shorter, the sounds keep their spacing. Nothing is taken out.
+        // A longer bar is squeezed only when its notes do not fit: if the last of them sits earlier in the bar
+        // than the bar before it is long, the sounds keep their spacing there too (see Plan).
         // A "bar" here is a tallied run of short bars (see Tally).
         static SyncTrack _barSync;
         static System.Collections.Generic.List<uint> _bars;
+
+        // For each bar (by its start tick), how far into it the last note of the part being scheduled falls, in
+        // ticks; one for the guitar side and one for drums. Without a plan, a longer bar is always squeezed.
+        static SyncTrack _planSync;
+        static readonly System.Collections.Generic.Dictionary<uint, double>[] _plans = new System.Collections.Generic.Dictionary<uint, double>[2];
+
+        // Called with every note time of a part just before its cues are worked out, so Bar Look-ahead can tell
+        // which longer bars have notes that do not fit in the bar before and which do not need squeezing.
+        public static void Plan(SyncTrack sync, bool drums, System.Collections.Generic.IEnumerable<double> times)
+        {
+            int slot = drums ? 1 : 0;
+            try
+            {
+                if (!ReferenceEquals(sync, _planSync)) { _planSync = sync; _plans[0] = _plans[1] = null; }
+                _plans[slot] = null;
+                if (sync == null || !IsBar(drums) || times == null) return;
+                var plan = new System.Collections.Generic.Dictionary<uint, double>();
+                int count = Count(drums);
+                foreach (var time in times)
+                {
+                    double li, offset, bj, lj;
+                    uint at = TickAt(sync, time);
+                    if (!BarsAt(sync, count, at, out li, out offset, out bj, out lj)) continue;
+                    uint key = (uint) Math.Round(at - offset);
+                    double seen;
+                    if (!plan.TryGetValue(key, out seen) || offset > seen) plan[key] = offset;
+                }
+                _plans[slot] = plan;
+            }
+            catch (Exception ex) { ModLog.Warn("CueLead.Plan", ex); _plans[slot] = null; }
+        }
+
+        // Whether the sounds of the bar a tick falls in, longer than the bar `count` bars before, still fit in
+        // that bar at their own spacing: the part's last note in the bar (or this tick, if it is later) falls
+        // before the end of the shorter bar. Without a plan for this song, nothing is known and it is squeezed.
+        static bool FitsUnsqueezed(SyncTrack sync, bool drums, uint bar, double offset, double shorter)
+        {
+            var plan = ReferenceEquals(sync, _planSync) ? _plans[drums ? 1 : 0] : null;
+            if (plan == null) return false;
+            double last;
+            if (!plan.TryGetValue(bar, out last)) last = 0;
+            return Math.Max(last, offset) < shorter;
+        }
 
         // The tallied bar a tick falls in, its length, the tick's offset into it, and the bar `count` bars before
         // (its start and length; before the first bar it carries on at the first bar's length).
@@ -147,7 +192,7 @@ namespace YargAccess
             return true;
         }
 
-        static double BarBefore(SyncTrack sync, int count, double time)
+        static double BarBefore(SyncTrack sync, bool drums, int count, double time)
         {
             try
             {
@@ -157,7 +202,8 @@ namespace YargAccess
                 if (!BarsAt(sync, count, at, out li, out offset, out bj, out lj)) return 2.0 * count;
                 // A longer bar's sounds are squeezed to fit, or with Clip kept at their spacing (the notes that
                 // do not fit are taken out of the chart, see BarClips).
-                double cue = bj + (li <= lj || ModSettings.ClipLargerBars ? offset : offset * lj / li);
+                bool keep = li <= lj || ModSettings.ClipLargerBars || FitsUnsqueezed(sync, drums, (uint) Math.Round(at - offset), offset, lj);
+                double cue = bj + (keep ? offset : offset * lj / li);
                 return Math.Max(0.0, sync.TickToTime(at) - TimeAt(sync, cue, res));
             }
             catch (Exception ex)
