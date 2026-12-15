@@ -832,7 +832,7 @@ namespace YargAccess
                     + "Turn it on to hear every note. Drums always play every note.")))
                 .Page(Loc.T("Removing barriers"),
                     J(Loc.T("These settings remove barriers. You can stay on a harder difficulty for its rhythms and use of every button, and take away only the one thing in your way, instead of dropping to an easier one. They are for players who can't hold a button down or who need that time to move between fret positions, who can't easily press several buttons at once, who have trouble hearing chord combinations, or who can't play notes that quickly."),
-                    Loc.T("Three settings take away one barrier each from your guitar, bass or keys part, in Play What You Hear. "
+                    Loc.T("Three settings take away one barrier each from your guitar, bass or keys part. "
                     + "Reduced Note Frequency takes out the busiest notes, in Light, Medium or Heavy, so you can play every lane at a pace you can manage. "
                     + "No Simultaneous Notes turns each chord into one button: the button that stays still between chords is dropped and the one that moves is kept, and Highest priority or Lowest priority decides when more than one moves. "
                     + "No Holds makes every held note as short as a tap. "
