@@ -122,10 +122,12 @@ makes, and Practice The Buttons. In any menu, F1 tells you the keys.
 
 ## Getting help
 
-If something doesn't work, or you're stuck, join [this Discord server](https://discord.gg/V8tvAN84Mr)
-and ask in the yarg-support channel.
+This is a fork with changes of its own, so please don't ask about it on the official mod's Discord server.
 
-You must attach the mod's log to your message. Without it, it is very difficult to help you.
+If something doesn't work, or you're stuck, email jacerbt@gmail.com. If it is a bug or a suggestion, open an
+issue on this repository: https://github.com/acerbt/YargAccess/issues
+
+You must attach the mod's log to your email or issue. Without it, it is very difficult to help you.
 
 ### Where the logs are
 
@@ -143,8 +145,7 @@ the game folder, which holds:
 2. Choose Open the logs folder on the launcher's Game tab.
 3. If you haven't started YARG since the problem, send `Latest.log`. If you have, open the `Logs`
    folder and send the file whose date and time match the game where it happened.
-4. In the yarg-support channel, attach the file to your message (the plus button next to the
-   message box, or drag the file in), and say what you were doing and what went wrong.
+4. Attach the file to your email, or to your issue on GitHub, and say what you were doing and what went wrong.
 
 ## Contributing
 
@@ -174,5 +175,7 @@ Claude, Anthropic's AI model, wrote these with Claude Code:
 `LICENSE` is the GNU General Public License as published by the Free Software Foundation, unchanged;
 it was not written by AI.
 
-Michael Johann directs the work, plays and tests every change by ear with a screen reader, and
-decides what ships. There will be the odd mistake, so please report any you find on Discord.
+Michael Johann directs the work on the official mod, plays and tests every change there by ear with a
+screen reader, and decides what ships. Acer (acerbt) directs the work on this fork and plays and tests its
+changes by ear with a screen reader. There will be the odd mistake, so please report any you find in this
+fork by email to jacerbt@gmail.com or as an issue on this repository.
