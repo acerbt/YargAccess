@@ -446,6 +446,11 @@ namespace YargAccess
             SoundPreview = Glossary("FiveFret", Loc.T("Five-Fret"), Loc.T("Guitar, co-op guitar, rhythm, bass and keys."),
                 Items(Audio.CueBank.All.FindAll(c => !c.Yarg.HasValue && c.Group == "fivefret")));
             var drums = Items(Audio.CueBank.All.FindAll(c => c.Group == "drums"));
+            drums.Add(new KeyValuePair<string, string>("hb:kick", Loc.T("Drum hit bar, kick (Per pad): a short low knock with a sharp click as a kick note reaches the hit bar. On Expert Plus the second pedal plays on the left")));
+            drums.Add(new KeyValuePair<string, string>("hb:padred", Loc.T("Drum hit bar, red pad (Per pad): a short crack as a note for the red pad reaches the hit bar")));
+            drums.Add(new KeyValuePair<string, string>("hb:padyellow", Loc.T("Drum hit bar, yellow pad (Per pad): a short tap as a note for the yellow pad reaches the hit bar, the reference the others are matched to")));
+            drums.Add(new KeyValuePair<string, string>("hb:padblue", Loc.T("Drum hit bar, blue pad (Per pad): a short tap as a note for the blue pad reaches the hit bar, with a little more bright attack than yellow")));
+            drums.Add(new KeyValuePair<string, string>("hb:padgreen", Loc.T("Drum hit bar, green pad (Per pad): a short tap as a note for the green pad reaches the hit bar, with the most bright attack of the pads so it is as clear as yellow")));
             drums.Add(new KeyValuePair<string, string>("beat", Loc.T("Beat: a beat of the song, like a beat line crossing the highway")));
             drums.Add(new KeyValuePair<string, string>("measure", Loc.T("Bar: the first beat of a bar")));
             drums.Add(new KeyValuePair<string, string>("spstart", Loc.T("Star power phrase start: the first note of the star power phrase that makes star power ready. Hit every note of it, then the next fill turns star power on")));
@@ -456,8 +461,11 @@ namespace YargAccess
             drums.Add(new KeyValuePair<string, string>("overstrum", Loc.T("Overhit: you hit a pad with no note to hit. The pad you hit plays quietly after it")));
             AddListenRepeat(drums, Loc.T("Listen: Listen and Repeat, a pattern of pads starts as this ends. Listen, don't play"));
             Glossary("Drums", Loc.T("Drums"), Loc.T("The kick and the pads, for four-lane, pro and five-lane drums. Each sound says which modes use it."), drums);
-            Glossary("ProDrums", Loc.T("Pro Drums"), Loc.T("The cymbals. Pro drums has the same four lanes as plain four-lane drums, but yellow, blue and green can each be a tom or a cymbal; plain four-lane has no cymbals. Five-lane has two cymbal lanes, yellow and orange."),
-                Items(Audio.CueBank.All.FindAll(c => c.Group == "prodrums")));
+            var proDrums = Items(Audio.CueBank.All.FindAll(c => c.Group == "prodrums"));
+            proDrums.Add(new KeyValuePair<string, string>("hb:cymyellow", Loc.T("Drum hit bar, yellow cymbal (Per pad): like the yellow pad's sound but slightly duller, as a cymbal pad is")));
+            proDrums.Add(new KeyValuePair<string, string>("hb:cymblue", Loc.T("Drum hit bar, blue cymbal (Per pad): like the blue pad's sound but slightly duller, as a cymbal pad is")));
+            proDrums.Add(new KeyValuePair<string, string>("hb:cymgreen", Loc.T("Drum hit bar, green cymbal (Per pad): like the green pad's sound but slightly duller, as a cymbal pad is")));
+            Glossary("ProDrums", Loc.T("Pro Drums"), Loc.T("The cymbals. Pro drums has the same four lanes as plain four-lane drums, but yellow, blue and green can each be a tom or a cymbal; plain four-lane has no cymbals. Five-lane has two cymbal lanes, yellow and orange."), proDrums);
             var vocals = Items(Audio.CueBank.All.FindAll(c => c.Group == "vocals"));
             vocals.Add(new KeyValuePair<string, string>("hit", Loc.T("Hit: at the end of a phrase, you sang enough of it on pitch for it to count, the phrase YARG rates Awesome (lower ratings are silent); also a percussion note you hit")));
             vocals.Add(new KeyValuePair<string, string>("miss", Loc.T("Miss: a percussion note you missed")));
@@ -784,7 +792,8 @@ namespace YargAccess
         static void PlayPreview(string id)
         {
             Audio.CuePlayer.Stop(_previewChannel);
-            _previewChannel = Audio.CueBank.Play(id);
+            // "hb:" is one of the drum hit bar's own sounds (a pad, the kick or a cymbal), heard as Per pad plays it.
+            _previewChannel = id != null && id.StartsWith("hb:") ? Audio.CueBank.PlayDrumHitBarSound(id.Substring(3)) : Audio.CueBank.Play(id);
         }
 
         static void Register(string id, string name, string description, ISettingType setting)

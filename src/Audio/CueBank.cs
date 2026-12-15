@@ -719,6 +719,9 @@ namespace YargAccess.Audio
             PlayDrumHitBar(mode == "pad" ? "padred" : "click", mode == "pad", 0f, 1f);
         }
 
+        // One of the hit bar sounds on its own, for the Sound Glossary: "kick", "padred" ... "cymgreen".
+        public static int PlayDrumHitBarSound(string padId) => PlayDrumHitBar(padId, true, 0f, 1f);
+
         // The ghost whisper or accent crack, in the pad's place.
         public static int PlayDrumMark(bool ghost, float pan, float volume)
         {
