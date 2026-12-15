@@ -643,19 +643,59 @@ namespace YargAccess.Audio
                                              Synth.Noise(2600, 0.012, 0.0002, 0.003, bright, seed + 40), 0), peak);
         }
 
+        // A 909-style kick: the pitch falls from about 300 Hz to 55 Hz in a few hundredths of a second, the body dies
+        // away over about a tenth, the sum is pushed into soft clipping, and a spike of bright noise a millisecond
+        // long sits on the attack. The spike is what makes the start of it clear against a song.
+        static float[] Kick909()
+        {
+            const int rate = CuePlayer.SampleRate;
+            int n = (int) (0.22 * rate);
+            var d = new float[n];
+            var rnd = new Random(173);
+            double phase = 0;
+            for (int i = 0; i < n; i++)
+            {
+                double t = (double) i / rate;
+                double f = 55 + 245 * Math.Exp(-t / 0.016);
+                phase += 2 * Math.PI * f / rate;
+                double body = Math.Sin(phase) * Math.Exp(-t / 0.075);
+                double spike = (rnd.NextDouble() * 2 - 1) * Math.Exp(-t / 0.0007) * 1.4;
+                double v = Math.Tanh(1.7 * (body + spike));
+                if (t > 0.19) v *= (0.22 - t) / 0.03;
+                d[i] = (float) v;
+            }
+            return Synth.Level(d, 0.98);
+        }
+
+        // A cymbal pad's hit bar sound: bright band noise, inharmonic partials that ring, and a sharp tick.
+        static float[] Cymbal(double centre, double seconds, double decay, int seed)
+        {
+            const int rate = CuePlayer.SampleRate;
+            var noise = Synth.Noise(centre, seconds, 0.0003, decay, 1.0, seed);
+            int n = noise.Length;
+            var ring = new float[n];
+            double[] ratios = { 0.9, 1.32, 1.88, 2.31 };
+            for (int i = 0; i < n; i++)
+            {
+                double t = (double) i / rate, env = Math.Exp(-t / (decay * 1.5)), v = 0;
+                if (t < 0.0005) env *= t / 0.0005;
+                for (int k = 0; k < ratios.Length; k++) v += Math.Sin(2 * Math.PI * centre * ratios[k] * t + k * 1.3) / (1 + 0.3 * k);
+                ring[i] = (float) (v * env);
+            }
+            var tick = Synth.Noise(6500, 0.012, 0.0001, 0.0025, 0.8, seed + 40);
+            var mix = Synth.Overlay(Synth.Overlay(noise, Synth.Level(ring, 0.7), 0), tick, 0);
+            return Synth.Level(mix, 0.6);
+        }
+
         static float[] HitBarSound(string id)
         {
             switch (id)
             {
                 case "click": return Synth.Noise(1200, 0.04, 0.0005, 0.008, 0.98, 160);
-                // The kick: a short low thud that falls in pitch, with a beater click on top.
-                case "kick":
-                    // The fall starts at 190 Hz and ends at 75 Hz, high enough to hear on headphones and small
-                    // speakers. Over it, a noise burst like the pads' (about 650 Hz, the old beat tick's) and a
-                    // beater click, so the kick cuts through the song.
-                    return Synth.Level(Synth.Overlay(Synth.Overlay(Synth.Glide(190, 75, 0.15, "knock", 0.9),
-                                                                   Synth.Noise(650, 0.06, 0.0004, 0.014, 1.0, 173), 0),
-                                                     Synth.Noise(1200, 0.015, 0.0003, 0.004, 0.8, 161), 0), 0.98);
+                // The kick, in the style of a 909: a sine that falls fast from high to low, pushed into soft clipping
+                // so it punches, with a short sharp spike at the very start. It sounds nothing like the low thud of
+                // the missed-note sound.
+                case "kick": return Kick909();
                 // The pads sit close together in pitch, with the yellow pad (700 Hz) as the reference. Each pad
                 // further right has less high-frequency attack of its own, so a short bright transient is added
                 // and made stronger for each pad to the right, so that they all sound about as clear as yellow.
@@ -666,11 +706,13 @@ namespace YargAccess.Audio
                 case "padblue": return PadBurst(640, 0.055, 0.0005, 0.012, 0.98, 0.35, 165);
                 case "padgreen":
                 case "padgreen5": return PadBurst(600, 0.06, 0.0005, 0.013, 0.98, 0.55, 166);
-                // The cymbals: a slower attack, a softer level and a duller burst, like the thicker rubber of a
-                // cymbal pad, with the same extra attack for the lanes further right.
-                case "cymyellow": return PadBurst(780, 0.07, 0.004, 0.02, 0.6, 0.12, 167);
-                case "cymblue": return PadBurst(700, 0.07, 0.004, 0.02, 0.6, 0.3, 168);
-                case "cymgreen": return PadBurst(650, 0.08, 0.004, 0.022, 0.6, 0.5, 169);
+                // The cymbals. A cymbal pad is thinner than a drum pad and is not fixed into the shell: it sits on a
+                // rod, so it is not damped by rubber mounts and it rings. So they are bright, with high noise, a few
+                // metallic partials that ring a little after the hit, and a sharp tick at the start. Yellow is the
+                // shortest and highest (hi-hat), green the longest and lowest (crash).
+                case "cymyellow": return Cymbal(4200, 0.09, 0.025, 167);
+                case "cymblue": return Cymbal(3600, 0.13, 0.04, 168);
+                case "cymgreen": return Cymbal(3000, 0.18, 0.06, 169);
                 default: return Synth.Noise(1200, 0.04, 0.0005, 0.008, 0.8, 160);
             }
         }
