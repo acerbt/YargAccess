@@ -1745,5 +1745,11 @@
   "the key a semitone up or down": "o tom um semitom acima ou abaixo",
   "the next and previous key change": "a mudança de tom seguinte e anterior",
   "this help": "esta ajuda",
-  "undo and redo": "desfazer e refazer"
+  "undo and redo": "desfazer e refazer",
+  "Cue Loudness Balance": "Equilíbrio de volume dos sinais",
+  "Cue Loudness Balance evens out how loud the pitched cues seem. At the same level, low tones sound quieter than middle ones, and very high tones sound sharp and loud. Gentle and Strong raise the lowest cues and soften the highest ones, Strong twice as much as Gentle. It is off at first, and it works on the note sounds, the lane lead-ins, the drum and pro keys sounds and the vocal pitch guide.": "O equilíbrio de volume dos sinais equilibra o quanto os sinais com altura de nota parecem altos. Ao mesmo nível, os tons graves soam mais baixos do que os médios, e os muito agudos soam estridentes e altos. Suave e Forte sobem os sinais mais graves e suavizam os mais agudos, Forte o dobro de Suave. Começa desligado e atua nos sons de nota, nas entradas de pista, nos sons de bateria e de teclas pro e no guia de tom da voz.",
+  "Evens out how loud the pitched cues seem across the range. To the ear, low tones are quieter than middle ones at the same level, and very high tones sound sharp and loud, so this raises the lowest cues and softens the highest. Gentle does half as much as Strong. It works from the pitch of each sound: the note sounds, the lane lead-ins, the drum and pro keys sounds and the vocal pitch guide. A low cue can only be raised as far as a sound can go without distorting. Off is how the mod has always sounded.": "Equilibra o quanto os sinais com altura de nota parecem altos em toda a gama. Para o ouvido, os tons graves soam mais baixos do que os médios ao mesmo nível, e os muito agudos soam estridentes e altos, por isso isto sobe os sinais mais graves e suaviza os mais agudos. Suave faz metade do que Forte faz. Funciona pela altura de cada som: os sons de nota, as entradas de pista, os sons de bateria e de teclas pro e o guia de tom da voz. Um sinal grave só pode ser subido até onde um som consegue ir sem distorcer. Desligado é como o mod sempre soou.",
+  "Gentle": "Suave",
+  "Loudness Balance": "Equilíbrio de volume",
+  "Strong": "Forte"
 }

@@ -1745,5 +1745,11 @@
   "the key a semitone up or down": "la tonalidad un semitono arriba o abajo",
   "the next and previous key change": "el cambio de tonalidad siguiente y anterior",
   "this help": "esta ayuda",
-  "undo and redo": "deshacer y rehacer"
+  "undo and redo": "deshacer y rehacer",
+  "Cue Loudness Balance": "Equilibrio de Volumen de las Señales",
+  "Cue Loudness Balance evens out how loud the pitched cues seem. At the same level, low tones sound quieter than middle ones, and very high tones sound sharp and loud. Gentle and Strong raise the lowest cues and soften the highest ones, Strong twice as much as Gentle. It is off at first, and it works on the note sounds, the lane lead-ins, the drum and pro keys sounds and the vocal pitch guide.": "El equilibrio de volumen de las señales iguala lo fuerte que parecen las señales con tono. Al mismo nivel, los tonos graves suenan más bajos que los medios, y los muy agudos suenan estridentes y fuertes. Suave y Fuerte suben las señales más graves y suavizan las más agudas, Fuerte el doble que Suave. Está apagado al principio y actúa sobre los sonidos de nota, las entradas de carril, los sonidos de batería y teclas profesionales y la guía de tono de voz.",
+  "Evens out how loud the pitched cues seem across the range. To the ear, low tones are quieter than middle ones at the same level, and very high tones sound sharp and loud, so this raises the lowest cues and softens the highest. Gentle does half as much as Strong. It works from the pitch of each sound: the note sounds, the lane lead-ins, the drum and pro keys sounds and the vocal pitch guide. A low cue can only be raised as far as a sound can go without distorting. Off is how the mod has always sounded.": "Iguala lo fuerte que parecen las señales con tono en todo el rango. Para el oído, los tonos graves suenan más bajos que los medios al mismo nivel, y los muy agudos suenan estridentes y fuertes, así que esto sube las señales más graves y suaviza las más agudas. Suave hace la mitad que Fuerte. Funciona según el tono de cada sonido: los sonidos de nota, las entradas de carril, los sonidos de batería y teclas profesionales y la guía de tono de voz. Una señal grave solo se puede subir hasta donde un sonido puede llegar sin distorsionar. Apagado es como siempre ha sonado el mod.",
+  "Gentle": "Suave",
+  "Loudness Balance": "Equilibrio de volumen",
+  "Strong": "Fuerte"
 }

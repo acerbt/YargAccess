@@ -72,6 +72,9 @@ namespace YargAccess
         public static bool FollowSongKey => CueKey != null && CueKey.Value == "song";
         // Held Note Sound: "noise" (a hiss, no pitch) or "tone" (the note's pitch held).
         public static NamedDropdown HoldSound { get; private set; }
+        public static NamedDropdown LoudnessBalance { get; private set; }
+        // How much the pitched cues are levelled for how loud they seem: 0 off, 0.5 gentle, 1 strong.
+        public static double LoudnessBalanceAmount => LoudnessBalance == null ? 0.0 : LoudnessBalance.Value == "strong" ? 1.0 : LoudnessBalance.Value == "gentle" ? 0.5 : 0.0;
         public static bool NoiseHolds => HoldSound == null || HoldSound.Value != "tone";
         public static ToggleSetting BeatTicks { get; private set; }
         public static ToggleSetting MonoCues { get; private set; }
@@ -359,6 +362,15 @@ namespace YargAccess
             HoldSound.Add("tone", Loc.T("Tone, recommended for musicians"));
             Register("HoldSound", Loc.T("Held Note Sound"),
                 Loc.T("The sound of a held note, for guitar, bass, keys and pro keys. Noise: a soft hiss with no pitch, a little brighter for each fret to the right, so it never clashes with the song. Recommended for consistency. Tone: the note's own pitch, held until the note ends. Recommended for musicians."), HoldSound);
+
+            var balance = _category.CreateEntry("LoudnessBalance", "off");
+            if (balance.Value != "off" && balance.Value != "gentle" && balance.Value != "strong") balance.Value = "off";
+            LoudnessBalance = new NamedDropdown(balance.Value, v => { balance.Value = v; Save(); Audio.CueBank.Rebuild(); });
+            LoudnessBalance.Add("off", Loc.T("Off"));
+            LoudnessBalance.Add("gentle", Loc.T("Gentle"));
+            LoudnessBalance.Add("strong", Loc.T("Strong"));
+            Register("LoudnessBalance", Loc.T("Cue Loudness Balance"),
+                Loc.T("Evens out how loud the pitched cues seem across the range. To the ear, low tones are quieter than middle ones at the same level, and very high tones sound sharp and loud, so this raises the lowest cues and softens the highest. Gentle does half as much as Strong. It works from the pitch of each sound: the note sounds, the lane lead-ins, the drum and pro keys sounds and the vocal pitch guide. A low cue can only be raised as far as a sound can go without distorting. Off is how the mod has always sounded."), LoudnessBalance);
 
             var mono = _category.CreateEntry("MonoCues", false);
             MonoCues = new ToggleSetting(mono.Value, v => { mono.Value = v; Save(); });

@@ -1745,5 +1745,11 @@
   "the key a semitone up or down": "キーを半音上げ下げします",
   "the next and previous key change": "次と前の転調",
   "this help": "このヘルプ",
-  "undo and redo": "元に戻す・やり直し"
+  "undo and redo": "元に戻す・やり直し",
+  "Cue Loudness Balance": "キューの音量バランス",
+  "Cue Loudness Balance evens out how loud the pitched cues seem. At the same level, low tones sound quieter than middle ones, and very high tones sound sharp and loud. Gentle and Strong raise the lowest cues and soften the highest ones, Strong twice as much as Gentle. It is off at first, and it works on the note sounds, the lane lead-ins, the drum and pro keys sounds and the vocal pitch guide.": "キューの音量バランスは、音程のあるキューの聞こえ方の大きさをそろえます。同じレベルでも、低い音は中音より小さく、とても高い音は鋭く大きく聞こえます。控えめと強めは、いちばん低いキューを上げ、いちばん高いキューを和らげ、強めは控えめの2倍の効果です。最初はオフで、ノーツの音、レーンのリードイン、ドラムとプロキーの音、ボーカルのピッチガイドに働きます。",
+  "Evens out how loud the pitched cues seem across the range. To the ear, low tones are quieter than middle ones at the same level, and very high tones sound sharp and loud, so this raises the lowest cues and softens the highest. Gentle does half as much as Strong. It works from the pitch of each sound: the note sounds, the lane lead-ins, the drum and pro keys sounds and the vocal pitch guide. A low cue can only be raised as far as a sound can go without distorting. Off is how the mod has always sounded.": "音程のあるキューが音域全体でどれだけ大きく聞こえるかをそろえます。耳には、同じレベルでも低い音は中音より小さく聞こえ、とても高い音は鋭く大きく聞こえるので、いちばん低いキューを上げ、いちばん高いキューを和らげます。控えめは、強めの半分の効果です。各音の高さに基づいて働き、ノーツの音、レーンのリードイン、ドラムとプロキーの音、ボーカルのピッチガイドが対象です。低いキューは、音が歪まない範囲までしか上げられません。オフは、これまでどおりのMODの音です。",
+  "Gentle": "控えめ",
+  "Loudness Balance": "音量バランス",
+  "Strong": "強め"
 }

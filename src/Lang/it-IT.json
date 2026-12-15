@@ -1745,5 +1745,11 @@
   "the key a semitone up or down": "la tonalità un semitono su o giù",
   "the next and previous key change": "il cambio di tonalità successivo e precedente",
   "this help": "questa guida",
-  "undo and redo": "annulla e ripeti"
+  "undo and redo": "annulla e ripeti",
+  "Cue Loudness Balance": "Bilanciamento del Volume dei Segnali",
+  "Cue Loudness Balance evens out how loud the pitched cues seem. At the same level, low tones sound quieter than middle ones, and very high tones sound sharp and loud. Gentle and Strong raise the lowest cues and soften the highest ones, Strong twice as much as Gentle. It is off at first, and it works on the note sounds, the lane lead-ins, the drum and pro keys sounds and the vocal pitch guide.": "Il bilanciamento del volume dei segnali uniforma quanto forti sembrano i segnali con altezza. Allo stesso livello, i toni bassi sembrano più deboli di quelli medi, e quelli molto acuti aspri e forti. Delicato e Forte alzano i segnali più bassi e attenuano i più acuti, Forte il doppio di Delicato. All'inizio è disattivato e agisce sui suoni delle note, gli ingressi di corsia, i suoni della batteria e delle tastiere pro e la guida d'intonazione della voce.",
+  "Evens out how loud the pitched cues seem across the range. To the ear, low tones are quieter than middle ones at the same level, and very high tones sound sharp and loud, so this raises the lowest cues and softens the highest. Gentle does half as much as Strong. It works from the pitch of each sound: the note sounds, the lane lead-ins, the drum and pro keys sounds and the vocal pitch guide. A low cue can only be raised as far as a sound can go without distorting. Off is how the mod has always sounded.": "Uniforma quanto forti sembrano i segnali con altezza su tutta la gamma. All'orecchio i toni bassi sono più deboli di quelli medi allo stesso livello, e quelli molto acuti sembrano aspri e forti, quindi questa impostazione alza i segnali più bassi e attenua i più acuti. Delicato fa la metà di Forte. Agisce in base all'altezza di ogni suono: i suoni delle note, gli ingressi di corsia, i suoni della batteria e delle tastiere pro e la guida d'intonazione della voce. Un segnale basso si può alzare solo fin dove un suono può arrivare senza distorcere. Disattivato è come ha sempre suonato la mod.",
+  "Gentle": "Delicato",
+  "Loudness Balance": "Bilanciamento del volume",
+  "Strong": "Forte"
 }

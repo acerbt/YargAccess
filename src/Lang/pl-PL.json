@@ -1745,5 +1745,11 @@
   "the key a semitone up or down": "tonacja o półton w górę lub w dół",
   "the next and previous key change": "następna i poprzednia zmiana tonacji",
   "this help": "ta pomoc",
-  "undo and redo": "cofnij i ponów"
+  "undo and redo": "cofnij i ponów",
+  "Cue Loudness Balance": "Wyrównanie głośności sygnałów",
+  "Cue Loudness Balance evens out how loud the pitched cues seem. At the same level, low tones sound quieter than middle ones, and very high tones sound sharp and loud. Gentle and Strong raise the lowest cues and soften the highest ones, Strong twice as much as Gentle. It is off at first, and it works on the note sounds, the lane lead-ins, the drum and pro keys sounds and the vocal pitch guide.": "Wyrównanie głośności sygnałów wyrównuje, jak głośne wydają się sygnały o określonej wysokości. Przy tym samym poziomie niskie tony brzmią ciszej niż średnie, a bardzo wysokie ostro i głośno. Delikatne i Mocne podnoszą najniższe sygnały i łagodzą najwyższe, Mocne dwa razy mocniej niż Delikatne. Na początku jest wyłączone i działa na dźwięki nut, wprowadzenia linii, dźwięki perkusji i klawiszy pro oraz prowadnicę wysokości głosu.",
+  "Evens out how loud the pitched cues seem across the range. To the ear, low tones are quieter than middle ones at the same level, and very high tones sound sharp and loud, so this raises the lowest cues and softens the highest. Gentle does half as much as Strong. It works from the pitch of each sound: the note sounds, the lane lead-ins, the drum and pro keys sounds and the vocal pitch guide. A low cue can only be raised as far as a sound can go without distorting. Off is how the mod has always sounded.": "Wyrównuje, jak głośne wydają się sygnały o określonej wysokości w całej skali. Dla ucha niskie tony są cichsze od średnich przy tym samym poziomie, a bardzo wysokie brzmią ostro i głośno, więc to ustawienie podnosi najniższe sygnały i łagodzi najwyższe. Delikatne działa o połowę słabiej niż Mocne. Działa według wysokości każdego dźwięku: dźwięków nut, wprowadzeń linii, dźwięków perkusji i klawiszy pro oraz prowadnicy wysokości głosu. Niski sygnał można podnieść tylko tak, jak dźwięk może iść bez zniekształceń. Wyłączone to brzmienie moda, jakie zawsze miał.",
+  "Gentle": "Delikatne",
+  "Loudness Balance": "Wyrównanie głośności",
+  "Strong": "Mocne"
 }

@@ -1,5 +1,9 @@
 # Changelog
 
+Unreleased (the build from the acerbt/YargAccess fork):
+
+- New: Cue Loudness Balance, Off at first, with Gentle and Strong. It evens out how loud the pitched cues seem across the range: low tones, which sound quieter at the same level, are raised, and very high ones, which sound sharp and loud (the lane lead-ins and cymbal sounds an octave up can get very high), are softened. It works on the note sounds, lane lead-ins, drum and pro keys sounds and the vocal pitch guide. Gentle does half as much as Strong.
+
 12/14/2026 (0.1.10.1, the build from the acerbt/YargAccess fork):
 
 - Based on YargAccess 0.1.10. The mod still reports its version as 0.1.10.

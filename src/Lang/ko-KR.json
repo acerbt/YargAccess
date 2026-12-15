@@ -1745,5 +1745,11 @@
   "the key a semitone up or down": "조성을 반음 올리거나 내립니다",
   "the next and previous key change": "다음과 이전 조성 변경",
   "this help": "이 도움말",
-  "undo and redo": "실행 취소와 다시 실행"
+  "undo and redo": "실행 취소와 다시 실행",
+  "Cue Loudness Balance": "큐 음량 균형",
+  "Cue Loudness Balance evens out how loud the pitched cues seem. At the same level, low tones sound quieter than middle ones, and very high tones sound sharp and loud. Gentle and Strong raise the lowest cues and soften the highest ones, Strong twice as much as Gentle. It is off at first, and it works on the note sounds, the lane lead-ins, the drum and pro keys sounds and the vocal pitch guide.": "큐 음량 균형은 음정이 있는 큐가 얼마나 크게 들리는지를 고르게 맞춥니다. 같은 레벨에서 낮은 음은 중간 음보다 작게 들리고, 아주 높은 음은 날카롭고 크게 들립니다. 약하게와 강하게는 가장 낮은 큐를 올리고 가장 높은 큐를 부드럽게 줄이며, 강하게는 약하게의 두 배입니다. 처음에는 꺼져 있고, 노트 소리, 레인 리드인, 드럼과 프로 키 소리, 보컬 음높이 가이드에 작용합니다.",
+  "Evens out how loud the pitched cues seem across the range. To the ear, low tones are quieter than middle ones at the same level, and very high tones sound sharp and loud, so this raises the lowest cues and softens the highest. Gentle does half as much as Strong. It works from the pitch of each sound: the note sounds, the lane lead-ins, the drum and pro keys sounds and the vocal pitch guide. A low cue can only be raised as far as a sound can go without distorting. Off is how the mod has always sounded.": "음정이 있는 큐가 음역 전체에서 얼마나 크게 들리는지를 고르게 맞춥니다. 귀에는 같은 레벨에서 낮은 음이 중간 음보다 작게 들리고 아주 높은 음은 날카롭고 크게 들리므로, 가장 낮은 큐는 올리고 가장 높은 큐는 부드럽게 줄입니다. 약하게는 강하게의 절반만큼 작용합니다. 각 소리의 음높이에 따라 작동하며, 노트 소리, 레인 리드인, 드럼과 프로 키 소리, 보컬 음높이 가이드가 대상입니다. 낮은 큐는 소리가 깨지지 않는 범위까지만 올릴 수 있습니다. 끔은 이 모드가 늘 내던 소리입니다.",
+  "Gentle": "약하게",
+  "Loudness Balance": "음량 균형",
+  "Strong": "강하게"
 }

@@ -1745,5 +1745,11 @@
   "the key a semitone up or down": "la tonalité un demi-ton plus haut ou plus bas",
   "the next and previous key change": "le changement de tonalité suivant et précédent",
   "this help": "cette aide",
-  "undo and redo": "annuler et rétablir"
+  "undo and redo": "annuler et rétablir",
+  "Cue Loudness Balance": "Équilibre du volume des signaux",
+  "Cue Loudness Balance evens out how loud the pitched cues seem. At the same level, low tones sound quieter than middle ones, and very high tones sound sharp and loud. Gentle and Strong raise the lowest cues and soften the highest ones, Strong twice as much as Gentle. It is off at first, and it works on the note sounds, the lane lead-ins, the drum and pro keys sounds and the vocal pitch guide.": "L'équilibre du volume des signaux égalise la force perçue des signaux à hauteur de note. Au même niveau, les sons graves paraissent plus faibles que les médiums, et les sons très aigus stridents et forts. Léger et Fort remontent les signaux les plus graves et adoucissent les plus aigus, Fort deux fois plus que Léger. Il est désactivé au départ et agit sur les sons de notes, les amorces de voie, les sons de batterie et de claviers pro et le guide de hauteur de la voix.",
+  "Evens out how loud the pitched cues seem across the range. To the ear, low tones are quieter than middle ones at the same level, and very high tones sound sharp and loud, so this raises the lowest cues and softens the highest. Gentle does half as much as Strong. It works from the pitch of each sound: the note sounds, the lane lead-ins, the drum and pro keys sounds and the vocal pitch guide. A low cue can only be raised as far as a sound can go without distorting. Off is how the mod has always sounded.": "Égalise la force perçue des signaux à hauteur de note sur toute l'étendue. Pour l'oreille, les sons graves sont plus faibles que les médiums au même niveau, et les sons très aigus paraissent stridents et forts; ce réglage remonte donc les signaux les plus graves et adoucit les plus aigus. Léger en fait moitié moins que Fort. Il agit selon la hauteur de chaque son: les sons de notes, les amorces de voie, les sons de batterie et de claviers pro et le guide de hauteur de la voix. Un signal grave ne peut être remonté que jusqu'où un son peut aller sans saturer. Désactivé correspond au son habituel du mod.",
+  "Gentle": "Léger",
+  "Loudness Balance": "Équilibre du volume",
+  "Strong": "Fort"
 }
