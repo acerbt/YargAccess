@@ -21,6 +21,9 @@ What it adds, listed in full in the changelog:
 - A Sound Design page of advanced settings for the waveforms, decay, glide, taps and drums.
 - Bar, a Look-ahead choice for songs that change time signature, with Larger Bar Handling.
 - Accessibility Modifiers on the difficulty screen, with a per-song Call Length and Tone Key, and the key change editor (advanced) for setting where a song's note sounds change key.
+- Three accessibility settings that remove one barrier each from a guitar, bass or keys part: Reduced Note Frequency, No Simultaneous Notes and No Holds.
+- Drum Hit Bar Sounds and a Drum Hit Bar Cue (a lane lead-in for drums), with the Expert Plus kick split between the feet.
+- Beat Tick Interval, to tick on every count of the time signature, and Cue Loudness Balance, to even out how loud the pitched cues seem.
 - Options that 0.1.10 took away, back as settings with 0.1.10's behavior as the default: Note Sound Key (the same key for every song, or the song's own key), Held Note Sound (noise or tone), Beat Ticks, and a Look-ahead in milliseconds or as a note value.
 
 To use it with the launcher, open the launcher's Settings tab, enter `acerbt/YargAccess` in Mod GitHub repository, choose Save settings, then update the mod on the Game tab. To go back to the official mod, enter `MichaelJohann1/YargAccess` there and update again. The launcher's Documents tab still shows the official changelog, so this fork's changes are in this repository's changelog and in each release's notes.
