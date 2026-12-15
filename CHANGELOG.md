@@ -11,6 +11,7 @@
   - No Simultaneous Notes: Off, Highest priority or Lowest priority. Each chord becomes one button. The button that is also in the chord before or after is dropped and the one that moves is kept, so 5 and 4, then 5 and 3, becomes 4, then 3. Where more than one button moves, or none does, the highest or lowest is kept.
   - No Holds: every held note is as short as a tap. No notes are taken out, but the sustain points are gone.
   - Pro keys, drums and vocals are not covered yet. The Settings tutorial has a "Removing barriers" page about them.
+- New: the Sound Glossary has an entry for each Per pad hit bar sound: the kick, the red, yellow, blue and green pads, and the yellow, blue and green cymbals. Each one plays when you move to it.
 - New: Cue Loudness Balance, Off at first, with Gentle and Strong. It evens out how loud the pitched cues seem across the range: low tones, which sound quieter at the same level, are raised, and very high ones, which sound sharp and loud (the lane lead-ins and cymbal sounds an octave up can get very high), are softened. It works on the note sounds, lane lead-ins, drum and pro keys sounds and the vocal pitch guide. Gentle does half as much as Strong.
 
 12/14/2026 (0.1.10.1, the build from the acerbt/YargAccess fork):
