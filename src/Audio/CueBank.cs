@@ -642,20 +642,20 @@ namespace YargAccess.Audio
                 // The kick: a short low thud that falls in pitch, with a beater click on top.
                 case "kick":
                     return Synth.Level(Synth.Overlay(Synth.Glide(130, 48, 0.16, "thud", 0.9),
-                                                     Synth.Noise(2500, 0.012, 0.0003, 0.003, 0.5, 161), 0), 0.85);
+                                                     Synth.Noise(1200, 0.012, 0.0003, 0.003, 0.5, 161), 0), 0.85);
                 // The snare: a body burst with a bright rattle over it.
                 case "padred":
-                    return Synth.Level(Synth.Overlay(Synth.Noise(1600, 0.06, 0.0004, 0.014, 1.0, 162),
-                                                     Synth.Noise(4200, 0.04, 0.0004, 0.008, 0.5, 163), 0), 0.8);
+                    return Synth.Level(Synth.Overlay(Synth.Noise(900, 0.06, 0.0004, 0.014, 1.0, 162),
+                                                     Synth.Noise(1800, 0.04, 0.0004, 0.008, 0.4, 163), 0), 0.8);
                 // The toms: the same hard strike, lower for each pad further right.
-                case "padyellow": return Synth.Noise(1000, 0.05, 0.0005, 0.012, 0.75, 164);
-                case "padblue": return Synth.Noise(720, 0.055, 0.0005, 0.012, 0.75, 165);
+                case "padyellow": return Synth.Noise(700, 0.05, 0.0005, 0.012, 0.75, 164);
+                case "padblue": return Synth.Noise(560, 0.055, 0.0005, 0.012, 0.75, 165);
                 case "padgreen":
-                case "padgreen5": return Synth.Noise(520, 0.06, 0.0005, 0.013, 0.75, 166);
+                case "padgreen5": return Synth.Noise(440, 0.06, 0.0005, 0.013, 0.75, 166);
                 // The cymbals: a slower attack, a softer level and a duller burst, like the thicker rubber of a cymbal pad.
-                case "cymyellow": return Synth.Noise(1250, 0.07, 0.004, 0.02, 0.42, 167);
-                case "cymblue": return Synth.Noise(900, 0.07, 0.004, 0.02, 0.42, 168);
-                case "cymgreen": return Synth.Noise(650, 0.08, 0.004, 0.022, 0.42, 169);
+                case "cymyellow": return Synth.Noise(780, 0.07, 0.004, 0.02, 0.42, 167);
+                case "cymblue": return Synth.Noise(620, 0.07, 0.004, 0.02, 0.42, 168);
+                case "cymgreen": return Synth.Noise(500, 0.08, 0.004, 0.022, 0.42, 169);
                 default: return Synth.Noise(1200, 0.04, 0.0005, 0.008, 0.8, 160);
             }
         }
