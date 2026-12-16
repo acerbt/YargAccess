@@ -100,6 +100,7 @@ namespace YargAccess
 
             PollGamepad(paused);
             PollGuitar();
+            SettingsPanel.PollStart(inGameplay, TextFieldFocused());
 
             var kb = Keyboard.current;
             if (kb == null) return;

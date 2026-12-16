@@ -182,19 +182,81 @@ namespace YargAccess
             try
             {
                 var kb = Keyboard.current;
-                if (kb == null) return true;
-                if (kb.upArrowKey.wasPressedThisFrame) Move(_idx - 1);
-                else if (kb.downArrowKey.wasPressedThisFrame) Move(_idx + 1);
-                else if (kb.homeKey.wasPressedThisFrame) Move(0);
-                else if (kb.endKey.wasPressedThisFrame) Move(_keys.Count - 1);
-                else if (kb.leftArrowKey.wasPressedThisFrame) Adjust(-1);
-                else if (kb.rightArrowKey.wasPressedThisFrame) Adjust(+1);
-                else if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame) Activate();
-                else if (kb.escapeKey.wasPressedThisFrame || kb.backspaceKey.wasPressedThisFrame) Back();
-                else if (kb.f3Key.wasPressedThisFrame) Close();
+                if (kb != null)
+                {
+                    if (kb.upArrowKey.wasPressedThisFrame) Move(_idx - 1);
+                    else if (kb.downArrowKey.wasPressedThisFrame) Move(_idx + 1);
+                    else if (kb.homeKey.wasPressedThisFrame) Move(0);
+                    else if (kb.endKey.wasPressedThisFrame) Move(_keys.Count - 1);
+                    else if (kb.leftArrowKey.wasPressedThisFrame) Adjust(-1);
+                    else if (kb.rightArrowKey.wasPressedThisFrame) Adjust(+1);
+                    else if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame) Activate();
+                    else if (kb.escapeKey.wasPressedThisFrame || kb.backspaceKey.wasPressedThisFrame) Back();
+                    else if (kb.f3Key.wasPressedThisFrame) Close();
+                }
+                if (!IsOpen) return true;
+
+                // The mod reads the devices itself here, as the F1 help list does, so a controller or a guitar
+                // works in the panel whatever the menu behind it is doing. Up and Down move, Left and Right
+                // change a value, the confirm button turns a checkbox or opens a page, B (Red) goes back, and
+                // Start or View closes it.
+                var gp = Gamepad.current;
+                if (gp != null)
+                {
+                    bool sw = gp is UnityEngine.InputSystem.Switch.SwitchProControllerHID;
+                    if (gp.dpad.up.wasPressedThisFrame) Move(_idx - 1);
+                    else if (gp.dpad.down.wasPressedThisFrame) Move(_idx + 1);
+                    else if (gp.dpad.left.wasPressedThisFrame) Adjust(-1);
+                    else if (gp.dpad.right.wasPressedThisFrame) Adjust(+1);
+                    else if ((sw ? gp.buttonEast : gp.buttonSouth).wasPressedThisFrame) Activate();
+                    else if ((sw ? gp.buttonSouth : gp.buttonEast).wasPressedThisFrame) Back();
+                    else if (gp.startButton.wasPressedThisFrame || gp.selectButton.wasPressedThisFrame) Close();
+                }
+                if (!IsOpen) return true;
+
+                foreach (var dev in UnityEngine.InputSystem.InputSystem.devices)
+                {
+                    if (dev == null || dev is Keyboard || dev is UnityEngine.InputSystem.Mouse || dev is Gamepad) continue;
+                    if (dev.GetType().Name.IndexOf("Guitar", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                    var dpad = dev.TryGetChildControl<UnityEngine.InputSystem.Controls.DpadControl>("dpad");
+                    var green = dev.TryGetChildControl<UnityEngine.InputSystem.Controls.ButtonControl>("greenFret");
+                    var red = dev.TryGetChildControl<UnityEngine.InputSystem.Controls.ButtonControl>("redFret");
+                    var start = dev.TryGetChildControl<UnityEngine.InputSystem.Controls.ButtonControl>("startButton");
+                    var sel = dev.TryGetChildControl<UnityEngine.InputSystem.Controls.ButtonControl>("selectButton");
+                    if (dpad != null && dpad.up.wasPressedThisFrame) Move(_idx - 1);
+                    else if (dpad != null && dpad.down.wasPressedThisFrame) Move(_idx + 1);
+                    else if (dpad != null && dpad.left.wasPressedThisFrame) Adjust(-1);
+                    else if (dpad != null && dpad.right.wasPressedThisFrame) Adjust(+1);
+                    else if (green != null && green.wasPressedThisFrame) Activate();
+                    else if (red != null && red.wasPressedThisFrame) Back();
+                    else if ((start != null && start.wasPressedThisFrame) || (sel != null && sel.wasPressedThisFrame)) Close();
+                    if (!IsOpen) return true;
+                }
             }
             catch (Exception ex) { ModLog.Warn("SettingsPanel.Tick", ex); IsOpen = false; }
             return true;
+        }
+
+        // Start on a controller or a guitar opens the panel in the menus, on a screen whose own controls do not use
+        // Start (a screen that does keeps it). F3 opens it from the keyboard; a song's pause menu has a row instead.
+        public static void PollStart(bool inGameplay, bool typing)
+        {
+            if (IsOpen || inGameplay || typing) return;
+            try
+            {
+                if (FileBrowserNavigator.IsActive || DialogNavigator.IsActive || HelpList.IsOpen || KeyEditor.IsOpen) return;
+                foreach (var dev in UnityEngine.InputSystem.InputSystem.devices)
+                {
+                    if (dev == null || dev is Keyboard || dev is UnityEngine.InputSystem.Mouse) continue;
+                    if (dev.GetType().Name.IndexOf("Midi", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                    var start = dev is Gamepad ? ((Gamepad) dev).startButton : dev.TryGetChildControl<UnityEngine.InputSystem.Controls.ButtonControl>("startButton");
+                    if (start == null || !start.wasPressedThisFrame) continue;
+                    if (ContextHelp.HasSchemeAction(YARG.Core.Input.MenuAction.Start)) return;
+                    Open();
+                    return;
+                }
+            }
+            catch (Exception ex) { ModLog.Warn("SettingsPanel.PollStart", ex); }
         }
     }
 }
