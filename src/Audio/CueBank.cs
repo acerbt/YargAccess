@@ -329,8 +329,9 @@ namespace YargAccess.Audio
                 // dry knock, two inharmonic partials and a noise burst, gone in about 20 ms; the first beat
                 // of a bar is the higher, louder block. One knock with no glide, unlike the tap and vocal
                 // percussion double knocks.
-                Get("beat").Sample = CuePlayer.Load(Woodblock(700, 0.55, 63));
-                Get("measure").Sample = CuePlayer.Load(Woodblock(1050, 0.8, 64));
+                // Beat Tick Sound picks what they sound like (BeatSound keeps these two, shared by every bank).
+                Get("beat").Sample = BeatSound.Handle(1);
+                Get("measure").Sample = BeatSound.Handle(0);
                 Get("miss").Sample = CuePlayer.Load(Synth.Overlay(Synth.Glide(240, 70, 0.32, "thud", 0.85),
                                                                   Synth.Noise(400, 0.12, 0.001, 0.04, 0.35, 59), 0));
                 Get("overstrum").Sample = CuePlayer.Load(Synth.Glide(260, 200, 0.07, "thud", 0.45));
@@ -422,11 +423,12 @@ namespace YargAccess.Audio
 
         // A woodblock knock: the block's main mode, a weaker inharmonic one (2.7 times up, as on a real
         // block), both dying in under 25 ms, and a burst of noise for the strike.
-        static float[] Woodblock(double f, double peak, int seed)
+        // scale stretches how long it rings (1 is the original, 20 ms).
+        internal static float[] Woodblock(double f, double peak, int seed, double scale = 1.0)
         {
-            var body = Synth.Overlay(Synth.Tone(f, 0.08, 0.0002, 0.018, 0, 0.8),
-                                     Synth.Tone(f * 2.7, 0.05, 0.0002, 0.008, 0, 0.35), 0);
-            return Synth.Level(Synth.Overlay(body, Synth.Noise(f * 2.2, 0.012, 0.0001, 0.003, 0.5, seed), 0), peak);
+            var body = Synth.Overlay(Synth.Tone(f, 0.08 * scale, 0.0002, 0.018 * scale, 0, 0.8),
+                                     Synth.Tone(f * 2.7, 0.05 * scale, 0.0002, 0.008 * scale, 0, 0.35), 0);
+            return Synth.Level(Synth.Overlay(body, Synth.Noise(f * 2.2, 0.012 * scale, 0.0001, 0.003 * scale, 0.5, seed), 0), peak);
         }
 
         // How long before its cue time a tap's sound starts: its first knock comes that much before the note, whose
@@ -841,7 +843,7 @@ namespace YargAccess.Audio
             _drumLeadInSig = "";
         }
 
-        static readonly HashSet<string> Shared = new HashSet<string> { "hit", "sweep", "hammeron", "pulloff", "tap", "splevel" };
+        static readonly HashSet<string> Shared = new HashSet<string> { "hit", "sweep", "hammeron", "pulloff", "tap", "splevel", "beat", "measure" };
 
         // Frees a bank that is not the current one. Pro keys, glissando and pitch guide sounds do not
         // depend on the key and are kept.
@@ -868,6 +870,7 @@ namespace YargAccess.Audio
                 _keys.Clear();
                 foreach (var g in _guides.Values) CuePlayer.Free(g);
                 _guides.Clear();
+                BeatSound.Reset();
                 foreach (var h in _hitBar.Values) CuePlayer.Free(h);
                 _hitBar.Clear();
                 FreeLeadIns();

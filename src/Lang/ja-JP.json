@@ -1801,5 +1801,12 @@
   "Drum hit bar, kick (Per pad): a short low knock with a sharp click as a kick note reaches the hit bar. On Expert Plus the second pedal plays on the left": "ドラムの判定ライン, キック (パッドごと): キックのノーツが判定ラインに届くときの、鋭いクリックのある短い低いノック音。Expert Plusでは2つ目のペダルは左で鳴ります",
   "Drum hit bar, red pad (Per pad): a short crack as a note for the red pad reaches the hit bar": "ドラムの判定ライン、赤のパッド(パッドごと):赤のパッドのノーツが判定ラインに届くときの短い破裂音",
   "Drum hit bar, yellow cymbal (Per pad): like the yellow pad's sound but slightly duller, as a cymbal pad is": "ドラムの判定ライン、黄のシンバル(パッドごと):黄のパッドの音に似ていますが、シンバルパッドらしく少しこもっています",
-  "Drum hit bar, yellow pad (Per pad): a short tap as a note for the yellow pad reaches the hit bar, the reference the others are matched to": "ドラムの判定ライン、黄のパッド(パッドごと):黄のパッドのノーツが判定ラインに届くときの短いタップ音。ほかのパッドはこれに合わせています"
+  "Drum hit bar, yellow pad (Per pad): a short tap as a note for the yellow pad reaches the hit bar, the reference the others are matched to": "ドラムの判定ライン、黄のパッド(パッドごと):黄のパッドのノーツが判定ラインに届くときの短いタップ音。ほかのパッドはこれに合わせています",
+  "Beat Tick Sound": "ビートティックの音",
+  "Beep": "ビープ",
+  "Custom (from file)": "カスタム(ファイルから)",
+  "Hi-hat tick": "ハイハットのティック",
+  "Square click": "矩形波クリック",
+  "What Beat Ticks sound like, the first tick of a bar being the higher, louder one. Woodblock is the original. Click is a very short blip, like a DAW's default metronome. Hi-hat tick is a short burst of noise with no pitch, so it cannot clash with the song's key. Beep is a plain, longer tone. Square click is a short, buzzy click. Custom reads UserData\\YargAccessBeatTicks.txt, which is made for you the first time you pick it: it sets the waveform, the length and volume, a frequency or a WAV sample for each of the four ticks A to D, how much quieter B, C and D are than A, and which tick plays on each count of each time signature. After you edit the file, pick another sound and then Custom again. The launcher can edit the file.": "ビートティックの音を選びます。小節の最初のティックは、より高く大きな音です。ウッドブロックは元の音です。クリックは、DAW の標準のメトロノームのような、とても短いピッという音です。ハイハットのティックは、音程のない短いノイズで、曲のキーとぶつかることがありません。ビープは、シンプルで少し長い音です。矩形波クリックは、短くビリッとしたクリックです。カスタムは UserData\\YargAccessBeatTicks.txt を読み込みます。このファイルは、初めて選んだときに自動で作られ、波形、長さ、音量、A から D の 4 つのティックそれぞれの周波数または WAV サンプル、B・C・D が A よりどれだけ小さいか、そして各拍子記号の各拍でどのティックを鳴らすかを決めます。ファイルを編集したら、別の音を選んでから、もう一度カスタムを選んでください。ランチャーでもこのファイルを編集できます。",
+  "Woodblock": "ウッドブロック"
 }

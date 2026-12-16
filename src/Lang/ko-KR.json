@@ -1801,5 +1801,12 @@
   "Drum hit bar, kick (Per pad): a short low knock with a sharp click as a kick note reaches the hit bar. On Expert Plus the second pedal plays on the left": "드럼 히트 바, 킥 (패드별): 킥 노트가 히트 바에 닿을 때 나는, 날카로운 클릭이 있는 짧고 낮은 노크 소리. Expert Plus에서는 두 번째 페달이 왼쪽에서 소리 납니다",
   "Drum hit bar, red pad (Per pad): a short crack as a note for the red pad reaches the hit bar": "드럼 히트 바, 빨강 패드(패드별): 빨강 패드의 노트가 히트 바에 닿을 때 나는 짧은 타격음",
   "Drum hit bar, yellow cymbal (Per pad): like the yellow pad's sound but slightly duller, as a cymbal pad is": "드럼 히트 바, 노랑 심벌(패드별): 노랑 패드 소리와 비슷하지만 심벌 패드답게 조금 더 둔탁합니다",
-  "Drum hit bar, yellow pad (Per pad): a short tap as a note for the yellow pad reaches the hit bar, the reference the others are matched to": "드럼 히트 바, 노랑 패드(패드별): 노랑 패드의 노트가 히트 바에 닿을 때 나는 짧은 탭 소리로, 나머지 패드가 이에 맞춰져 있습니다"
+  "Drum hit bar, yellow pad (Per pad): a short tap as a note for the yellow pad reaches the hit bar, the reference the others are matched to": "드럼 히트 바, 노랑 패드(패드별): 노랑 패드의 노트가 히트 바에 닿을 때 나는 짧은 탭 소리로, 나머지 패드가 이에 맞춰져 있습니다",
+  "Beat Tick Sound": "박자 틱 소리",
+  "Beep": "삐 소리",
+  "Custom (from file)": "사용자 지정(파일에서)",
+  "Hi-hat tick": "하이햇 틱",
+  "Square click": "사각파 클릭",
+  "What Beat Ticks sound like, the first tick of a bar being the higher, louder one. Woodblock is the original. Click is a very short blip, like a DAW's default metronome. Hi-hat tick is a short burst of noise with no pitch, so it cannot clash with the song's key. Beep is a plain, longer tone. Square click is a short, buzzy click. Custom reads UserData\\YargAccessBeatTicks.txt, which is made for you the first time you pick it: it sets the waveform, the length and volume, a frequency or a WAV sample for each of the four ticks A to D, how much quieter B, C and D are than A, and which tick plays on each count of each time signature. After you edit the file, pick another sound and then Custom again. The launcher can edit the file.": "박자 틱 소리를 고릅니다. 마디의 첫 틱은 더 높고 큰 소리입니다. 우드블록은 원래 소리입니다. 클릭은 DAW의 기본 메트로놈처럼 아주 짧은 삑 소리입니다. 하이햇 틱은 음높이가 없는 짧은 잡음이라 곡의 조성과 부딪칠 일이 없습니다. 삐 소리는 단순하고 조금 더 긴 소리입니다. 사각파 클릭은 짧고 지직거리는 클릭입니다. 사용자 지정은 UserData\\YargAccessBeatTicks.txt를 읽습니다. 이 파일은 처음 고를 때 자동으로 만들어지며, 파형, 길이와 음량, A부터 D까지 네 틱 각각의 주파수 또는 WAV 샘플, B, C, D가 A보다 얼마나 작은지, 그리고 각 박자표의 각 박에서 어느 틱이 울릴지를 정합니다. 파일을 고친 뒤에는 다른 소리를 고르고 다시 사용자 지정을 고르세요. 런처에서도 이 파일을 편집할 수 있습니다.",
+  "Woodblock": "우드블록"
 }
