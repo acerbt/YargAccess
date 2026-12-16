@@ -61,8 +61,10 @@ A device belongs to one player at a time. Choosing Main output claims whichever 
 Main output and that device are one claim: once either is taken, neither is offered to later players. Visible cues only
 claims nothing, and any number of players can use it. A claim is released when its player leaves or switches to
 visible cues only. A player on Main output stays on the device it resolved to if the default changes during the
-session, so two players never land on one device. If a claimed device disappears mid-song, that player's cues go
-silent and the game says so; they are not moved to another player's device.
+session, so two players never land on one device. If a claimed device disappears mid-song, the game pauses, as it
+does when an input device such as a guitar disconnects (YARG's own mechanism is to be checked and reused), and says
+whose device it was. To resume, that player's device comes back, or they pick another unclaimed device, or they switch
+to visible cues only. They are never moved to another player's device, and nobody else's cues change.
 
 ## In-song speech: shared or per player
 
