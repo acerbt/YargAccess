@@ -57,6 +57,13 @@ that player, as it already does for every player after the first when several ar
 speech, no beat ticks. A player with a destination is active and gets their own preset. This also covers handing
 the guitar to a sighted player: set that player to visible cues only.
 
+A device belongs to one player at a time. Choosing Main output claims whichever device is the default at that moment, so
+Main output and that device are one claim: once either is taken, neither is offered to later players. Visible cues only
+claims nothing, and any number of players can use it. A claim is released when its player leaves or switches to
+visible cues only. A player on Main output stays on the device it resolved to if the default changes during the
+session, so two players never land on one device. If a claimed device disappears mid-song, that player's cues go
+silent and the game says so; they are not moved to another player's device.
+
 ## In-song speech: shared or per player
 
 Only the timed announcements of the song itself move to the pre-rendered speech mode. Each one is tagged with a scope:
