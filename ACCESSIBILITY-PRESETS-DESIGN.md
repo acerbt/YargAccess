@@ -39,8 +39,11 @@ BeatTicks, BeatInterval, Beat Tick Sound (profile name), MonoCues, CueVolume, Hi
 all LeadIn and DrumLeadIn settings, LeadInClick, DefaultWave and each per-instrument waveform, NoteDecay, Glide
 distance and time, TapGap, PreemptiveTaps, DrumDecay, CymbalShimmer, PitchGuide, PitchFeedback.
 
-Decided: InSongSpeech and TimeSignatureSpeech stay global (machine-wide). Speech goes to the one screen reader, which
-is not multi-output.
+Decided: the in-song speech method is one global setting, Screen reader (the default, as now) or SAPI multi-out, and
+is not in a preset. InSongSpeech, TimeSignatureSpeech and the other spoken announcement settings are in every preset,
+but a player's own values apply only in SAPI multi-out mode. In Screen reader mode everyone uses Global's values, since
+there is one screen reader and it is not multi-output. The preset's speech rows stay listed and are disabled with the
+reason in their name, "only with SAPI multi-out speech", as the mod does for other settings that do nothing.
 
 To decide: SongModifiers (per profile in practice, and it changes the chart).
 
