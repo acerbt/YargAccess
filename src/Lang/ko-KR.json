@@ -1803,5 +1803,6 @@
   "Drum hit bar, yellow cymbal (Per pad): like the yellow pad's sound but slightly duller, as a cymbal pad is": "드럼 히트 바, 노랑 심벌(패드별): 노랑 패드 소리와 비슷하지만 심벌 패드답게 조금 더 둔탁합니다",
   "Drum hit bar, yellow pad (Per pad): a short tap as a note for the yellow pad reaches the hit bar, the reference the others are matched to": "드럼 히트 바, 노랑 패드(패드별): 노랑 패드의 노트가 히트 바에 닿을 때 나는 짧은 탭 소리로, 나머지 패드가 이에 맞춰져 있습니다",
   "Advanced settings hidden": "고급 설정 숨겨짐",
-  "Advanced settings shown": "고급 설정 표시됨"
+  "Advanced settings shown": "고급 설정 표시됨",
+  "Already on the YargAccess settings": "이미 YargAccess 설정에 있습니다"
 }
