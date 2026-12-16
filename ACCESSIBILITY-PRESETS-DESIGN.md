@@ -75,16 +75,16 @@ Decided: the voice settings are edited in the game's settings pages.
 Today the YargAccess tab is one flat list of about 35 rows, and five of them open a page of their own (the four volume
 pages, Sound Design, and the Sound Glossary). That is one level.
 
-The mod already has its own settings list, `SettingsPanel` (F3 in the menus and the pause menu). It keeps its own list
-of row keys, its own movement and its own Back (one `_page`, no stack), so it does not depend on YARG's Settings menu.
-The proposal is to group the settings there as collapsible headings, like the headings in Quickplay's song list: Enter on
-a heading expands or collapses it, "expanded" or "collapsed" is announced, the open state is remembered, and toggling
-changes which keys the panel lists. Headings need no Back stack, so there is no deep nesting; the existing one-level
-pages stay as pages. YARG's own Settings tab can stay flat or mirror the groups with those pages; to be decided later.
+The mod already has its own settings list, `SettingsPanel` (F3, and Start on a controller). It is mod-drawn, with its own
+list of row keys, its own movement and its own Back (one `_page`, no stack), so it does not depend on YARG's Settings menu
+and is not limited to YARG's one level of tabs. Collapsible headings were considered and dropped: expanding and
+collapsing would use Left and Right, which change values. Instead the groups are nested submenus: Enter (or the
+confirm button) opens a group, Back leaves it, a stack remembers the row at each level so Back lands where you were, and
+Left and Right only change values. The groups come from the registry, and a group can hold its own submenus.
 
-Layout, as in games with many accessibility settings: preset management first, then the settings under headings.
+Layout, as in games with many accessibility settings: preset management first, then the settings in groups.
 Preset management at the top shows which preset is being edited and offers switching, making one from the current
-settings or from another preset, renaming, deleting, and binding a preset to a profile. Below it the headings: Playing
+settings or from another preset, renaming, deleting, and binding a preset to a profile. Below it the groups: Playing
 (play style, call length, look-ahead, larger bars, and the chart-changing options); Cue sounds (key, held notes, loudness
 balance, mono, repeats, with Volumes, Sound Design, Hit Bars and Lead-ins, and Beat Ticks inside); Speech (the two
 methods, their voices, and the reading and announcement options); Vocals; Output (each player's cue destination and
