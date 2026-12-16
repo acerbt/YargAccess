@@ -56,17 +56,17 @@ There are two speech modes, menu speech and in-song speech. Each has its own met
 (the default, as now) or SAPI. In-song SAPI is the multi-out mode below; menu SAPI means the mod speaks its menus
 itself, with a small render delay for each phrase because menu text is made at the moment it is spoken.
 
-Each preset holds two voice sets, one for menus and one for songs: voice, rate, pitch and volume. A set applies only
-while its mode is on SAPI. A preset setting, "use the menu voice for everything", makes the in-song set follow the menu
-set, and the in-song rows are then disabled with the reason in their name. A saved voice that is no longer installed
-falls back to the system default voice.
+Menu speech is global: its method and its voice set (voice, rate, pitch and volume) are global settings, because the
+menus have one navigator. Each preset holds the in-song voice set. A preset setting, "use the menu voice for everything",
+makes that player's in-song speech use the global menu voice, and the preset's in-song voice rows are then disabled with
+the reason in their name. A set applies only while its mode is on SAPI. A saved voice that is no longer installed falls
+back to the system default voice.
 
 Pitch: SAPI has no pitch property on the voice itself; it goes through the speech markup, which engines honor to
 different degrees. Since phrases are rendered to memory, pitch could instead be shifted in the audio afterward, the same
 for every voice. Both are to be tried with the installed voices.
 
-Open: whether the voice settings are edited in the game's settings pages, in the launcher, or both; and whether the menu
-voice is each profile's own or Global's (menus have one navigator).
+Open: whether the voice settings are edited in the game's settings pages, in the launcher, or both.
 
 ## Each player's cue destination
 
