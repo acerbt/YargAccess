@@ -94,7 +94,10 @@ compares them.
 Decided (Acer, 2026-12-16): the top of the list copies YARG's own preset tab, whose layout is a preset dropdown, then a row
 of actions (Rename, Copy, Delete, Import, Export), then, for presets that hold settings for several game modes, a sub-section
 dropdown that changes which settings are listed below it. Ours is: preset dropdown, actions, then a Category dropdown, then
-that category's rows. The Category dropdown replaces the nested group rows tried first (those worked, and the stack stays for
+that category's rows.
+The preset dropdown lists, in this order: Global (the live settings, editable), the built-in presets (read-only, for example
+Plain), then the custom presets. Choosing an entry chooses which preset the rows below read and change; binding a preset to a
+profile is a separate action. The Category dropdown replaces the nested group rows tried first (those worked, and the stack stays for
 pages such as the volume pages). Left and Right on it, or Page Up and Page Down or the bumpers from any row, change category.
 
 Built so far (panel only): `SettingsGroups.Categories` makes the categories from the registry table and the rows ModSettings
