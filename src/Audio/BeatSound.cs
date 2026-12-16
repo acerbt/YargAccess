@@ -258,8 +258,8 @@ namespace YargAccess.Audio
                 case "hihat": return Make("noise", 25, -6, 9000, 7000, 8000, 6000, "decay");
                 case "beep": return Make("sine", 80, -6, 1000, 700, 850, 600);
                 case "square": return Make("square", 15, -6, 800, 400, 600, 300);
-                case "analog": return Mechanical(1046.5);
-                case "analogyamaha": return Mechanical(739.99);
+                case "analog": return Mechanical(1046.5, 24, 0.6, 1500, 1050, 1500, 2000);
+                case "analogyamaha": return Mechanical(739.99, 6, 1.0, 4200, 3000, 4200, 5200);
                 case "reaper":
                 {
                     // Reaper's stock metronome: a 4 ms flat sine, 1760, 880, 660 and 440 Hz for A to D, 6 dB under A for B to D,
@@ -286,14 +286,16 @@ namespace YargAccess.Audio
 
         // A pendulum metronome: A is a tick with a bell on it, B a tock a little lower, C a tick, D a softer tick with a
         // bell for a division. The pattern alternates tick and tock. The bell is C6 as on a Roland metronome (1046.5 Hz), or
-        // F sharp 5 as on a Yamaha (739.99 Hz).
-        static Profile Mechanical(double bellHz)
+        // F sharp 5 as on a Yamaha (739.99 Hz). A Roland's clicks are duller and ring a little, like an odd woodblock (a longer
+        // click at a lower pitch with some tone mixed in); a Yamaha's are brighter and shorter, all noise.
+        static Profile Mechanical(double bellHz, double clickMs, double noise, double a, double b, double c, double d)
         {
-            var p = Make("woodblock", 20, -3, 2400, 1600, 2400, 3200);
-            p.Ticks[0].Analog = new Analog { ClickMs = 12, PitchHz = 2400, BellHz = bellHz, BellMs = 900, BellDb = -8 };
-            p.Ticks[1].Analog = new Analog { ClickMs = 12, PitchHz = 1600 };
-            p.Ticks[2].Analog = new Analog { ClickMs = 12, PitchHz = 2400 };
-            p.Ticks[3].Analog = new Analog { ClickMs = 8, PitchHz = 3200 };
+            var p = Make("woodblock", 20, -3, a, b, c, d);
+            double[] hz = { a, b, c, d };
+            for (int i = 0; i < 4; i++) p.Ticks[i].Analog = new Analog { ClickMs = i == 3 ? clickMs * 2 / 3 : clickMs, PitchHz = hz[i], Noise = noise };
+            p.Ticks[0].Analog.BellHz = bellHz;
+            p.Ticks[0].Analog.BellMs = 900;
+            p.Ticks[0].Analog.BellDb = -8;
             p.Default = new Pattern { Letters = "ABCB" };
             return p;
         }
