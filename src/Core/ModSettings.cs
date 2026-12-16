@@ -181,6 +181,8 @@ namespace YargAccess
         public static Page PageForRow(string row) => row == null ? null : _pages.Find(p => p.Row == row);
         // The YargAccess tab's rows in order, as keys (SettingsPanel).
         public static IReadOnlyList<string> MainKeys => _order;
+        // Every row id registered so far, with the "YargAccess" prefix (for SettingsRegistry.Validate).
+        internal static IEnumerable<string> RegisteredKeys() { return _options.Keys; }
 
         // A row's description and setting, for SettingsPanel.
         public static bool TryGetRow(string key, out string description, out ISettingType setting)
@@ -584,6 +586,7 @@ namespace YargAccess
                 var page = cue.Group == "vocals" ? vocalPage : cue.Group == "prokeys" ? fiveFret : cue.Group != "fivefret" ? drumPage : (SharedCues.Contains(cue.Id) ? shared : fiveFret);
                 RegisterIn(page, "Volume_" + cue.Id, Loc.F("{0} Volume", cue.Name), "", slider);
             }
+            SettingsRegistry.Validate();
         }
 
         static readonly HashSet<string> SharedCues = new HashSet<string> { "sweep", "leadin", "click", "beat", "measure", "spstart", "spready", "spnote", "splevel", "splost", "hit", "miss", "overstrum", "listen", "yourturn" };
