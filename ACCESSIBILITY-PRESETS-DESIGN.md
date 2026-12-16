@@ -47,6 +47,29 @@ To decide: SongModifiers (per profile in practice, and it changes the chart).
 Not in a preset (machine-wide, menus, or data): ReadDescriptions, ReadPosition, ReadRoles, AnnounceMusic,
 AnnounceSections, BumpersSwitchTabs, SoundPreview, GlossaryPage, TutorialsOffered, MainKeys, ListenRepeatBest.
 
+## Each player's cue destination
+
+A player's destination is main output, a device, or visible cues only. Visible cues only makes the mod do nothing for
+that player, as it already does for every player after the first when several are connected: no cue layers, no
+speech, no beat ticks. A player with a destination is active and gets their own preset. This also covers handing
+the guitar to a sighted player: set that player to visible cues only.
+
+## In-song speech: shared or per player
+
+Only the timed announcements of the song itself move to the pre-rendered speech mode. Each one is tagged with a scope:
+
+- Shared, heard on every active player's device: time signature changes, section announcements, song info.
+- Per player, heard only on that player's device: star power on and off, pitch feedback.
+
+A timed announcement can be rendered ahead because its text is known from the chart (time signatures, section names)
+or comes from a small fixed set (star power). Each phrase is rendered once per voice and rate, cached, and cued at its
+time through the player's output. Feedback from controls, such as the practice and replay keys (speed, A and B
+positions, pause, seek), is a user command with text made at that moment, so it stays on the screen reader.
+
+Current in-song speech, from `Speech.Say` and `Captions.Say` in Gameplay and Patches: StarPowerSpeech (per player),
+TimeSignatureSpeech (shared), PracticeAssist sections (shared) and its controls (screen reader), ReplayControls
+(screen reader), SongInfoPatch, NotificationPatch and ToastPatch (shared or screen reader).
+
 ## Order of work
 
 1. Multi-device spike: a diagnostic that opens a second BASS device, loads a cue sample there, plays it, and
