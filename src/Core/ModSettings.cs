@@ -407,7 +407,7 @@ namespace YargAccess
                 Loc.T("Where Beat Ticks fall. Chart based follows the chart's own beat lines, as the highway shows them. Time signature based ticks on every count of the time signature's bottom number, so a bar of 7/8 has seven ticks and a bar of 6/8 has six, which makes an odd-time passage easier to follow. It never ticks slower than a quarter note, so 2/2 still has quarter notes. The first tick of each bar is still the higher one. It follows each time signature as the song changes. Takes effect from the next song."), BeatInterval);
 
             var tickSound = _category.CreateEntry("BeatTickSound", "woodblock");
-            if (Array.IndexOf(new[] { "woodblock", "click", "hihat", "beep", "square", "logic", "custom" }, tickSound.Value) < 0) tickSound.Value = "woodblock";
+            if (Array.IndexOf(new[] { "woodblock", "click", "hihat", "beep", "square", "logic", "reaper", "custom" }, tickSound.Value) < 0) tickSound.Value = "woodblock";
             BeatTickSound = new NamedDropdown(tickSound.Value, v => { tickSound.Value = v; Save(); Audio.CueBank.Rebuild(); Audio.CueBank.Play("measure", 0.8f); });
             BeatTickSound.Add("woodblock", Loc.T("Woodblock"));
             BeatTickSound.Add("click", Loc.T("Click"));
@@ -415,9 +415,10 @@ namespace YargAccess
             BeatTickSound.Add("beep", Loc.T("Beep"));
             BeatTickSound.Add("square", Loc.T("Square click"));
             BeatTickSound.Add("logic", Loc.T("Logic-style click"));
+            BeatTickSound.Add("reaper", Loc.T("Reaper-style click"));
             BeatTickSound.Add("custom", Loc.T("Custom (from file)"));
             Register("BeatTickSound", Loc.T("Beat Tick Sound"),
-                Loc.T("What Beat Ticks sound like, the first tick of a bar being the higher, louder one. Woodblock is the original. Click is a very short blip, like a DAW's default metronome. Hi-hat tick is a short burst of noise with no pitch, so it cannot clash with the song's key. Beep is a plain, longer tone. Square click is a short, buzzy click. Logic-style click is a short sine click in C minor: G on the first beat, C on the others, and a slightly stronger E flat on each group of three in 6/8, 9/8 and 12/8. Custom reads UserData\\YargAccessBeatTicks.txt, which is made for you the first time you pick it: it sets the waveform, the length and volume, a frequency or a WAV sample for each of the four ticks A to D, how much quieter B, C and D are than A, and which tick plays on each count of each time signature. After you edit the file, pick another sound and then Custom again. The launcher can edit the file."), BeatTickSound);
+                Loc.T("What Beat Ticks sound like, the first tick of a bar being the higher, louder one. Woodblock is the original. Click is a very short blip, like a DAW's default metronome. Hi-hat tick is a short burst of noise with no pitch, so it cannot clash with the song's key. Beep is a plain, longer tone. Square click is a short, buzzy click. Logic-style click is a short sine click in C minor: G on the first beat, C on the others, and a slightly stronger E flat on each group of three in 6/8, 9/8 and 12/8. Reaper-style click is Reaper's own default, a very short, quiet sine blip. Custom reads UserData\\YargAccessBeatTicks.txt, which is made for you the first time you pick it: it sets the waveform, the length and volume, a frequency or a WAV sample for each of the four ticks A to D, how much quieter B, C and D are than A, and which tick plays on each count of each time signature. After you edit the file, pick another sound and then Custom again. The launcher can edit the file."), BeatTickSound);
 
             var tsig = _category.CreateEntry("TimeSignatureSpeech", true);
             TimeSignatureSpeech = new ToggleSetting(tsig.Value, v => { tsig.Value = v; Save(); });

@@ -182,6 +182,14 @@ namespace YargAccess.Audio
                 case "hihat": return Make("noise", 25, -6, 9000, 7000, 8000, 6000, "decay");
                 case "beep": return Make("sine", 80, -6, 1000, 700, 850, 600);
                 case "square": return Make("square", 15, -6, 800, 400, 600, 300);
+                case "reaper":
+                {
+                    // Reaper's stock metronome: a 4 ms flat sine, 1760, 880, 660 and 440 Hz for A to D, 6 dB under A for B to D,
+                    // and the metronome volume at -12 dB.
+                    var p = Make("sine", 4, -6, 1760, 880, 660, 440);
+                    p.VolumeDb = -12;
+                    return p;
+                }
                 case "logic":
                 {
                     // A short sine click in C minor: G on the first beat, C on the others, and E flat, a little stronger, on
