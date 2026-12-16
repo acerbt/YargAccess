@@ -1810,5 +1810,12 @@
   "Menus and announcements": "メニューとアナウンス",
   "Output": "出力",
   "Category": "カテゴリ",
-  "Choose which settings are listed below.": "下に表示する設定を選びます。"
+  "Choose which settings are listed below.": "下に表示する設定を選びます。",
+  "A preset needs a name.": "プリセットには名前が必要です。",
+  "A preset with that name already exists.": "その名前のプリセットはすでにあります。",
+  "Copy of {0}": "{0} のコピー",
+  "Global": "グローバル",
+  "Plain": "プレーン",
+  "Preset": "プリセット",
+  "That name is taken by a built-in preset.": "その名前は組み込みプリセットが使っています。"
 }

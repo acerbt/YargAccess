@@ -611,6 +611,7 @@ namespace YargAccess
                 RegisterIn(page, "Volume_" + cue.Id, Loc.F("{0} Volume", cue.Name), "", slider);
             }
             SettingsRegistry.Validate();
+            PresetStore.SelfTest();
         }
 
         static readonly HashSet<string> SharedCues = new HashSet<string> { "sweep", "leadin", "click", "beat", "measure", "spstart", "spready", "spnote", "splevel", "splost", "hit", "miss", "overstrum", "listen", "yourturn" };

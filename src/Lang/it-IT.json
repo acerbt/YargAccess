@@ -1810,5 +1810,12 @@
   "Menus and announcements": "Menu e annunci",
   "Output": "Uscita",
   "Category": "Categoria",
-  "Choose which settings are listed below.": "Scegli quali impostazioni mostrare qui sotto."
+  "Choose which settings are listed below.": "Scegli quali impostazioni mostrare qui sotto.",
+  "A preset needs a name.": "Un preset ha bisogno di un nome.",
+  "A preset with that name already exists.": "Esiste già un preset con questo nome.",
+  "Copy of {0}": "Copia di {0}",
+  "Global": "Globale",
+  "Plain": "Semplice",
+  "Preset": "Preset",
+  "That name is taken by a built-in preset.": "Questo nome è usato da un preset integrato."
 }

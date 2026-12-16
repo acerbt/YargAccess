@@ -230,3 +230,22 @@ TimeSignatureSpeech (shared), PracticeAssist sections (shared) and its controls 
 - Per-device latency offset and drift when the same song plays on several devices.
 - Whether YARG's stem mixer can feed a second device, or the mod has to make its own streams.
 - How a preset is chosen in the profile menus (the profile navigators are the likely place).
+
+## Files (decided with Acer, 2026-12-16)
+
+Custom presets are plain text (JSON) files named after the preset, one each, in `UserData\YargAccessPresets\<name>.accpreset`:
+`{ "format": 1, "name": "Copy of Global", "values": { "CallLength": "2", "DuckMusic": "false", ... } }`. Every value is text ("true",
+"false", a number in invariant culture, or a dropdown choice's id) so the launcher can read and edit them. A setting not listed
+takes its own default, never Global's. The file name is the preset's id; a name already taken gets a number added. Stock presets
+are made in code (id `stock:plain`) and are read-only; Global is not a file.
+
+Which preset each profile uses is one file next to them, `UserData\YargAccessPresets\yargaccess.dat` (JSON):
+`{ "format": 1, "profiles": [ { "id": "<profile guid>", "name": "Acer", "preset": "Global" } ] }`. A profile is found by its id
+(YARG's profile `Id`); its name is kept to read the file by. "preset" is `Global`, a stock id or a custom file name. A profile
+not in the file uses Global, so every profile that exists before the file does keeps working as it did, and a preset that no
+longer exists reads as Global. Renaming or deleting a preset updates the bindings that name it.
+
+Built so far: `AccPreset`, `PresetStore` (list, read, write whole-file, copy as "Copy of <name>", rename, delete, snapshot of the
+live Global settings) and `ProfileBindings`, in `src/Presets`, and a one-line start-up self-test in the log
+("PresetStore: self-test ok"). Nothing in the game reads a preset yet. Still to do before that: a table of each preset
+setting's own default (YARG's settings do not keep one), the settings read through a preset, and the editor rows.

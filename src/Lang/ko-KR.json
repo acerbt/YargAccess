@@ -1810,5 +1810,12 @@
   "Menus and announcements": "메뉴와 안내",
   "Output": "출력",
   "Category": "범주",
-  "Choose which settings are listed below.": "아래에 표시할 설정을 고릅니다."
+  "Choose which settings are listed below.": "아래에 표시할 설정을 고릅니다.",
+  "A preset needs a name.": "프리셋에는 이름이 필요합니다.",
+  "A preset with that name already exists.": "그 이름의 프리셋이 이미 있습니다.",
+  "Copy of {0}": "{0} 복사본",
+  "Global": "전역",
+  "Plain": "일반",
+  "Preset": "프리셋",
+  "That name is taken by a built-in preset.": "그 이름은 기본 제공 프리셋이 사용 중입니다."
 }
