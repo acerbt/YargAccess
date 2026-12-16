@@ -68,7 +68,22 @@ Pitch: SAPI has no pitch property on the voice itself; it goes through the speec
 different degrees. Since phrases are rendered to memory, pitch could instead be shifted in the audio afterward, the same
 for every voice. Both are to be tried with the installed voices.
 
-Open: whether the voice settings are edited in the game's settings pages, in the launcher, or both.
+Decided: the voice settings are edited in the game's settings pages.
+
+## Settings menu layout
+
+Today the YargAccess tab is one flat list of about 35 rows, and five of them open a page of their own (the four volume
+pages, Sound Design, and the Sound Glossary). That is one level. The proposal is to group the settings in submenus, which
+needs a page to be able to hold rows that open further pages. How Back works in `SettingsPanel` is to be checked first.
+
+Top-level groups: Playing (play style, call length, look-ahead, larger bars, and the chart-changing options); Cue sounds
+(key, held notes, loudness balance, mono, repeats, with Volumes, Sound Design, Hit Bars and Lead-ins, and Beat Ticks
+inside); Speech (the two methods, their voices, and the reading and announcement options); Vocals; Presets (make from
+the current settings or another preset, bind to each profile, rename, delete); Output (each player's cue destination and
+device); Help (Sound Glossary, tutorials, What's New).
+
+Because a preset is a complete snapshot, the same grouped pages edit a preset: they are generated from the settings
+registry and pointed at a preset's values instead of the live Global ones, and say which preset is being edited.
 
 ## Each player's cue destination
 
