@@ -83,7 +83,7 @@ namespace YargAccess
         static void SetKeys(IReadOnlyList<string> source)
         {
             _source = source;
-            if (source == null || ModSettings.PanelShowAdvanced) { _keys = source; return; }
+            if (source == null || ModSettings.ShowAdvanced) { _keys = source; return; }
             var list = new List<string>();
             foreach (var k in source) if (!ModSettings.IsAdvanced(k)) list.Add(k);
             _keys = list;
@@ -93,12 +93,13 @@ namespace YargAccess
         static void ToggleAdvanced()
         {
             string current = _idx >= 0 && _idx < _keys.Count ? _keys[_idx] : null;
-            ModSettings.PanelShowAdvanced = !ModSettings.PanelShowAdvanced;
+            ModSettings.ShowAdvanced = !ModSettings.ShowAdvanced;
             SetKeys(_source);
             int at = 0;
             for (int i = 0; current != null && i < _keys.Count; i++) if (_keys[i] == current) at = i;
             _idx = Mathf.Clamp(at, 0, Mathf.Max(0, _keys.Count - 1));
-            Say((ModSettings.PanelShowAdvanced ? Loc.T("Advanced settings shown") : Loc.T("Advanced settings hidden")) + ". " + Row(_idx));
+            // The label YARG's own Settings menu gives this button, in the game's language: what was just done.
+            Say(YARG.Localization.Localize.Key(ModSettings.ShowAdvanced ? "Menu.Settings.ShowAdvanced" : "Menu.Settings.HideAdvanced") + ". " + Row(_idx));
         }
 
         static void Say(string text) { Captions.SayIn(Title, () => IsOpen, text, true); }

@@ -106,10 +106,11 @@ reached it. `SoundGlossaryPage` is not a pattern for this: it reuses YARG's own 
 panel now does the same (Up and Down, Left and Right to change a value, the confirm button, B or Red to go back, Start or
 View to close). No `NavigationScheme` is needed, so it cannot clash with YARG's own menu input.
 
-Advanced rows: YARG's own tab hides the rows marked advanced until it shows advanced settings, toggled with fret 4 (Blue).
-The panel did not, and listed every row. It now has its own saved show-advanced setting, off at first, toggled with the
-same button (the 4 key, X on an Xbox-style pad, the blue fret on a guitar), announced as "Advanced settings shown" or
-"hidden". It is separate from YARG's own flag, because how YARG stores that was not confirmed.
+Advanced rows: YARG's own tab hides the rows marked advanced until its show-advanced flag is on, toggled with fret 4 (Blue).
+The panel follows that same flag (`SettingsManager.Settings.ShowAdvancedSettings`), set the way YARG's SettingsMenu sets it
+and saved with `SettingsManager.SaveSettings()`, so the two always agree. Fret 4 (the 4 key, X on an Xbox-style pad, the blue
+fret on a guitar) toggles it and the panel says the label YARG gives that button ("Show Advanced" or "Hide Advanced", from the
+game's own language files).
 
 Entry points, decided (Acer, 2026-12-16): F3 and Start open the mod's panel everywhere, in the menus and in a song's pause
 menu. A first version of F3 opened YARG's own Settings on the YargAccess tab; it left the song library's preview looping while
