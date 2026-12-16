@@ -129,8 +129,33 @@ namespace YargAccess.Audio
                 case "woodblock": return CueBank.Woodblock(hz, peak, i == 0 ? 64 : (i == 1 ? 63 : 63 + i), p.LengthMs / 20.0);
                 case "noise": return Synth.Noise(hz, sec, 0.0002, sec / 4, peak, 63 + i);
             }
+            // Square and saw ticks are the plain, hard-edged waves, not the engine's softened ones, which are built
+            // from a few harmonics so they do not alias: a click has to cut through the mix, and its edge is what does it.
+            if (p.Wave == "square" || p.Wave == "saw") return HardWave(p.Wave == "square", hz, sec, peak);
             Synth.Shape = Array.IndexOf(Waves, p.Wave) >= 0 ? p.Wave : "sine";
             return Synth.Tone(hz, sec, 0.0003, sec / 4, 0, peak);
+        }
+
+        static float[] HardWave(bool square, double hz, double sec, double peak)
+        {
+            int rate = CuePlayer.SampleRate, n = Math.Max(1, (int) (rate * sec));
+            var d = new float[n];
+            double decay = sec / 4, attack = 0.0003;
+            for (int i = 0; i < n; i++)
+            {
+                double t = (double) i / rate, x = t * hz;
+                x -= Math.Floor(x);
+                double env = Math.Exp(-t / decay);
+                if (t < attack) env *= t / attack;
+                double w = square ? (x < 0.5 ? 1.0 : -1.0) : 2.0 * x - 1.0;
+                d[i] = (float) (w * env);
+            }
+            float max = 0;
+            foreach (var v in d) max = Math.Max(max, Math.Abs(v));
+            if (max > 0) { float k = (float) (peak / max); for (int i = 0; i < n; i++) d[i] *= k; }
+            int fade = Math.Min(n / 2, rate / 500);
+            for (int i = 0; i < fade; i++) d[n - 1 - i] *= (float) i / fade;
+            return d;
         }
 
         // ---- presets ----
