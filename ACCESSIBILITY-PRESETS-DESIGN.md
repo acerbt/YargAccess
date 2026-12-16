@@ -57,10 +57,12 @@ There are two speech modes, menu speech and in-song speech. Each has its own met
 itself, with a small render delay for each phrase because menu text is made at the moment it is spoken.
 
 Menu speech is global: its method and its voice set (voice, rate, pitch and volume) are global settings, because the
-menus have one navigator. Each preset holds the in-song voice set. A preset setting, "use the menu voice for everything",
-makes that player's in-song speech use the global menu voice, and the preset's in-song voice rows are then disabled with
-the reason in their name. A set applies only while its mode is on SAPI. A saved voice that is no longer installed falls
-back to the system default voice.
+menus have one navigator. A menu never uses a player's voice. Each preset holds the in-song voice set, and a preset
+setting, "use the menu voice for in-song speech", makes that player's in-song announcements use the global menu voice
+set, played on their device. It is available only while menu speech is on SAPI, since otherwise there is no menu voice to
+use; the row is disabled with the reason in its name, "only with SAPI menu speech". It matters only while in-song speech
+is on SAPI too. When it is on, the preset's own in-song voice rows are disabled with the reason in their name. A saved
+voice that is no longer installed falls back to the system default voice.
 
 Pitch: SAPI has no pitch property on the voice itself; it goes through the speech markup, which engines honor to
 different degrees. Since phrases are rendered to memory, pitch could instead be shifted in the audio afterward, the same
