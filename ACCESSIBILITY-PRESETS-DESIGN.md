@@ -97,7 +97,12 @@ dropdown that changes which settings are listed below it. Ours is: preset dropdo
 that category's rows.
 The preset dropdown lists, in this order: Global (the live settings, editable), the built-in presets (read-only, for example
 Plain), then the custom presets. Choosing an entry chooses which preset the rows below read and change; binding a preset to a
-profile is a separate action. The Category dropdown replaces the nested group rows tried first (those worked, and the stack stays for
+profile is a separate action.
+
+Copy works on every entry, Global and the built-in presets included. A copy of Global is a snapshot of the live settings at that
+moment, with every preset key written. The copy is named "Copy of <source name>", as YARG names a copied engine preset (its
+code uses that text, and copying a copy gives "Copy of Copy of ..."), becomes the chosen entry, and a name already taken gets a
+number added, because a custom preset is a file named after it. The Category dropdown replaces the nested group rows tried first (those worked, and the stack stays for
 pages such as the volume pages). Left and Right on it, or Page Up and Page Down or the bumpers from any row, change category.
 
 Built so far (panel only): `SettingsGroups.Categories` makes the categories from the registry table and the rows ModSettings
