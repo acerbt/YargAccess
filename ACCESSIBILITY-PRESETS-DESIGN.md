@@ -39,8 +39,10 @@ BeatTicks, BeatInterval, Beat Tick Sound (profile name), MonoCues, CueVolume, Hi
 all LeadIn and DrumLeadIn settings, LeadInClick, DefaultWave and each per-instrument waveform, NoteDecay, Glide
 distance and time, TapGap, PreemptiveTaps, DrumDecay, CymbalShimmer, PitchGuide, PitchFeedback.
 
-To decide (they could go either way): TimeSignatureSpeech and InSongSpeech (spoken, so they follow the one screen
-reader, not a device), SongModifiers (per profile in practice, and it changes the chart).
+Decided: InSongSpeech and TimeSignatureSpeech stay global (machine-wide). Speech goes to the one screen reader, which
+is not multi-output.
+
+To decide: SongModifiers (per profile in practice, and it changes the chart).
 
 Not in a preset (machine-wide, menus, or data): ReadDescriptions, ReadPosition, ReadRoles, AnnounceMusic,
 AnnounceSections, BumpersSwitchTabs, SoundPreview, GlossaryPage, TutorialsOffered, MainKeys, ListenRepeatBest.
@@ -55,7 +57,11 @@ AnnounceSections, BumpersSwitchTabs, SoundPreview, GlossaryPage, TutorialsOffere
 4. Cue layers as instances built from a preset. Single device first, so it can be tested with one player.
 5. Routing: per player, main output, off or a device. Each player's device gets the song, the game audio and
    that player's cues, with the player's settings.
-6. Launcher: edit presets with the same profile manager as the beat tick editor.
+6. Later, an optional in-song speech mode that does not use the screen reader. SAPI5 voices render each phrase to
+   memory and it is played through BASS on the player's device, so speech follows the same routing as the cues and
+   can be per player. It would also stop a keyboard part silencing the screen reader's speech (NVDA cancels its own
+   speech on a key press), so sleep mode would not be needed in a song. Not checked against NVDA yet.
+7. Launcher: edit presets with the same profile manager as the beat tick editor.
 
 ## Open questions
 
