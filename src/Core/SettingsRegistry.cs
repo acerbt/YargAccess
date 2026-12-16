@@ -98,15 +98,21 @@ namespace YargAccess
             try
             {
                 var registered = new HashSet<string>(StringComparer.Ordinal);
+                int differences = 0;
                 foreach (var key in ModSettings.RegisteredKeys())
                 {
                     string id = key.StartsWith(Prefix, StringComparison.Ordinal) ? key.Substring(Prefix.Length) : key;
                     registered.Add(id);
-                    if (Find(id) == null) ModLog.Warn("SettingsRegistry.Validate", "registered but not in the registry: " + id);
+                    if (Find(id) == null) { differences++; ModLog.Warn("SettingsRegistry.Validate", "registered but not in the registry: " + id); }
                 }
                 foreach (var d in _all)
                     if (d.HasRow && !registered.Contains(d.Id))
+                    {
+                        differences++;
                         ModLog.Warn("SettingsRegistry.Validate", "in the registry but not registered: " + d.Id);
+                    }
+                MelonLoader.MelonLogger.Msg("SettingsRegistry: " + registered.Count + " rows registered, " + _all.Count + " in the table, "
+                    + differences + " differences");
             }
             catch (Exception ex) { ModLog.Warn("SettingsRegistry.Validate", ex); }
         }
