@@ -82,11 +82,20 @@ a heading expands or collapses it, "expanded" or "collapsed" is announced, the o
 changes which keys the panel lists. Headings need no Back stack, so there is no deep nesting; the existing one-level
 pages stay as pages. YARG's own Settings tab can stay flat or mirror the groups with those pages; to be decided later.
 
-Headings: Playing (play style, call length, look-ahead, larger bars, and the chart-changing options); Cue sounds (key,
-held notes, loudness balance, mono, repeats, with Volumes, Sound Design, Hit Bars and Lead-ins, and Beat Ticks inside);
-Speech (the two methods, their voices, and the reading and announcement options); Vocals; Presets (make from the current
-settings or another preset, bind to each profile, rename, delete); Output (each player's cue destination and device);
-Help (Sound Glossary, tutorials, What's New).
+Layout, as in games with many accessibility settings: preset management first, then the settings under headings.
+Preset management at the top shows which preset is being edited and offers switching, making one from the current
+settings or from another preset, renaming, deleting, and binding a preset to a profile. Below it the headings: Playing
+(play style, call length, look-ahead, larger bars, and the chart-changing options); Cue sounds (key, held notes, loudness
+balance, mono, repeats, with Volumes, Sound Design, Hit Bars and Lead-ins, and Beat Ticks inside); Speech (the two
+methods, their voices, and the reading and announcement options); Vocals; Output (each player's cue destination and
+device); Help (Sound Glossary, tutorials, What's New).
+
+Known bug: the F3 panel opens from anywhere, but `SettingsPanel.Tick` reads `Keyboard.current` directly and is not
+registered with YARG's `Navigator`, so controller menu navigation does not work in it. `SoundGlossaryPage` is the working
+pattern: it pushes a `NavigationScheme` (navigate up and down, select, and a button for Back) onto the Navigator, which
+is how every input device and remapped key reaches it. The panel is rebuilt on a scheme as part of this work. Whether
+the Navigator has menu actions for left and right (to change a value) is to be checked; the Sound Glossary page does not
+use them. A way to open the panel from a controller also needs deciding.
 
 Because a preset is a complete snapshot, the same grouped list edits a preset: it is generated from the settings registry
 and pointed at a preset's values instead of the live Global ones, and says which preset is being edited.
