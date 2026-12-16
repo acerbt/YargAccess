@@ -1802,5 +1802,12 @@
   "Drum hit bar, red pad (Per pad): a short crack as a note for the red pad reaches the hit bar": "ドラムの判定ライン、赤のパッド(パッドごと):赤のパッドのノーツが判定ラインに届くときの短い破裂音",
   "Drum hit bar, yellow cymbal (Per pad): like the yellow pad's sound but slightly duller, as a cymbal pad is": "ドラムの判定ライン、黄のシンバル(パッドごと):黄のパッドの音に似ていますが、シンバルパッドらしく少しこもっています",
   "Drum hit bar, yellow pad (Per pad): a short tap as a note for the yellow pad reaches the hit bar, the reference the others are matched to": "ドラムの判定ライン、黄のパッド(パッドごと):黄のパッドのノーツが判定ラインに届くときの短いタップ音。ほかのパッドはこれに合わせています",
-  "Accessibility settings": "アクセシビリティ設定"
+  "Accessibility settings": "アクセシビリティ設定",
+  "Beat ticks": "拍のティック",
+  "Cue sounds": "合図の音",
+  "Gameplay": "ゲームプレイ",
+  "Hit bars and lead-ins": "ヒットバーと導入音",
+  "Menus and announcements": "メニューとアナウンス",
+  "Output": "出力",
+  "{0}, {1} groups.": "{0}、{1} グループ。"
 }

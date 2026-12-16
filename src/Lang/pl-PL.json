@@ -1802,5 +1802,12 @@
   "Drum hit bar, red pad (Per pad): a short crack as a note for the red pad reaches the hit bar": "Linia trafienia perkusji, czerwony pad (Dla każdego pada): krótkie trzaśnięcie, gdy nuta czerwonego pada dociera do linii trafienia",
   "Drum hit bar, yellow cymbal (Per pad): like the yellow pad's sound but slightly duller, as a cymbal pad is": "Linia trafienia perkusji, żółty talerz (Dla każdego pada): jak dźwięk żółtego pada, ale nieco bardziej przytłumiony, jak pad talerza",
   "Drum hit bar, yellow pad (Per pad): a short tap as a note for the yellow pad reaches the hit bar, the reference the others are matched to": "Linia trafienia perkusji, żółty pad (Dla każdego pada): krótkie stuknięcie, gdy nuta żółtego pada dociera do linii trafienia; do niego dopasowane są pozostałe",
-  "Accessibility settings": "Ustawienia dostępności"
+  "Accessibility settings": "Ustawienia dostępności",
+  "Beat ticks": "Tyknięcia rytmu",
+  "Cue sounds": "Dźwięki wskazówek",
+  "Gameplay": "Rozgrywka",
+  "Hit bars and lead-ins": "Paski uderzeń i wprowadzenia",
+  "Menus and announcements": "Menu i komunikaty",
+  "Output": "Wyjście",
+  "{0}, {1} groups.": "{0}, grupy: {1}."
 }

@@ -19,7 +19,12 @@ namespace YargAccess
         static IReadOnlyList<string> _source;
         static IReadOnlyList<string> _keys;
         static ModSettings.Page _page;
-        static int _idx, _mainIdx;
+        static int _idx;
+        static string _title;
+
+        // Where Back returns to: the list that opened the one on screen, and the row it was on.
+        sealed class Frame { public IReadOnlyList<string> Source; public ModSettings.Page Page; public string Title, Key; }
+        static readonly List<Frame> _trail = new List<Frame>();
         static int _openedFrame = -1, _closedFrame = -1;
 
         // In a song's pause menu YARG resumes on Escape by itself: not while the panel is open, or on the
@@ -59,7 +64,7 @@ namespace YargAccess
             catch (Exception ex) { ModLog.Warn("SettingsPanel.ReleaseMenuInput", ex); }
         }
 
-        static string Title => _page != null ? _page.Title : Loc.T("YargAccess settings");
+        static string Title => _title ?? Loc.T("YargAccess settings");
 
         public static void Open()
         {
@@ -67,26 +72,38 @@ namespace YargAccess
             {
                 ModSettings.Init();
                 _page = null;
-                SetKeys(ModSettings.MainKeys);
+                _title = null;
+                _trail.Clear();
+                SetKeys(SettingsGroups.Top(ModSettings.MainKeys));
                 if (_keys == null || _keys.Count == 0) return;
                 _idx = 0;
                 IsOpen = true;
                 HoldMenuInput();
                 _openedFrame = Time.frameCount;
-                Say(Loc.F("{0}, {1} settings.", Title, _keys.Count) + " " + Row(_idx));
+                Say(Loc.F("{0}, {1} groups.", Title, _keys.Count) + " " + Row(_idx));
             }
             catch (Exception ex) { ModLog.Warn("SettingsPanel.Open", ex); IsOpen = false; }
         }
 
-        public static void Reset() { IsOpen = false; _page = null; ReleaseMenuInput(); }
+        public static void Reset() { IsOpen = false; _page = null; _title = null; _trail.Clear(); ReleaseMenuInput(); }
 
         static void SetKeys(IReadOnlyList<string> source)
         {
             _source = source;
-            if (source == null || ModSettings.ShowAdvanced) { _keys = source; return; }
+            if (source == null) { _keys = source; return; }
             var list = new List<string>();
-            foreach (var k in source) if (!ModSettings.IsAdvanced(k)) list.Add(k);
+            foreach (var k in source) if (Visible(k)) list.Add(k);
             _keys = list;
+        }
+
+        // An advanced row only while YARG's show-advanced flag is on; a group only while one of its rows is shown.
+        static bool Visible(string key)
+        {
+            if (!SettingsGroups.IsGroup(key)) return ModSettings.ShowAdvanced || !ModSettings.IsAdvanced(key);
+            var g = SettingsGroups.Get(key);
+            if (g == null) return false;
+            foreach (var k in g.Keys) if (Visible(k)) return true;
+            return false;
         }
 
         // Fret 4 (Blue): show or hide the advanced rows, staying on the same row when it is still listed.
@@ -113,6 +130,11 @@ namespace YargAccess
         static string Row(int i)
         {
             string key = _keys[i];
+            if (SettingsGroups.IsGroup(key))
+            {
+                var grp = SettingsGroups.Get(key);
+                return (grp != null ? grp.Title : key) + Keys.Role("button") + Keys.Pos(i, _keys.Count);
+            }
             string name, desc; ISettingType s;
             ModSettings.TryDisplayName(key, out name);
             ModSettings.TryGetRow(key, out desc, out s);
@@ -186,17 +208,10 @@ namespace YargAccess
         static void Activate()
         {
             string key = _keys[_idx];
+            var group = SettingsGroups.Get(key);
+            if (group != null) { Enter(group.Title, null, group.Keys); return; }
             var page = _page == null ? ModSettings.PageForRow(key) : null;
-            if (page != null)
-            {
-                _mainIdx = _idx;
-                _page = page;
-                SetKeys(page.Keys);
-                _idx = 0;
-                if (_keys.Count == 0) { Back(); return; }
-                Say(Loc.F("{0}, {1} settings.", Title, _keys.Count) + " " + Row(_idx));
-                return;
-            }
+            if (page != null) { Enter(page.Title, page, page.Keys); return; }
             if (Setting(key) is ToggleSetting t)
             {
                 if (!Allowed(key)) return;
@@ -207,12 +222,29 @@ namespace YargAccess
             Say(Row(_idx));
         }
 
+        // Opens a group or a page on top of the list on screen. Back returns to the row it was opened from.
+        static void Enter(string title, ModSettings.Page page, IReadOnlyList<string> keys)
+        {
+            _trail.Add(new Frame { Source = _source, Page = _page, Title = _title, Key = _idx >= 0 && _idx < _keys.Count ? _keys[_idx] : null });
+            _page = page;
+            _title = title;
+            SetKeys(keys);
+            _idx = 0;
+            if (_keys.Count == 0) { Back(); return; }
+            Say(Loc.F("{0}, {1} settings.", Title, _keys.Count) + " " + Row(_idx));
+        }
+
         static void Back()
         {
-            if (_page == null) { Close(); return; }
-            _page = null;
-            SetKeys(ModSettings.MainKeys);
-            Move(_mainIdx);
+            if (_trail.Count == 0) { Close(); return; }
+            var f = _trail[_trail.Count - 1];
+            _trail.RemoveAt(_trail.Count - 1);
+            _page = f.Page;
+            _title = f.Title;
+            SetKeys(f.Source);
+            int at = 0;
+            for (int i = 0; f.Key != null && i < _keys.Count; i++) if (_keys[i] == f.Key) at = i;
+            Move(at);
         }
 
         static void Close()
@@ -221,6 +253,8 @@ namespace YargAccess
             _closedFrame = Time.frameCount;
             _releaseFrame = Time.frameCount + 2;
             _page = null;
+            _title = null;
+            _trail.Clear();
             // Closing is confirmed, then the menu item underneath is read after it (user, 2026-12-12).
             string back = "";
             try

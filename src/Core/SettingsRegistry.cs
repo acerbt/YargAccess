@@ -80,6 +80,44 @@ namespace YargAccess
 
         public static IReadOnlyList<SettingDef> All { get { return _all; } }
 
+        // What a group is called when it is read out. Each is a literal Loc.T so the key lists find it.
+        public static string GroupTitle(SettingGroup g)
+        {
+            switch (g)
+            {
+                case SettingGroup.Playing: return Loc.T("Gameplay");
+                case SettingGroup.CueSounds: return Loc.T("Cue sounds");
+                case SettingGroup.Speech: return Loc.T("Speech");
+                case SettingGroup.Vocals: return Loc.T("Vocals");
+                case SettingGroup.Output: return Loc.T("Output");
+                case SettingGroup.Help: return Loc.T("Help");
+                default: return Loc.T("Menus and announcements");
+            }
+        }
+
+        // A group inside a group: a heading that holds some of its rows. null for a row that stays directly in its group.
+        public static string SubGroupOf(string id)
+        {
+            switch (id)
+            {
+                case "HitBarCue": case "LeadInStart": case "LeadInLength": case "LeadInNoise": case "LeadInClick":
+                case "DrumHitBar": case "DrumHitBarCue": case "DrumLeadInStart": case "DrumLeadInLength": case "DrumLeadInNoise":
+                    return "HitBars";
+                case "BeatTicks": case "BeatTickInterval": case "BeatTickSound":
+                    return "BeatTicks";
+                default: return null;
+            }
+        }
+
+        public static string SubGroupTitle(string sub)
+        {
+            switch (sub)
+            {
+                case "HitBars": return Loc.T("Hit bars and lead-ins");
+                default: return Loc.T("Beat ticks");
+            }
+        }
+
         // The definition for a registered id. A cue's volume row ("Volume_<cue>") is a preset setting under Cue
         // sounds, and a glossary row is Help; both are made one for each cue, so they are matched by their prefix.
         public static SettingDef Find(string id)

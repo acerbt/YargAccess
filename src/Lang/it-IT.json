@@ -1802,5 +1802,12 @@
   "Drum hit bar, red pad (Per pad): a short crack as a note for the red pad reaches the hit bar": "Linea di colpo della batteria, pad rosso (Per pad): uno schiocco breve quando una nota del pad rosso arriva alla linea di colpo",
   "Drum hit bar, yellow cymbal (Per pad): like the yellow pad's sound but slightly duller, as a cymbal pad is": "Linea di colpo della batteria, piatto giallo (Per pad): come il suono del pad giallo, ma un po' più ovattato, come un pad di piatto",
   "Drum hit bar, yellow pad (Per pad): a short tap as a note for the yellow pad reaches the hit bar, the reference the others are matched to": "Linea di colpo della batteria, pad giallo (Per pad): un colpetto breve quando una nota del pad giallo arriva alla linea di colpo, il riferimento a cui sono allineati gli altri",
-  "Accessibility settings": "Impostazioni di accessibilità"
+  "Accessibility settings": "Impostazioni di accessibilità",
+  "Beat ticks": "Tic del battito",
+  "Cue sounds": "Suoni di segnalazione",
+  "Gameplay": "Gioco",
+  "Hit bars and lead-ins": "Barre di colpo e introduzioni",
+  "Menus and announcements": "Menu e annunci",
+  "Output": "Uscita",
+  "{0}, {1} groups.": "{0}, {1} gruppi."
 }

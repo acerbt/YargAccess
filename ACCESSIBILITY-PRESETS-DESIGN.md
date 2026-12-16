@@ -91,6 +91,12 @@ group inside a group is a page opened from a page. What has to be checked in the
 front ends are generated from the same registry groups, so a row cannot appear in one and not the other, and the startup check
 compares them.
 
+Built so far (panel only): `SettingsGroups` makes the groups from the registry table and the rows ModSettings registered
+(Gameplay, Cue sounds, Speech, Vocals, Output, Help, Menus and announcements; a group with no shown rows is not listed). Cue sounds
+has two groups of its own, Hit bars and lead-ins and Beat ticks (`SettingsRegistry.SubGroupOf`). The panel keeps a stack: Enter opens a
+group or a page, Back returns to the row it was opened from, and the stack is any depth. The matching hidden pages in the
+YargAccess tab are not built yet.
+
 Layout, as in games with many accessibility settings: preset management first, then the settings in groups.
 Preset management at the top shows which preset is being edited and offers switching, making one from the current
 settings or from another preset, renaming, deleting, and binding a preset to a profile. Below it the groups: Playing

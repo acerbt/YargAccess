@@ -1802,5 +1802,12 @@
   "Drum hit bar, red pad (Per pad): a short crack as a note for the red pad reaches the hit bar": "드럼 히트 바, 빨강 패드(패드별): 빨강 패드의 노트가 히트 바에 닿을 때 나는 짧은 타격음",
   "Drum hit bar, yellow cymbal (Per pad): like the yellow pad's sound but slightly duller, as a cymbal pad is": "드럼 히트 바, 노랑 심벌(패드별): 노랑 패드 소리와 비슷하지만 심벌 패드답게 조금 더 둔탁합니다",
   "Drum hit bar, yellow pad (Per pad): a short tap as a note for the yellow pad reaches the hit bar, the reference the others are matched to": "드럼 히트 바, 노랑 패드(패드별): 노랑 패드의 노트가 히트 바에 닿을 때 나는 짧은 탭 소리로, 나머지 패드가 이에 맞춰져 있습니다",
-  "Accessibility settings": "접근성 설정"
+  "Accessibility settings": "접근성 설정",
+  "Beat ticks": "박자 틱",
+  "Cue sounds": "신호음",
+  "Gameplay": "게임플레이",
+  "Hit bars and lead-ins": "히트 바와 도입음",
+  "Menus and announcements": "메뉴와 안내",
+  "Output": "출력",
+  "{0}, {1} groups.": "{0}, 그룹 {1}개."
 }
