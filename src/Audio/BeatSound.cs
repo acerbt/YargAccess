@@ -258,26 +258,8 @@ namespace YargAccess.Audio
                 case "hihat": return Make("noise", 25, -6, 9000, 7000, 8000, 6000, "decay");
                 case "beep": return Make("sine", 80, -6, 1000, 700, 850, 600);
                 case "square": return Make("square", 15, -6, 800, 400, 600, 300);
-                case "analog":
-                {
-                    // A pendulum metronome: A is a tick with a bell on it, B a tock a little lower, C a tick, D a softer tick
-                    // with a bell for a division. The pattern alternates tick and tock.
-                    var p = Make("woodblock", 20, -3, 2400, 1600, 2400, 3200);
-                    p.Ticks[0].Analog = new Analog { ClickMs = 12, PitchHz = 2400, BellHz = 880, BellMs = 900, BellDb = -8 };
-                    p.Ticks[1].Analog = new Analog { ClickMs = 12, PitchHz = 1600 };
-                    p.Ticks[2].Analog = new Analog { ClickMs = 12, PitchHz = 2400 };
-                    p.Ticks[3].Analog = new Analog { ClickMs = 8, PitchHz = 3200 };
-                    p.Default = new Pattern { Letters = "ABCB" };
-                    return p;
-                }
-                case "reaper":
-                {
-                    // Reaper's stock metronome: a 4 ms flat sine, 1760, 880, 660 and 440 Hz for A to D, 6 dB under A for B to D,
-                    // and the metronome volume at -12 dB.
-                    var p = Make("sine", 4, -6, 1760, 880, 660, 440);
-                    p.VolumeDb = -12;
-                    return p;
-                }
+                case "analog": return Mechanical(1046.5);
+                case "analogyamaha": return Mechanical(739.99);
                 case "logic":
                 {
                     // A short sine click in C minor: G on the first beat, C on the others, and E flat, a little stronger, on
@@ -292,6 +274,20 @@ namespace YargAccess.Audio
             }
             // The original sound: a woodblock, the bar tick higher and louder.
             return Make("woodblock", 20, -3.25, 1050, 700, 880, 525);
+        }
+
+        // A pendulum metronome: A is a tick with a bell on it, B a tock a little lower, C a tick, D a softer tick with a
+        // bell for a division. The pattern alternates tick and tock. The bell is C6 as on a Roland metronome (1046.5 Hz), or
+        // F sharp 5 as on a Yamaha (739.99 Hz).
+        static Profile Mechanical(double bellHz)
+        {
+            var p = Make("woodblock", 20, -3, 2400, 1600, 2400, 3200);
+            p.Ticks[0].Analog = new Analog { ClickMs = 12, PitchHz = 2400, BellHz = bellHz, BellMs = 900, BellDb = -8 };
+            p.Ticks[1].Analog = new Analog { ClickMs = 12, PitchHz = 1600 };
+            p.Ticks[2].Analog = new Analog { ClickMs = 12, PitchHz = 2400 };
+            p.Ticks[3].Analog = new Analog { ClickMs = 8, PitchHz = 3200 };
+            p.Default = new Pattern { Letters = "ABCB" };
+            return p;
         }
 
         static Profile Make(string wave, double ms, double rel, double a, double b, double c, double d, string envelope = "flat")
