@@ -29,7 +29,7 @@ namespace YargAccess.Audio
             public Dictionary<string, Pattern> Signatures = new Dictionary<string, Pattern>();
         }
 
-        public static readonly string[] Waves = { "sine", "triangle", "square", "saw", "noise", "woodblock" };
+        public static readonly string[] Waves = { "sine", "triangle", "square", "sinesquare", "saw", "noise", "woodblock" };
 
         const double MinLength = 2, MaxLength = 250, MinVolume = -60, MaxVolume = 3, MinRelative = -24, MaxRelative = 6;
         const int MaxSampleSeconds = 2;
@@ -131,12 +131,12 @@ namespace YargAccess.Audio
             }
             // Square and saw ticks are the plain, hard-edged waves, not the engine's softened ones, which are built
             // from a few harmonics so they do not alias: a click has to cut through the mix, and its edge is what does it.
-            if (p.Wave == "square" || p.Wave == "saw") return HardWave(p.Wave == "square", hz, sec, peak);
+            if (p.Wave == "square" || p.Wave == "saw" || p.Wave == "sinesquare") return HardWave(p.Wave, hz, sec, peak);
             Synth.Shape = Array.IndexOf(Waves, p.Wave) >= 0 ? p.Wave : "sine";
             return Synth.Tone(hz, sec, 0.0003, sec / 4, 0, peak);
         }
 
-        static float[] HardWave(bool square, double hz, double sec, double peak)
+        static float[] HardWave(string wave, double hz, double sec, double peak)
         {
             int rate = CuePlayer.SampleRate, n = Math.Max(1, (int) (rate * sec));
             var d = new float[n];
@@ -147,7 +147,8 @@ namespace YargAccess.Audio
                 x -= Math.Floor(x);
                 double env = Math.Exp(-t / decay);
                 if (t < attack) env *= t / attack;
-                double w = square ? (x < 0.5 ? 1.0 : -1.0) : 2.0 * x - 1.0;
+                double sq = x < 0.5 ? 1.0 : -1.0;
+                double w = wave == "square" ? sq : wave == "sinesquare" ? 0.5 * sq + 0.5 * Math.Sin(2 * Math.PI * x) : 2.0 * x - 1.0;
                 d[i] = (float) (w * env);
             }
             float max = 0;
@@ -225,6 +226,7 @@ namespace YargAccess.Audio
                 {
                     string name = w[1].ToLowerInvariant();
                     if (name == "sawtooth") name = "saw";
+                    if (name == "sine/square" || name == "sine-square") name = "sinesquare";
                     if (Array.IndexOf(Waves, name) >= 0) p.Wave = name;
                     else ModLog.Warn("BeatSound", "Unknown wave " + w[1]);
                 }
@@ -285,7 +287,7 @@ namespace YargAccess.Audio
         {
             var sb = new StringBuilder();
             sb.AppendLine("# YargAccess beat ticks. Used when Beat Tick Sound is Custom. Lines starting with # are ignored.");
-            sb.AppendLine("# wave: sine, triangle, square, saw, noise or woodblock. length: milliseconds, " + MinLength + " to " + MaxLength + ".");
+            sb.AppendLine("# wave: sine, triangle, square, sinesquare (half sine, half square), saw, noise or woodblock. length: milliseconds, " + MinLength + " to " + MaxLength + ".");
             sb.AppendLine("# volume: decibels, " + MinVolume + " to " + MaxVolume + ". relative: how many decibels B, C and D are under A, " + MinRelative + " to " + MaxRelative + ".");
             sb.AppendLine("# A to D: a frequency in hertz (20 to 20000), or: sample name.wav (a WAV file in UserData\\YargAccessBeatSamples).");
             sb.AppendLine("# pattern: a time signature or default, then a letter for each tick (A to D, - for none), then an optional multiplier");
