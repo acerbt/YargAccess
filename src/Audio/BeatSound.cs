@@ -12,7 +12,17 @@ namespace YargAccess.Audio
     // The built-in sounds are presets; Custom reads UserData\YargAccessBeatTicks.txt, which the launcher can edit.
     public static class BeatSound
     {
-        public class Tick { public double Hz = 800; public string Sample; }
+        // An approximation of a pendulum metronome's tick: a short click of filtered noise over a woody resonance, with a
+        // bell that rings on under it when BellHz is above 0. Each of its times is its own, so a 5 ms click can sit over a
+        // bell that rings for a second.
+        public class Analog
+        {
+            public double ClickMs = 10, BodyHz = 1500, Noise = 0.5, BellHz = 0, BellMs = 800, BellDb = -6;
+            public Analog Copy() { return (Analog) MemberwiseClone(); }
+        }
+
+        // A tick is a frequency (drawn in the profile's wave), a WAV sample, or analog. A sample wins over analog, which wins over the frequency.
+        public class Tick { public double Hz = 800; public string Sample; public Analog Analog; }
 
         public class Pattern
         {
@@ -127,6 +137,7 @@ namespace YargAccess.Audio
                 if (s != null) return s;
                 ModLog.Warn("BeatSound", "Cannot use the sample " + t.Sample + " for tick " + (char) ('A' + i) + "; using its frequency.");
             }
+            if (t.Analog != null) return RenderAnalog(t.Analog, peak, 63 + i);
             double sec = p.LengthMs / 1000.0, hz = t.Hz;
             switch (p.Wave)
             {
@@ -139,6 +150,71 @@ namespace YargAccess.Audio
             if (p.Wave == "square" || p.Wave == "saw" || p.Wave == "sinesquare" || flat) return PlainWave(p.Wave, hz, sec, peak, flat);
             Synth.Shape = Array.IndexOf(Waves, p.Wave) >= 0 ? p.Wave : "sine";
             return Synth.Tone(hz, sec, 0.0003, sec / 4, 0, peak);
+        }
+
+        const double MaxBellMs = 3000;
+
+        // The click is noise through a resonant band-pass plus a damped sine at the body pitch, both with a very sharp
+        // attack; the bell is a few partials, each dying away faster than the one below. Click and bell are each set to
+        // a peak of 1, the bell is put its own number of decibels under the click, and the sum is set to the peak.
+        static float[] RenderAnalog(Analog a, double peak, int seed)
+        {
+            int rate = CuePlayer.SampleRate;
+            double clickSec = a.ClickMs / 1000.0, bellSec = a.BellHz > 0 ? a.BellMs / 1000.0 : 0;
+            int n = Math.Max(1, (int) (rate * (Math.Max(clickSec, bellSec) + 0.004)));
+            var click = new double[n];
+            int cn = Math.Min(n, Math.Max(1, (int) (rate * clickSec)));
+            double w0 = 2 * Math.PI * Math.Min(a.BodyHz, rate * 0.45) / rate, q = 2.0, alpha = Math.Sin(w0) / (2 * q), a0 = 1 + alpha;
+            double b0 = alpha / a0, b2 = -alpha / a0, a1 = -2 * Math.Cos(w0) / a0, a2 = (1 - alpha) / a0;
+            double x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+            uint rng = unchecked((uint) (seed * 2654435761u + 12345u));
+            double tauN = Math.Max(clickSec / 5, 0.0002), tauS = Math.Max(clickSec / 3, 0.0003), attack = 0.0002;
+            for (int i = 0; i < cn; i++)
+            {
+                double t = (double) i / rate;
+                rng = unchecked(rng * 1664525u + 1013904223u);
+                double x = ((rng >> 8) / (double) (1 << 24)) * 2 - 1;
+                double y = b0 * x + b2 * x2 - a1 * y1 - a2 * y2;
+                x2 = x1; x1 = x; y2 = y1; y1 = y;
+                double att = t < attack ? t / attack : 1.0;
+                click[i] = att * (a.Noise * 4.0 * y * Math.Exp(-t / tauN) + (1 - a.Noise) * Math.Sin(2 * Math.PI * a.BodyHz * t) * Math.Exp(-t / tauS));
+            }
+            Normalize(click, 1.0);
+            if (bellSec > 0)
+            {
+                var bell = new double[n];
+                double[] ratio = { 1, 2.76, 5.4, 8.93 }, amp = { 1, 0.5, 0.25, 0.12 };
+                double tau = bellSec / 6.9;
+                for (int i = 0; i < n; i++)
+                {
+                    double t = (double) i / rate, sum = 0;
+                    for (int k = 0; k < 4; k++)
+                    {
+                        double f = a.BellHz * ratio[k];
+                        if (f >= rate * 0.45) break;
+                        sum += amp[k] * Math.Sin(2 * Math.PI * f * t) * Math.Exp(-t * (1 + 0.6 * k) / tau);
+                    }
+                    bell[i] = (t < 0.0003 ? t / 0.0003 : 1.0) * sum;
+                }
+                Normalize(bell, 1.0);
+                double g = Math.Pow(10.0, a.BellDb / 20.0);
+                for (int i = 0; i < n; i++) click[i] += bell[i] * g;
+            }
+            Normalize(click, peak);
+            var d = new float[n];
+            int fade = Math.Min(n / 2, rate / 500);
+            for (int i = 0; i < n; i++) d[i] = (float) click[i];
+            for (int i = 0; i < fade; i++) d[n - 1 - i] *= (float) i / fade;
+            return d;
+        }
+
+        static void Normalize(double[] d, double peak)
+        {
+            double max = 0;
+            foreach (var v in d) max = Math.Max(max, Math.Abs(v));
+            if (max <= 0) return;
+            double k = peak / max;
+            for (int i = 0; i < d.Length; i++) d[i] *= k;
         }
 
         static float[] PlainWave(string wave, double hz, double sec, double peak, bool flat)
@@ -182,6 +258,18 @@ namespace YargAccess.Audio
                 case "hihat": return Make("noise", 25, -6, 9000, 7000, 8000, 6000, "decay");
                 case "beep": return Make("sine", 80, -6, 1000, 700, 850, 600);
                 case "square": return Make("square", 15, -6, 800, 400, 600, 300);
+                case "analog":
+                {
+                    // A pendulum metronome: A is a tick with a bell on it, B a tock a little lower, C a tick, D a softer tick
+                    // with a bell for a division. The pattern alternates tick and tock.
+                    var p = Make("woodblock", 20, -3, 1500, 1200, 1500, 1500);
+                    p.Ticks[0].Analog = new Analog { ClickMs = 12, BodyHz = 1500, Noise = 0.5, BellHz = 880, BellMs = 900, BellDb = -8 };
+                    p.Ticks[1].Analog = new Analog { ClickMs = 12, BodyHz = 1150, Noise = 0.5 };
+                    p.Ticks[2].Analog = new Analog { ClickMs = 12, BodyHz = 1500, Noise = 0.5 };
+                    p.Ticks[3].Analog = new Analog { ClickMs = 8, BodyHz = 1800, Noise = 0.6 };
+                    p.Default = new Pattern { Letters = "ABCB" };
+                    return p;
+                }
                 case "reaper":
                 {
                     // Reaper's stock metronome: a 4 ms flat sine, 1760, 880, 660 and 440 Hz for A to D, 6 dB under A for B to D,
@@ -274,11 +362,31 @@ namespace YargAccess.Audio
                     if (w[1].ToLowerInvariant() == "sample" && w.Length > 2)
                     {
                         string name = line.Substring(line.ToLowerInvariant().IndexOf("sample", StringComparison.Ordinal) + 6).Trim();
-                        if (name.Length > 0 && name.IndexOfAny(new[] { '\\', '/', ':' }) < 0 && !name.Contains("..")) t.Sample = name;
+                        if (name.Length > 0 && name.IndexOfAny(new[] { '\\', '/', ':' }) < 0 && !name.Contains("..")) { t.Sample = name; t.Analog = null; }
                         else ModLog.Warn("BeatSound", "A sample is a file name in the samples folder, not a path: " + name);
                     }
-                    else if (w[1].ToLowerInvariant() == "freq" && w.Length > 2 && Number(w[2], out v)) { t.Hz = Clamp(v, 20, 20000); t.Sample = null; }
-                    else if (Number(w[1], out v)) { t.Hz = Clamp(v, 20, 20000); t.Sample = null; }
+                    else if (w[1].ToLowerInvariant() == "analog")
+                    {
+                        var an = new Analog();
+                        for (int k = 2; k < w.Length; k++)
+                        {
+                            int eq = w[k].IndexOf('=');
+                            double nv;
+                            if (eq < 1 || !Number(w[k].Substring(eq + 1), out nv)) continue;
+                            switch (w[k].Substring(0, eq).ToLowerInvariant())
+                            {
+                                case "click": an.ClickMs = Clamp(nv, 1, 100); break;
+                                case "body": an.BodyHz = Clamp(nv, 100, 8000); break;
+                                case "noise": an.Noise = Clamp(nv, 0, 1); break;
+                                case "bell": an.BellHz = nv <= 0 ? 0 : Clamp(nv, 50, 8000); break;
+                                case "bellms": an.BellMs = Clamp(nv, 50, MaxBellMs); break;
+                                case "belldb": an.BellDb = Clamp(nv, MinRelative, MaxRelative); break;
+                            }
+                        }
+                        t.Analog = an; t.Sample = null;
+                    }
+                    else if (w[1].ToLowerInvariant() == "freq" && w.Length > 2 && Number(w[2], out v)) { t.Hz = Clamp(v, 20, 20000); t.Sample = null; t.Analog = null; }
+                    else if (Number(w[1], out v)) { t.Hz = Clamp(v, 20, 20000); t.Sample = null; t.Analog = null; }
                 }
                 else if (key == "pattern" && w.Length > 2)
                 {
@@ -318,6 +426,15 @@ namespace YargAccess.Audio
             return "x1/" + (1.0 / m).ToString("0.###", CultureInfo.InvariantCulture);
         }
 
+        static string DescribeTick(Tick t)
+        {
+            if (!string.IsNullOrEmpty(t.Sample)) return "sample " + t.Sample;
+            var a = t.Analog;
+            if (a == null) return t.Hz.ToString("0.###", CultureInfo.InvariantCulture);
+            Func<double, string> f = x => x.ToString("0.###", CultureInfo.InvariantCulture);
+            return "analog click=" + f(a.ClickMs) + " body=" + f(a.BodyHz) + " noise=" + f(a.Noise) + " bell=" + f(a.BellHz) + " bellms=" + f(a.BellMs) + " belldb=" + f(a.BellDb);
+        }
+
         static string Describe(Profile p)
         {
             var sb = new StringBuilder();
@@ -326,7 +443,8 @@ namespace YargAccess.Audio
             sb.AppendLine("# envelope: flat holds the level for the whole length, decay dies away (noise and woodblock always decay).");
             sb.AppendLine("# gain B, gain C or gain D (optional): that tick's own decibels under A, instead of relative.");
             sb.AppendLine("# volume: decibels, " + MinVolume + " to " + MaxVolume + ". relative: how many decibels B, C and D are under A, " + MinRelative + " to " + MaxRelative + ".");
-            sb.AppendLine("# A to D: a frequency in hertz (20 to 20000), or: sample name.wav (a WAV file in UserData\\YargAccessBeatSamples).");
+            sb.AppendLine("# A to D: a frequency in hertz (20 to 20000), or: sample name.wav (a WAV file in UserData\\YargAccessBeatSamples), or: analog click=ms body=hertz noise=0to1");
+            sb.AppendLine("#   bell=hertz (0 for no bell) bellms=ring time belldb=decibels under the click. Analog is a pendulum metronome's tick, with the times each its own.");
             sb.AppendLine("# pattern: a time signature or default, then a letter for each tick (A to D, - for none), then an optional multiplier");
             sb.AppendLine("# (x1, x2, x4, x1/2, x1/4). Bars with no pattern of their own use default, cut off or filled with its last letter.");
             sb.AppendLine("wave " + p.Wave);
@@ -337,8 +455,7 @@ namespace YargAccess.Audio
             for (int i = 1; i < 4; i++)
                 if (p.Gain[i].HasValue) sb.AppendLine("gain " + (char) ('A' + i) + " " + p.Gain[i].Value.ToString("0.###", CultureInfo.InvariantCulture));
             for (int i = 0; i < 4; i++)
-                sb.AppendLine(((char) ('A' + i)).ToString() + " " + (string.IsNullOrEmpty(p.Ticks[i].Sample)
-                    ? p.Ticks[i].Hz.ToString("0.###", CultureInfo.InvariantCulture) : "sample " + p.Ticks[i].Sample));
+                sb.AppendLine(((char) ('A' + i)).ToString() + " " + DescribeTick(p.Ticks[i]));
             sb.AppendLine("pattern default " + p.Default.Letters + " " + MultiplierText(p.Default.Multiplier));
             foreach (var kv in p.Signatures) sb.AppendLine("pattern " + kv.Key + " " + kv.Value.Letters + " " + MultiplierText(kv.Value.Multiplier));
             return sb.ToString();
