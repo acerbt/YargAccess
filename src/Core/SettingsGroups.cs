@@ -20,6 +20,29 @@ namespace YargAccess
         static IReadOnlyList<string> _builtFrom;
         static int _builtCount = -1;
 
+        // The category chosen in the panel's Category row and the YargAccess tab's Category dropdown: one choice for both.
+        public static string CurrentId;
+
+        // An advanced row only while YARG's show-advanced flag is on.
+        public static bool Visible(string key) { return ModSettings.ShowAdvanced || !ModSettings.IsAdvanced(key); }
+
+        // The categories that have a row to show now: one with only advanced rows is not listed while they are hidden.
+        public static List<SettingsCategory> VisibleCategories()
+        {
+            var list = new List<SettingsCategory>();
+            foreach (var c in Categories(ModSettings.MainKeys))
+                foreach (var k in c.Keys) if (Visible(k)) { list.Add(c); break; }
+            return list;
+        }
+
+        // Where CurrentId is in the list, the first one when it is not there (and CurrentId follows).
+        public static int IndexOf(List<SettingsCategory> cats)
+        {
+            for (int i = 0; i < cats.Count; i++) if (cats[i].Id == CurrentId) return i;
+            if (cats.Count > 0) CurrentId = cats[0].Id;
+            return 0;
+        }
+
         public static IReadOnlyList<SettingsCategory> Categories(IReadOnlyList<string> mainKeys)
         {
             if (_cats == null || !ReferenceEquals(_builtFrom, mainKeys) || _builtCount != mainKeys.Count) Build(mainKeys);

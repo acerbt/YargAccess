@@ -64,6 +64,8 @@ namespace YargAccess
                 "DefaultWave", "WaveFiveFret", "WaveProKeys", "WaveDrums", "WaveVocals", "WaveHit",
                 "NoteDecay", "GlideDistance", "GlideTime", "PreemptiveTaps", "TapGap", "DrumDecay", "CymbalShimmer");
             Add(new SettingDef("NoteSounds", SettingGroup.CueSounds, true, SettingKind.Setting, false));
+            // The tab's Category dropdown: a setting the tab resolves by name, not a row of the list.
+            Add(new SettingDef("Category", SettingGroup.Machine, false, SettingKind.Setting, false));
             foreach (var page in new[] { "FiveFretVolumes", "DrumVolumes", "VocalVolumes", "SharedVolumes", "SoundDesign" })
                 Add(new SettingDef(page, SettingGroup.CueSounds, false, SettingKind.Page));
             Add(new SettingDef("SoundDesignRestore", SettingGroup.CueSounds, false, SettingKind.Action));

@@ -112,6 +112,11 @@ rows. The preset dropdown and the actions row, and the YargAccess tab's matching
 tab it is a `MetadataTab` subclass that draws the dropdown and then builds the chosen category's page, refreshing with
 `SettingsMenu.Instance.Refresh()` as YARG's PresetActions does.
 
+Built (YargAccess tab): `AccessTab`, a `MetadataTab` subclass, still holds every row for the settings search, and builds on screen only
+the Category dropdown and the chosen category's rows. The dropdown is a setting the tab resolves by name (`YargAccessCategory`), made
+again at each build because the categories listed depend on show-advanced; changing it refreshes the tab. The panel and the tab share
+one choice (`SettingsGroups.CurrentId`). If building the chosen category throws, the tab falls back to listing every row.
+
 Layout, as in games with many accessibility settings: preset management first, then the settings in groups.
 Preset management at the top shows which preset is being edited and offers switching, making one from the current
 settings or from another preset, renaming, deleting, and binding a preset to a profile. Below it the groups: Playing

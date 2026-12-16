@@ -23,7 +23,6 @@ namespace YargAccess
         static string _title;
         // The Category dropdown at the top of the list: which category's rows are listed below it.
         const string CategoryRow = "\u001Fcategory";
-        static string _catId;
 
         // Where Back returns to: the list that opened the one on screen, and the row it was on.
         sealed class Frame { public IReadOnlyList<string> Source; public ModSettings.Page Page; public string Title, Key; }
@@ -99,43 +98,22 @@ namespace YargAccess
             _keys = list;
         }
 
-        // An advanced row only while YARG's show-advanced flag is on.
-        static bool Visible(string key)
-        {
-            return key == CategoryRow || ModSettings.ShowAdvanced || !ModSettings.IsAdvanced(key);
-        }
-
-        // The categories that have a row to show now: one with only advanced rows is not listed while they are hidden.
-        static List<SettingsCategory> Categories()
-        {
-            var list = new List<SettingsCategory>();
-            foreach (var c in SettingsGroups.Categories(ModSettings.MainKeys))
-                foreach (var k in c.Keys) if (Visible(k)) { list.Add(c); break; }
-            return list;
-        }
-
-        static int CategoryIndex(List<SettingsCategory> cats)
-        {
-            for (int i = 0; i < cats.Count; i++) if (cats[i].Id == _catId) return i;
-            return 0;
-        }
+        static bool Visible(string key) { return key == CategoryRow || SettingsGroups.Visible(key); }
 
         // The top list: the Category dropdown, then the rows of the category it is set to.
         static IReadOnlyList<string> TopList()
         {
-            var cats = Categories();
+            var cats = SettingsGroups.VisibleCategories();
             var list = new List<string> { CategoryRow };
             if (cats.Count == 0) return list;
-            var cat = cats[CategoryIndex(cats)];
-            _catId = cat.Id;
-            list.AddRange(cat.Keys);
+            list.AddRange(cats[SettingsGroups.IndexOf(cats)].Keys);
             return list;
         }
 
         static string CategoryTitle()
         {
-            var cats = Categories();
-            return cats.Count == 0 ? "" : cats[CategoryIndex(cats)].Title;
+            var cats = SettingsGroups.VisibleCategories();
+            return cats.Count == 0 ? "" : cats[SettingsGroups.IndexOf(cats)].Title;
         }
 
         // Left and Right on the Category dropdown, or the page keys and bumpers from any row of the top list: another
@@ -143,11 +121,11 @@ namespace YargAccess
         static void ChangeCategory(int dir)
         {
             if (_trail.Count > 0) return;
-            var cats = Categories();
+            var cats = SettingsGroups.VisibleCategories();
             if (cats.Count == 0) return;
-            int at = CategoryIndex(cats), to = Mathf.Clamp(at + dir, 0, cats.Count - 1);
+            int at = SettingsGroups.IndexOf(cats), to = Mathf.Clamp(at + dir, 0, cats.Count - 1);
             if (to == at) { Say(CategoryTitle()); return; }
-            _catId = cats[to].Id;
+            SettingsGroups.CurrentId = cats[to].Id;
             SetKeys(TopList());
             _idx = 0;
             Say(Loc.F("{0}, {1} settings.", cats[to].Title, _keys.Count - 1));

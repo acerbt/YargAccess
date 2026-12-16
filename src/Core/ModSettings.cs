@@ -891,13 +891,30 @@ namespace YargAccess
             _advanced.Add(Prefix + id);
         }
 
+        // The Category dropdown on the YargAccess tab. It is not a row of the list (the panel has its own Category row), only a
+        // setting the tab's field resolves by name. Made again each time the tab is built, because the categories listed depend
+        // on whether advanced rows are shown.
+        public const string CategoryKey = Prefix + "Category";
+
+        internal static void PrepareCategoryDropdown(List<SettingsCategory> cats)
+        {
+            var d = new NamedDropdown(cats.Count > 0 ? cats[SettingsGroups.IndexOf(cats)].Id : "", v =>
+            {
+                SettingsGroups.CurrentId = v;
+                try { YARG.Menu.Settings.SettingsMenu.Instance.Refresh(); }
+                catch (Exception ex) { ModLog.Warn("ModSettings.Category refresh", ex); }
+            });
+            foreach (var c in cats) d.Add(c.Id, c.Title);
+            _options[CategoryKey] = new Option { Name = Loc.T("Category"), Description = Loc.T("Choose which settings are listed below."), Setting = d };
+        }
+
         public static void InstallTab()
         {
             if (_tabInstalled) return;
             Init();
             try
             {
-                var tab = new MetadataTab(TabName, "Sound");
+                var tab = new AccessTab(TabName, "Sound");
                 foreach (var key in _order) tab.Add(new FieldMetadata(key, isAdvanced: _advanced.Contains(key)));
 
                 var shown = SettingsManager.DisplayedSettingsTabs;
