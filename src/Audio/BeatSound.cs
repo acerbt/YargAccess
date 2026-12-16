@@ -23,6 +23,8 @@ namespace YargAccess.Audio
         public class Profile
         {
             public string Wave = "woodblock";
+            // "flat": the tone holds its level for the whole length, as a DAW's metronome beep does; "decay": it dies away, as a click does.
+            public string Envelope = "flat";
             public double LengthMs = 20, VolumeDb = 0, RelativeDb = -6;
             public Tick[] Ticks = { new Tick(), new Tick(), new Tick(), new Tick() };
             public Pattern Default = new Pattern();
@@ -129,32 +131,41 @@ namespace YargAccess.Audio
                 case "woodblock": return CueBank.Woodblock(hz, peak, i == 0 ? 64 : (i == 1 ? 63 : 63 + i), p.LengthMs / 20.0);
                 case "noise": return Synth.Noise(hz, sec, 0.0002, sec / 4, peak, 63 + i);
             }
-            // Square and saw ticks are the plain, hard-edged waves, not the engine's softened ones, which are built
-            // from a few harmonics so they do not alias: a click has to cut through the mix, and its edge is what does it.
-            if (p.Wave == "square" || p.Wave == "saw" || p.Wave == "sinesquare") return HardWave(p.Wave, hz, sec, peak);
+            // The plain waves are made here, not by the engine, whose square and saw are softened so they do not alias:
+            // a click has to cut through the mix, and its edge is what does it. Flat holds the level for the whole length.
+            bool flat = p.Envelope != "decay";
+            if (p.Wave == "square" || p.Wave == "saw" || p.Wave == "sinesquare" || flat) return PlainWave(p.Wave, hz, sec, peak, flat);
             Synth.Shape = Array.IndexOf(Waves, p.Wave) >= 0 ? p.Wave : "sine";
             return Synth.Tone(hz, sec, 0.0003, sec / 4, 0, peak);
         }
 
-        static float[] HardWave(string wave, double hz, double sec, double peak)
+        static float[] PlainWave(string wave, double hz, double sec, double peak, bool flat)
         {
             int rate = CuePlayer.SampleRate, n = Math.Max(1, (int) (rate * sec));
             var d = new float[n];
-            double decay = sec / 4, attack = 0.0003;
+            double decay = sec / 4, attack = flat ? Math.Min(sec / 4, 0.0005) : 0.0003;
             for (int i = 0; i < n; i++)
             {
                 double t = (double) i / rate, x = t * hz;
                 x -= Math.Floor(x);
-                double env = Math.Exp(-t / decay);
+                double env = flat ? 1.0 : Math.Exp(-t / decay);
                 if (t < attack) env *= t / attack;
-                double sq = x < 0.5 ? 1.0 : -1.0;
-                double w = wave == "square" ? sq : wave == "sinesquare" ? 0.5 * sq + 0.5 * Math.Sin(2 * Math.PI * x) : 2.0 * x - 1.0;
+                double sq = x < 0.5 ? 1.0 : -1.0, sine = Math.Sin(2 * Math.PI * x);
+                double w;
+                switch (wave)
+                {
+                    case "square": w = sq; break;
+                    case "sinesquare": w = 0.5 * sq + 0.5 * sine; break;
+                    case "saw": w = 2.0 * x - 1.0; break;
+                    case "triangle": w = 1 - 4 * Math.Abs(x - 0.5); break;
+                    default: w = sine; break;
+                }
                 d[i] = (float) (w * env);
             }
             float max = 0;
             foreach (var v in d) max = Math.Max(max, Math.Abs(v));
             if (max > 0) { float k = (float) (peak / max); for (int i = 0; i < n; i++) d[i] *= k; }
-            int fade = Math.Min(n / 2, rate / 500);
+            int fade = Math.Min(n / 2, flat ? Math.Max(1, (int) (rate * Math.Min(sec / 4, 0.0005))) : rate / 500);
             for (int i = 0; i < fade; i++) d[n - 1 - i] *= (float) i / fade;
             return d;
         }
@@ -165,8 +176,8 @@ namespace YargAccess.Audio
         {
             switch (id)
             {
-                case "click": return Make("sine", 12, -6, 1600, 1000, 1300, 800);
-                case "hihat": return Make("noise", 25, -6, 9000, 7000, 8000, 6000);
+                case "click": return Make("sine", 12, -6, 1600, 1000, 1300, 800, "decay");
+                case "hihat": return Make("noise", 25, -6, 9000, 7000, 8000, 6000, "decay");
                 case "beep": return Make("sine", 80, -6, 1000, 700, 850, 600);
                 case "square": return Make("square", 15, -6, 800, 400, 600, 300);
             }
@@ -174,9 +185,9 @@ namespace YargAccess.Audio
             return Make("woodblock", 20, -3.25, 1050, 700, 880, 525);
         }
 
-        static Profile Make(string wave, double ms, double rel, double a, double b, double c, double d)
+        static Profile Make(string wave, double ms, double rel, double a, double b, double c, double d, string envelope = "flat")
         {
-            var p = new Profile { Wave = wave, LengthMs = ms, RelativeDb = rel };
+            var p = new Profile { Wave = wave, LengthMs = ms, RelativeDb = rel, Envelope = envelope };
             double[] hz = { a, b, c, d };
             for (int i = 0; i < 4; i++) p.Ticks[i].Hz = hz[i];
             return p;
@@ -230,6 +241,7 @@ namespace YargAccess.Audio
                     if (Array.IndexOf(Waves, name) >= 0) p.Wave = name;
                     else ModLog.Warn("BeatSound", "Unknown wave " + w[1]);
                 }
+                else if (key == "envelope" && w.Length > 1 && (w[1].ToLowerInvariant() == "flat" || w[1].ToLowerInvariant() == "decay")) p.Envelope = w[1].ToLowerInvariant();
                 else if (key == "length" && w.Length > 1 && Number(w[1], out v)) p.LengthMs = Clamp(v, MinLength, MaxLength);
                 else if (key == "volume" && w.Length > 1 && Number(w[1], out v)) p.VolumeDb = Clamp(v, MinVolume, MaxVolume);
                 else if (key == "relative" && w.Length > 1 && Number(w[1], out v)) p.RelativeDb = Clamp(v, MinRelative, MaxRelative);
@@ -288,11 +300,13 @@ namespace YargAccess.Audio
             var sb = new StringBuilder();
             sb.AppendLine("# YargAccess beat ticks. Used when Beat Tick Sound is Custom. Lines starting with # are ignored.");
             sb.AppendLine("# wave: sine, triangle, square, sinesquare (half sine, half square), saw, noise or woodblock. length: milliseconds, " + MinLength + " to " + MaxLength + ".");
+            sb.AppendLine("# envelope: flat holds the level for the whole length, decay dies away (noise and woodblock always decay).");
             sb.AppendLine("# volume: decibels, " + MinVolume + " to " + MaxVolume + ". relative: how many decibels B, C and D are under A, " + MinRelative + " to " + MaxRelative + ".");
             sb.AppendLine("# A to D: a frequency in hertz (20 to 20000), or: sample name.wav (a WAV file in UserData\\YargAccessBeatSamples).");
             sb.AppendLine("# pattern: a time signature or default, then a letter for each tick (A to D, - for none), then an optional multiplier");
             sb.AppendLine("# (x1, x2, x4, x1/2, x1/4). Bars with no pattern of their own use default, cut off or filled with its last letter.");
             sb.AppendLine("wave " + p.Wave);
+            sb.AppendLine("envelope " + p.Envelope);
             sb.AppendLine("length " + p.LengthMs.ToString("0.###", CultureInfo.InvariantCulture));
             sb.AppendLine("volume " + p.VolumeDb.ToString("0.###", CultureInfo.InvariantCulture));
             sb.AppendLine("relative " + p.RelativeDb.ToString("0.###", CultureInfo.InvariantCulture));
