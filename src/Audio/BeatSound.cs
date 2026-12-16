@@ -27,6 +27,9 @@ namespace YargAccess.Audio
             public string Envelope = "flat";
             public double LengthMs = 20, VolumeDb = 0, RelativeDb = -6;
             public Tick[] Ticks = { new Tick(), new Tick(), new Tick(), new Tick() };
+            // A tick's own gain under A in dB, which replaces RelativeDb for that tick (B, C and D only); null uses RelativeDb.
+            public double?[] Gain = new double?[4];
+            public double GainOf(int i) { return i == 0 ? 0 : (Gain[i] ?? RelativeDb); }
             public Pattern Default = new Pattern();
             public Dictionary<string, Pattern> Signatures = new Dictionary<string, Pattern>();
         }
@@ -99,13 +102,12 @@ namespace YargAccess.Audio
         {
             _built = true;
             var p = Current;
-            double gain = Math.Pow(10.0, p.RelativeDb / 20.0);
             var before = Synth.Shape;
             try
             {
                 for (int i = 0; i < 4; i++)
                 {
-                    double peak = i == 0 ? 0.8 : Math.Min(0.98, 0.8 * gain);
+                    double peak = i == 0 ? 0.8 : Math.Min(0.98, 0.8 * Math.Pow(10.0, p.GainOf(i) / 20.0));
                     float[] data = null;
                     try { data = Render(p, i, peak); }
                     catch (Exception ex) { ModLog.Warn("BeatSound.Render", ex); }
@@ -180,6 +182,17 @@ namespace YargAccess.Audio
                 case "hihat": return Make("noise", 25, -6, 9000, 7000, 8000, 6000, "decay");
                 case "beep": return Make("sine", 80, -6, 1000, 700, 850, 600);
                 case "square": return Make("square", 15, -6, 800, 400, 600, 300);
+                case "logic":
+                {
+                    // A short sine click in C minor: G on the first beat, C on the others, and E flat, a little stronger, on
+                    // each group of three in 6/8, 9/8 and 12/8. D is the C an octave up, for a division.
+                    var p = Make("sine", 40, -4, 783.99, 523.25, 622.25, 1046.5, "decay");
+                    p.Gain[2] = -2;
+                    p.Signatures["6/8"] = new Pattern { Letters = "ABBCBB" };
+                    p.Signatures["9/8"] = new Pattern { Letters = "ABBCBBCBB" };
+                    p.Signatures["12/8"] = new Pattern { Letters = "ABBCBBCBBCBB" };
+                    return p;
+                }
             }
             // The original sound: a woodblock, the bar tick higher and louder.
             return Make("woodblock", 20, -3.25, 1050, 700, 880, 525);
@@ -245,6 +258,8 @@ namespace YargAccess.Audio
                 else if (key == "length" && w.Length > 1 && Number(w[1], out v)) p.LengthMs = Clamp(v, MinLength, MaxLength);
                 else if (key == "volume" && w.Length > 1 && Number(w[1], out v)) p.VolumeDb = Clamp(v, MinVolume, MaxVolume);
                 else if (key == "relative" && w.Length > 1 && Number(w[1], out v)) p.RelativeDb = Clamp(v, MinRelative, MaxRelative);
+                else if (key == "gain" && w.Length > 2 && w[1].Length == 1 && w[1].ToUpperInvariant()[0] >= 'B' && w[1].ToUpperInvariant()[0] <= 'D' && Number(w[2], out v))
+                    p.Gain[w[1].ToUpperInvariant()[0] - 'A'] = Clamp(v, MinRelative, MaxRelative);
                 else if (key.Length == 1 && key[0] >= 'a' && key[0] <= 'd' && w.Length > 1)
                 {
                     var t = p.Ticks[key[0] - 'a'];
@@ -301,6 +316,7 @@ namespace YargAccess.Audio
             sb.AppendLine("# YargAccess beat ticks. Used when Beat Tick Sound is Custom. Lines starting with # are ignored.");
             sb.AppendLine("# wave: sine, triangle, square, sinesquare (half sine, half square), saw, noise or woodblock. length: milliseconds, " + MinLength + " to " + MaxLength + ".");
             sb.AppendLine("# envelope: flat holds the level for the whole length, decay dies away (noise and woodblock always decay).");
+            sb.AppendLine("# gain B, gain C or gain D (optional): that tick's own decibels under A, instead of relative.");
             sb.AppendLine("# volume: decibels, " + MinVolume + " to " + MaxVolume + ". relative: how many decibels B, C and D are under A, " + MinRelative + " to " + MaxRelative + ".");
             sb.AppendLine("# A to D: a frequency in hertz (20 to 20000), or: sample name.wav (a WAV file in UserData\\YargAccessBeatSamples).");
             sb.AppendLine("# pattern: a time signature or default, then a letter for each tick (A to D, - for none), then an optional multiplier");
@@ -310,6 +326,8 @@ namespace YargAccess.Audio
             sb.AppendLine("length " + p.LengthMs.ToString("0.###", CultureInfo.InvariantCulture));
             sb.AppendLine("volume " + p.VolumeDb.ToString("0.###", CultureInfo.InvariantCulture));
             sb.AppendLine("relative " + p.RelativeDb.ToString("0.###", CultureInfo.InvariantCulture));
+            for (int i = 1; i < 4; i++)
+                if (p.Gain[i].HasValue) sb.AppendLine("gain " + (char) ('A' + i) + " " + p.Gain[i].Value.ToString("0.###", CultureInfo.InvariantCulture));
             for (int i = 0; i < 4; i++)
                 sb.AppendLine(((char) ('A' + i)).ToString() + " " + (string.IsNullOrEmpty(p.Ticks[i].Sample)
                     ? p.Ticks[i].Hz.ToString("0.###", CultureInfo.InvariantCulture) : "sample " + p.Ticks[i].Sample));
