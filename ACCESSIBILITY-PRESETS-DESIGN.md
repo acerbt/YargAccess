@@ -91,11 +91,18 @@ group inside a group is a page opened from a page. What has to be checked in the
 front ends are generated from the same registry groups, so a row cannot appear in one and not the other, and the startup check
 compares them.
 
-Built so far (panel only): `SettingsGroups` makes the groups from the registry table and the rows ModSettings registered
-(Gameplay, Cue sounds, Speech, Vocals, Output, Help, Menus and announcements; a group with no shown rows is not listed). Cue sounds
-has two groups of its own, Hit bars and lead-ins and Beat ticks (`SettingsRegistry.SubGroupOf`). The panel keeps a stack: Enter opens a
-group or a page, Back returns to the row it was opened from, and the stack is any depth. The matching hidden pages in the
-YargAccess tab are not built yet.
+Decided (Acer, 2026-12-16): the top of the list copies YARG's own preset tab, whose layout is a preset dropdown, then a row
+of actions (Rename, Copy, Delete, Import, Export), then, for presets that hold settings for several game modes, a sub-section
+dropdown that changes which settings are listed below it. Ours is: preset dropdown, actions, then a Category dropdown, then
+that category's rows. The Category dropdown replaces the nested group rows tried first (those worked, and the stack stays for
+pages such as the volume pages). Left and Right on it, or Page Up and Page Down or the bumpers from any row, change category.
+
+Built so far (panel only): `SettingsGroups.Categories` makes the categories from the registry table and the rows ModSettings
+registered: Gameplay, Cue sounds, Hit bars and lead-ins, Beat ticks, Speech, Vocals, Help, Menus and announcements (Output
+when it has rows). A category with no shown rows is not listed. The panel's top list is the Category row and then its category's
+rows. The preset dropdown and the actions row, and the YargAccess tab's matching Category dropdown, are not built yet. In the
+tab it is a `MetadataTab` subclass that draws the dropdown and then builds the chosen category's page, refreshing with
+`SettingsMenu.Instance.Refresh()` as YARG's PresetActions does.
 
 Layout, as in games with many accessibility settings: preset management first, then the settings in groups.
 Preset management at the top shows which preset is being edited and offers switching, making one from the current

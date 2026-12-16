@@ -21,6 +21,9 @@ namespace YargAccess
         static ModSettings.Page _page;
         static int _idx;
         static string _title;
+        // The Category dropdown at the top of the list: which category's rows are listed below it.
+        const string CategoryRow = "\u001Fcategory";
+        static string _catId;
 
         // Where Back returns to: the list that opened the one on screen, and the row it was on.
         sealed class Frame { public IReadOnlyList<string> Source; public ModSettings.Page Page; public string Title, Key; }
@@ -74,13 +77,13 @@ namespace YargAccess
                 _page = null;
                 _title = null;
                 _trail.Clear();
-                SetKeys(SettingsGroups.Top(ModSettings.MainKeys));
-                if (_keys == null || _keys.Count == 0) return;
+                SetKeys(TopList());
+                if (_keys == null || _keys.Count <= 1) return;
                 _idx = 0;
                 IsOpen = true;
                 HoldMenuInput();
                 _openedFrame = Time.frameCount;
-                Say(Loc.F("{0}, {1} groups.", Title, _keys.Count) + " " + Row(_idx));
+                Say(Loc.F("{0}, {1} settings.", Title, _keys.Count - 1) + " " + Row(_idx));
             }
             catch (Exception ex) { ModLog.Warn("SettingsPanel.Open", ex); IsOpen = false; }
         }
@@ -96,14 +99,58 @@ namespace YargAccess
             _keys = list;
         }
 
-        // An advanced row only while YARG's show-advanced flag is on; a group only while one of its rows is shown.
+        // An advanced row only while YARG's show-advanced flag is on.
         static bool Visible(string key)
         {
-            if (!SettingsGroups.IsGroup(key)) return ModSettings.ShowAdvanced || !ModSettings.IsAdvanced(key);
-            var g = SettingsGroups.Get(key);
-            if (g == null) return false;
-            foreach (var k in g.Keys) if (Visible(k)) return true;
-            return false;
+            return key == CategoryRow || ModSettings.ShowAdvanced || !ModSettings.IsAdvanced(key);
+        }
+
+        // The categories that have a row to show now: one with only advanced rows is not listed while they are hidden.
+        static List<SettingsCategory> Categories()
+        {
+            var list = new List<SettingsCategory>();
+            foreach (var c in SettingsGroups.Categories(ModSettings.MainKeys))
+                foreach (var k in c.Keys) if (Visible(k)) { list.Add(c); break; }
+            return list;
+        }
+
+        static int CategoryIndex(List<SettingsCategory> cats)
+        {
+            for (int i = 0; i < cats.Count; i++) if (cats[i].Id == _catId) return i;
+            return 0;
+        }
+
+        // The top list: the Category dropdown, then the rows of the category it is set to.
+        static IReadOnlyList<string> TopList()
+        {
+            var cats = Categories();
+            var list = new List<string> { CategoryRow };
+            if (cats.Count == 0) return list;
+            var cat = cats[CategoryIndex(cats)];
+            _catId = cat.Id;
+            list.AddRange(cat.Keys);
+            return list;
+        }
+
+        static string CategoryTitle()
+        {
+            var cats = Categories();
+            return cats.Count == 0 ? "" : cats[CategoryIndex(cats)].Title;
+        }
+
+        // Left and Right on the Category dropdown, or the page keys and bumpers from any row of the top list: another
+        // category, with the cursor on the dropdown and the row count said.
+        static void ChangeCategory(int dir)
+        {
+            if (_trail.Count > 0) return;
+            var cats = Categories();
+            if (cats.Count == 0) return;
+            int at = CategoryIndex(cats), to = Mathf.Clamp(at + dir, 0, cats.Count - 1);
+            if (to == at) { Say(CategoryTitle()); return; }
+            _catId = cats[to].Id;
+            SetKeys(TopList());
+            _idx = 0;
+            Say(Loc.F("{0}, {1} settings.", cats[to].Title, _keys.Count - 1));
         }
 
         // Fret 4 (Blue): show or hide the advanced rows, staying on the same row when it is still listed.
@@ -111,7 +158,7 @@ namespace YargAccess
         {
             string current = _idx >= 0 && _idx < _keys.Count ? _keys[_idx] : null;
             ModSettings.ShowAdvanced = !ModSettings.ShowAdvanced;
-            SetKeys(_source);
+            SetKeys(_trail.Count == 0 ? TopList() : _source);
             int at = 0;
             for (int i = 0; current != null && i < _keys.Count; i++) if (_keys[i] == current) at = i;
             _idx = Mathf.Clamp(at, 0, Mathf.Max(0, _keys.Count - 1));
@@ -130,11 +177,7 @@ namespace YargAccess
         static string Row(int i)
         {
             string key = _keys[i];
-            if (SettingsGroups.IsGroup(key))
-            {
-                var grp = SettingsGroups.Get(key);
-                return (grp != null ? grp.Title : key) + Keys.Role("button") + Keys.Pos(i, _keys.Count);
-            }
+            if (key == CategoryRow) return Loc.T("Category") + ", " + Keys.RoleThen("dropdown", CategoryTitle()) + Keys.Pos(i, _keys.Count);
             string name, desc; ISettingType s;
             ModSettings.TryDisplayName(key, out name);
             ModSettings.TryGetRow(key, out desc, out s);
@@ -188,6 +231,7 @@ namespace YargAccess
         static void Adjust(int dir)
         {
             string key = _keys[_idx];
+            if (key == CategoryRow) { ChangeCategory(dir); return; }
             var s = Setting(key);
             if (s == null || (_page == null && ModSettings.PageForRow(key) != null) || s is ToggleSetting) return;
             if (!Allowed(key)) return;
@@ -208,8 +252,7 @@ namespace YargAccess
         static void Activate()
         {
             string key = _keys[_idx];
-            var group = SettingsGroups.Get(key);
-            if (group != null) { Enter(group.Title, null, group.Keys); return; }
+            if (key == CategoryRow) { Say(Row(_idx)); return; }
             var page = _page == null ? ModSettings.PageForRow(key) : null;
             if (page != null) { Enter(page.Title, page, page.Keys); return; }
             if (Setting(key) is ToggleSetting t)
@@ -241,7 +284,7 @@ namespace YargAccess
             _trail.RemoveAt(_trail.Count - 1);
             _page = f.Page;
             _title = f.Title;
-            SetKeys(f.Source);
+            SetKeys(_trail.Count == 0 ? TopList() : f.Source);
             int at = 0;
             for (int i = 0; f.Key != null && i < _keys.Count; i++) if (_keys[i] == f.Key) at = i;
             Move(at);
@@ -279,6 +322,8 @@ namespace YargAccess
                 {
                     if (kb.upArrowKey.wasPressedThisFrame) Move(_idx - 1);
                     else if (kb.downArrowKey.wasPressedThisFrame) Move(_idx + 1);
+                    else if (kb.pageUpKey.wasPressedThisFrame) ChangeCategory(-1);
+                    else if (kb.pageDownKey.wasPressedThisFrame) ChangeCategory(+1);
                     else if (kb.homeKey.wasPressedThisFrame) Move(0);
                     else if (kb.endKey.wasPressedThisFrame) Move(_keys.Count - 1);
                     else if (kb.leftArrowKey.wasPressedThisFrame) Adjust(-1);
@@ -300,6 +345,8 @@ namespace YargAccess
                     bool sw = gp is UnityEngine.InputSystem.Switch.SwitchProControllerHID;
                     if (gp.dpad.up.wasPressedThisFrame) Move(_idx - 1);
                     else if (gp.dpad.down.wasPressedThisFrame) Move(_idx + 1);
+                    else if (gp.leftShoulder.wasPressedThisFrame) ChangeCategory(-1);
+                    else if (gp.rightShoulder.wasPressedThisFrame) ChangeCategory(+1);
                     else if (gp.dpad.left.wasPressedThisFrame) Adjust(-1);
                     else if (gp.dpad.right.wasPressedThisFrame) Adjust(+1);
                     else if ((sw ? gp.buttonEast : gp.buttonSouth).wasPressedThisFrame) Activate();

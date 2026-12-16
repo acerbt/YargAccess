@@ -3,75 +3,62 @@ using System.Collections.Generic;
 
 namespace YargAccess
 {
-    // One heading of the accessibility settings: a list of rows, some of which are groups of their own. The panel opens a
-    // group like a page and Back leaves it (ACCESSIBILITY-PRESETS-DESIGN.md, Settings menu layout). The groups are made from
-    // the registry's table and the rows ModSettings registered, so a row cannot be in the tab and missing from a group.
-    public sealed class SettingsGroup
+    // One category of the accessibility settings: the rows the Category dropdown shows below it, as YARG's own preset tab
+    // shows only the settings of the game mode its sub-section dropdown is set to (ACCESSIBILITY-PRESETS-DESIGN.md).
+    public sealed class SettingsCategory
     {
-        // Stands in the row lists as the row that opens this group.
-        public string RowKey;
+        public string Id;
         public string Title;
         public readonly List<string> Keys = new List<string>();
     }
 
+    // Makes the categories from the registry's table and the rows ModSettings registered, so a row cannot be in the tab and
+    // missing from a category. The panel and the YargAccess tab both use these.
     public static class SettingsGroups
     {
-        const string Marker = "\u001Fgroup:";
-
-        static readonly Dictionary<string, SettingsGroup> _byRow = new Dictionary<string, SettingsGroup>(StringComparer.Ordinal);
-        static List<string> _top;
+        static List<SettingsCategory> _cats;
         static IReadOnlyList<string> _builtFrom;
         static int _builtCount = -1;
 
-        public static bool IsGroup(string rowKey) { return rowKey != null && rowKey.StartsWith(Marker, StringComparison.Ordinal); }
-
-        public static SettingsGroup Get(string rowKey)
+        public static IReadOnlyList<SettingsCategory> Categories(IReadOnlyList<string> mainKeys)
         {
-            SettingsGroup g;
-            return rowKey != null && _byRow.TryGetValue(rowKey, out g) ? g : null;
-        }
-
-        // The top level: one row for each group that has rows, in the table's order.
-        public static IReadOnlyList<string> Top(IReadOnlyList<string> mainKeys)
-        {
-            if (_top == null || !ReferenceEquals(_builtFrom, mainKeys) || _builtCount != mainKeys.Count) Build(mainKeys);
-            return _top;
+            if (_cats == null || !ReferenceEquals(_builtFrom, mainKeys) || _builtCount != mainKeys.Count) Build(mainKeys);
+            return _cats;
         }
 
         static void Build(IReadOnlyList<string> mainKeys)
         {
-            _byRow.Clear();
-            _top = new List<string>();
             _builtFrom = mainKeys;
             _builtCount = mainKeys.Count;
-            var byGroup = new Dictionary<SettingGroup, SettingsGroup>();
-            var subs = new Dictionary<string, SettingsGroup>(StringComparer.Ordinal);
+            var groups = new Dictionary<SettingGroup, SettingsCategory>();
+            var subs = new Dictionary<SettingGroup, List<SettingsCategory>>();
             foreach (SettingGroup id in Enum.GetValues(typeof(SettingGroup)))
             {
-                var g = new SettingsGroup { RowKey = Marker + id, Title = SettingsRegistry.GroupTitle(id) };
-                byGroup[id] = g;
-                _byRow[g.RowKey] = g;
+                groups[id] = new SettingsCategory { Id = id.ToString(), Title = SettingsRegistry.GroupTitle(id) };
+                subs[id] = new List<SettingsCategory>();
             }
             foreach (var key in mainKeys)
             {
                 var def = SettingsRegistry.Find(IdOf(key));
                 // A row the table does not list stays reachable, under Menus and announcements.
-                var group = byGroup[def != null ? def.Group : SettingGroup.Machine];
+                var group = def != null ? def.Group : SettingGroup.Machine;
                 string sub = def != null ? SettingsRegistry.SubGroupOf(def.Id) : null;
-                if (sub == null) { group.Keys.Add(key); continue; }
-                SettingsGroup s;
-                string subId = group.RowKey + "/" + sub;
-                if (!subs.TryGetValue(subId, out s))
+                if (sub == null) { groups[group].Keys.Add(key); continue; }
+                var list = subs[group];
+                var cat = list.Find(c => c.Id == group + "/" + sub);
+                if (cat == null)
                 {
-                    s = new SettingsGroup { RowKey = subId, Title = SettingsRegistry.SubGroupTitle(sub) };
-                    subs[subId] = s;
-                    _byRow[subId] = s;
-                    group.Keys.Add(subId);
+                    cat = new SettingsCategory { Id = group + "/" + sub, Title = SettingsRegistry.SubGroupTitle(sub) };
+                    list.Add(cat);
                 }
-                s.Keys.Add(key);
+                cat.Keys.Add(key);
             }
+            _cats = new List<SettingsCategory>();
             foreach (SettingGroup id in Enum.GetValues(typeof(SettingGroup)))
-                if (byGroup[id].Keys.Count > 0) _top.Add(byGroup[id].RowKey);
+            {
+                if (groups[id].Keys.Count > 0) _cats.Add(groups[id]);
+                _cats.AddRange(subs[id]);
+            }
         }
 
         static string IdOf(string key)
