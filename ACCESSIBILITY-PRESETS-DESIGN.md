@@ -98,6 +98,11 @@ reached it. `SoundGlossaryPage` is not a pattern for this: it reuses YARG's own 
 panel now does the same (Up and Down, Left and Right to change a value, the confirm button, B or Red to go back, Start or
 View to close). No `NavigationScheme` is needed, so it cannot clash with YARG's own menu input.
 
+Advanced rows: YARG's own tab hides the rows marked advanced until it shows advanced settings, toggled with fret 4 (Blue).
+The panel did not, and listed every row. It now has its own saved show-advanced setting, off at first, toggled with the
+same button (the 4 key, X on an Xbox-style pad, the blue fret on a guitar), announced as "Advanced settings shown" or
+"hidden". It is separate from YARG's own flag, because how YARG stores that was not confirmed.
+
 Opening from a controller: the mod does not use Start in menus today (only to pause in gameplay when YARG has no Start
 bind on that device), though YARG does in some screens (the replay menu's help says "B or Start"). `InputDriver` already
 polls gamepads and other devices directly, and `ContextHelp.HasSchemeAction` says whether the current screen's scheme uses

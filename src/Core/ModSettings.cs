@@ -181,6 +181,16 @@ namespace YargAccess
         public static Page PageForRow(string row) => row == null ? null : _pages.Find(p => p.Row == row);
         // The YargAccess tab's rows in order, as keys (SettingsPanel).
         public static IReadOnlyList<string> MainKeys => _order;
+
+        // Whether the F3 / Start panel lists the advanced rows (the ones YARG's own tab hides until it shows advanced
+        // settings). Fret 4, Blue, shows or hides them in the panel.
+        static MelonPreferences_Entry<bool> _panelAdvanced;
+        public static bool PanelShowAdvanced
+        {
+            get { return _panelAdvanced != null && _panelAdvanced.Value; }
+            set { if (_panelAdvanced != null) { _panelAdvanced.Value = value; Save(); } }
+        }
+        public static bool IsAdvanced(string key) { return _advanced.Contains(key); }
         // Every row id registered so far, with the "YargAccess" prefix (for SettingsRegistry.Validate).
         internal static IEnumerable<string> RegisteredKeys() { return _options.Keys; }
 
@@ -219,6 +229,7 @@ namespace YargAccess
 
             TutorialsOffered = _category.CreateEntry("TutorialsOffered", false);
             ListenRepeatBest = _category.CreateEntry("ListenRepeatBest", "");
+            _panelAdvanced = _category.CreateEntry("PanelShowAdvanced", false);
             SongModifiersPref = _category.CreateEntry("SongModifiers", "");
             ReadDescriptions = new ToggleSetting(true, v => { });
             ReadPosition = Toggle("ReadPosition", true);

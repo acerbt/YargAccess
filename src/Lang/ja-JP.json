@@ -1801,5 +1801,7 @@
   "Drum hit bar, kick (Per pad): a short low knock with a sharp click as a kick note reaches the hit bar. On Expert Plus the second pedal plays on the left": "ドラムの判定ライン, キック (パッドごと): キックのノーツが判定ラインに届くときの、鋭いクリックのある短い低いノック音。Expert Plusでは2つ目のペダルは左で鳴ります",
   "Drum hit bar, red pad (Per pad): a short crack as a note for the red pad reaches the hit bar": "ドラムの判定ライン、赤のパッド(パッドごと):赤のパッドのノーツが判定ラインに届くときの短い破裂音",
   "Drum hit bar, yellow cymbal (Per pad): like the yellow pad's sound but slightly duller, as a cymbal pad is": "ドラムの判定ライン、黄のシンバル(パッドごと):黄のパッドの音に似ていますが、シンバルパッドらしく少しこもっています",
-  "Drum hit bar, yellow pad (Per pad): a short tap as a note for the yellow pad reaches the hit bar, the reference the others are matched to": "ドラムの判定ライン、黄のパッド(パッドごと):黄のパッドのノーツが判定ラインに届くときの短いタップ音。ほかのパッドはこれに合わせています"
+  "Drum hit bar, yellow pad (Per pad): a short tap as a note for the yellow pad reaches the hit bar, the reference the others are matched to": "ドラムの判定ライン、黄のパッド(パッドごと):黄のパッドのノーツが判定ラインに届くときの短いタップ音。ほかのパッドはこれに合わせています",
+  "Advanced settings hidden": "詳細設定を非表示にしました",
+  "Advanced settings shown": "詳細設定を表示しました"
 }

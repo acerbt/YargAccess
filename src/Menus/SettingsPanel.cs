@@ -15,6 +15,8 @@ namespace YargAccess
     {
         public static bool IsOpen { get; private set; }
 
+        // _source is the list as registered; _keys is what the panel shows of it, without the advanced rows unless they are on.
+        static IReadOnlyList<string> _source;
         static IReadOnlyList<string> _keys;
         static ModSettings.Page _page;
         static int _idx, _mainIdx;
@@ -32,7 +34,7 @@ namespace YargAccess
             {
                 ModSettings.Init();
                 _page = null;
-                _keys = ModSettings.MainKeys;
+                SetKeys(ModSettings.MainKeys);
                 if (_keys == null || _keys.Count == 0) return;
                 _idx = 0;
                 IsOpen = true;
@@ -43,6 +45,27 @@ namespace YargAccess
         }
 
         public static void Reset() { IsOpen = false; _page = null; }
+
+        static void SetKeys(IReadOnlyList<string> source)
+        {
+            _source = source;
+            if (source == null || ModSettings.PanelShowAdvanced) { _keys = source; return; }
+            var list = new List<string>();
+            foreach (var k in source) if (!ModSettings.IsAdvanced(k)) list.Add(k);
+            _keys = list;
+        }
+
+        // Fret 4 (Blue): show or hide the advanced rows, staying on the same row when it is still listed.
+        static void ToggleAdvanced()
+        {
+            string current = _idx >= 0 && _idx < _keys.Count ? _keys[_idx] : null;
+            ModSettings.PanelShowAdvanced = !ModSettings.PanelShowAdvanced;
+            SetKeys(_source);
+            int at = 0;
+            for (int i = 0; current != null && i < _keys.Count; i++) if (_keys[i] == current) at = i;
+            _idx = Mathf.Clamp(at, 0, Mathf.Max(0, _keys.Count - 1));
+            Say((ModSettings.PanelShowAdvanced ? Loc.T("Advanced settings shown") : Loc.T("Advanced settings hidden")) + ". " + Row(_idx));
+        }
 
         static void Say(string text) { Captions.SayIn(Title, () => IsOpen, text, true); }
 
@@ -133,7 +156,7 @@ namespace YargAccess
             {
                 _mainIdx = _idx;
                 _page = page;
-                _keys = page.Keys;
+                SetKeys(page.Keys);
                 _idx = 0;
                 if (_keys.Count == 0) { Back(); return; }
                 Say(Loc.F("{0}, {1} settings.", Title, _keys.Count) + " " + Row(_idx));
@@ -153,7 +176,7 @@ namespace YargAccess
         {
             if (_page == null) { Close(); return; }
             _page = null;
-            _keys = ModSettings.MainKeys;
+            SetKeys(ModSettings.MainKeys);
             Move(_mainIdx);
         }
 
@@ -192,6 +215,7 @@ namespace YargAccess
                     else if (kb.rightArrowKey.wasPressedThisFrame) Adjust(+1);
                     else if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame) Activate();
                     else if (kb.escapeKey.wasPressedThisFrame || kb.backspaceKey.wasPressedThisFrame) Back();
+                    else if (kb.digit4Key.wasPressedThisFrame) ToggleAdvanced();
                     else if (kb.f3Key.wasPressedThisFrame) Close();
                 }
                 if (!IsOpen) return true;
@@ -210,6 +234,7 @@ namespace YargAccess
                     else if (gp.dpad.right.wasPressedThisFrame) Adjust(+1);
                     else if ((sw ? gp.buttonEast : gp.buttonSouth).wasPressedThisFrame) Activate();
                     else if ((sw ? gp.buttonSouth : gp.buttonEast).wasPressedThisFrame) Back();
+                    else if ((sw ? gp.buttonNorth : gp.buttonWest).wasPressedThisFrame) ToggleAdvanced();
                     else if (gp.startButton.wasPressedThisFrame || gp.selectButton.wasPressedThisFrame) Close();
                 }
                 if (!IsOpen) return true;
@@ -221,6 +246,7 @@ namespace YargAccess
                     var dpad = dev.TryGetChildControl<UnityEngine.InputSystem.Controls.DpadControl>("dpad");
                     var green = dev.TryGetChildControl<UnityEngine.InputSystem.Controls.ButtonControl>("greenFret");
                     var red = dev.TryGetChildControl<UnityEngine.InputSystem.Controls.ButtonControl>("redFret");
+                    var blue = dev.TryGetChildControl<UnityEngine.InputSystem.Controls.ButtonControl>("blueFret");
                     var start = dev.TryGetChildControl<UnityEngine.InputSystem.Controls.ButtonControl>("startButton");
                     var sel = dev.TryGetChildControl<UnityEngine.InputSystem.Controls.ButtonControl>("selectButton");
                     if (dpad != null && dpad.up.wasPressedThisFrame) Move(_idx - 1);
@@ -229,6 +255,7 @@ namespace YargAccess
                     else if (dpad != null && dpad.right.wasPressedThisFrame) Adjust(+1);
                     else if (green != null && green.wasPressedThisFrame) Activate();
                     else if (red != null && red.wasPressedThisFrame) Back();
+                    else if (blue != null && blue.wasPressedThisFrame) ToggleAdvanced();
                     else if ((start != null && start.wasPressedThisFrame) || (sel != null && sel.wasPressedThisFrame)) Close();
                     if (!IsOpen) return true;
                 }

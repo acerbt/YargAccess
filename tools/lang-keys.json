@@ -115,6 +115,8 @@
     "Adds a band of high-frequency noise to the drum lane lead-in, rising and dropping off with it, for players who need more high-frequency energy to hear it. Off is the pure tone. Higher is more noise: it is easier to hear but less musical. Needs Drum Hit Bar Cue on Lane lead-in.",
     "Adds a band of high-frequency noise to the lane lead-in, rising and dropping off with it, for players who need more high-frequency energy to hear it. Off is the pure tone. Higher is more noise: it is easier to hear but less musical. Needs Hit Bar Cue on Lane lead-in.",
     "Adjusts the volume of all accessibility cues together.",
+    "Advanced settings hidden",
+    "Advanced settings shown",
     "After Add New, let go of every button, then press the control to bind. Until it is set, every button is the bind: help, music and text review keys do nothing. Escape or Backspace on the keyboard cancels",
     "After a phrase, one to four rising steps say how full the bar is. With half the bar or more, star power is ready, and a bright sparkle plays. On guitar, bass, keys and vocals, press your star power button. On drums, hit the last note of a fill. {starpowerkey}",
     "After the song",

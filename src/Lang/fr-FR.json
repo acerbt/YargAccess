@@ -1801,5 +1801,7 @@
   "Drum hit bar, kick (Per pad): a short low knock with a sharp click as a kick note reaches the hit bar. On Expert Plus the second pedal plays on the left": "Barre de frappe de la batterie, kick (Par pad): un coup grave et court avec un clic net quand une note de kick atteint la barre de frappe. En Expert Plus, la seconde pédale joue à gauche",
   "Drum hit bar, red pad (Per pad): a short crack as a note for the red pad reaches the hit bar": "Barre de frappe de la batterie, pad rouge (Par pad): un claquement court quand une note du pad rouge atteint la barre de frappe",
   "Drum hit bar, yellow cymbal (Per pad): like the yellow pad's sound but slightly duller, as a cymbal pad is": "Barre de frappe de la batterie, cymbale jaune (Par pad): comme le son du pad jaune, mais un peu plus sourd, comme un pad de cymbale",
-  "Drum hit bar, yellow pad (Per pad): a short tap as a note for the yellow pad reaches the hit bar, the reference the others are matched to": "Barre de frappe de la batterie, pad jaune (Par pad): une brève frappe quand une note du pad jaune atteint la barre de frappe, la référence à laquelle les autres sont alignés"
+  "Drum hit bar, yellow pad (Per pad): a short tap as a note for the yellow pad reaches the hit bar, the reference the others are matched to": "Barre de frappe de la batterie, pad jaune (Par pad): une brève frappe quand une note du pad jaune atteint la barre de frappe, la référence à laquelle les autres sont alignés",
+  "Advanced settings hidden": "Réglages avancés masqués",
+  "Advanced settings shown": "Réglages avancés affichés"
 }
