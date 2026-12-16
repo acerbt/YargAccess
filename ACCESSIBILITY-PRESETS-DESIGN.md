@@ -73,17 +73,23 @@ Decided: the voice settings are edited in the game's settings pages.
 ## Settings menu layout
 
 Today the YargAccess tab is one flat list of about 35 rows, and five of them open a page of their own (the four volume
-pages, Sound Design, and the Sound Glossary). That is one level. The proposal is to group the settings in submenus, which
-needs a page to be able to hold rows that open further pages. How Back works in `SettingsPanel` is to be checked first.
+pages, Sound Design, and the Sound Glossary). That is one level.
 
-Top-level groups: Playing (play style, call length, look-ahead, larger bars, and the chart-changing options); Cue sounds
-(key, held notes, loudness balance, mono, repeats, with Volumes, Sound Design, Hit Bars and Lead-ins, and Beat Ticks
-inside); Speech (the two methods, their voices, and the reading and announcement options); Vocals; Presets (make from
-the current settings or another preset, bind to each profile, rename, delete); Output (each player's cue destination and
-device); Help (Sound Glossary, tutorials, What's New).
+The mod already has its own settings list, `SettingsPanel` (F3 in the menus and the pause menu). It keeps its own list
+of row keys, its own movement and its own Back (one `_page`, no stack), so it does not depend on YARG's Settings menu.
+The proposal is to group the settings there as collapsible headings, like the headings in Quickplay's song list: Enter on
+a heading expands or collapses it, "expanded" or "collapsed" is announced, the open state is remembered, and toggling
+changes which keys the panel lists. Headings need no Back stack, so there is no deep nesting; the existing one-level
+pages stay as pages. YARG's own Settings tab can stay flat or mirror the groups with those pages; to be decided later.
 
-Because a preset is a complete snapshot, the same grouped pages edit a preset: they are generated from the settings
-registry and pointed at a preset's values instead of the live Global ones, and say which preset is being edited.
+Headings: Playing (play style, call length, look-ahead, larger bars, and the chart-changing options); Cue sounds (key,
+held notes, loudness balance, mono, repeats, with Volumes, Sound Design, Hit Bars and Lead-ins, and Beat Ticks inside);
+Speech (the two methods, their voices, and the reading and announcement options); Vocals; Presets (make from the current
+settings or another preset, bind to each profile, rename, delete); Output (each player's cue destination and device);
+Help (Sound Glossary, tutorials, What's New).
+
+Because a preset is a complete snapshot, the same grouped list edits a preset: it is generated from the settings registry
+and pointed at a preset's values instead of the live Global ones, and says which preset is being edited.
 
 ## Each player's cue destination
 
