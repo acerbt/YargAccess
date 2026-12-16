@@ -3,24 +3,33 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using MelonLoader;
-using Newtonsoft.Json.Linq;
 
 namespace YargAccess
 {
-    // Which accessibility preset each profile uses: UserData\YargAccessPresets\yargaccess.dat, a text (JSON) file
-    //   { "format": 1, "profiles": [ { "id": "<profile guid>", "name": "Acer", "preset": "Global" }, ... ] }
-    // A profile is found by its id, and its name is kept to read the file by and to tell profiles apart if an id is lost. "preset"
-    // is an id from PresetStore: Global, a stock preset ("stock:plain") or a custom preset's file name. A profile not in the file
-    // uses Global, so every profile that exists before this file does keeps working as it did.
+    // Which accessibility preset each profile uses: UserData\YargAccessProfiles.txt, plain text in the style of YargAccessKeys.txt:
+    //   # comment lines start with #
+    //   format 1
+    //   profile <profile guid> <profile name>
+    //   preset <preset id>
+    // A profile is found by its id (YARG's profile Id); its name is kept to read the file by and to tell profiles apart if an id is lost.
+    // The preset is an id from PresetStore: Global, a stock preset (stock:plain) or a custom preset's file name. A profile not in the
+    // file uses Global, so every profile that exists before this file does keeps working as it did.
     public static class ProfileBindings
     {
-        public const string FileName = "yargaccess.dat";
+        public const string FileName = "YargAccessProfiles.txt";
 
         sealed class Entry { public Guid Id; public string Name; public string Preset; }
 
         static List<Entry> _entries;
 
-        static string FilePath { get { return Path.Combine(PresetStore.Folder, FileName); } }
+        static string FilePath
+        {
+            get
+            {
+                string root = Path.GetDirectoryName(UnityEngine.Application.dataPath) ?? "";
+                return Path.Combine(Path.Combine(root, "UserData"), FileName);
+            }
+        }
 
         static List<Entry> Entries()
         {
@@ -29,14 +38,22 @@ namespace YargAccess
             try
             {
                 if (!File.Exists(FilePath)) return _entries;
-                var o = JObject.Parse(File.ReadAllText(FilePath, Encoding.UTF8));
-                var arr = o["profiles"] as JArray;
-                if (arr == null) return _entries;
-                foreach (var t in arr)
+                Entry cur = null;
+                foreach (var raw in File.ReadAllText(FilePath, Encoding.UTF8).Split('\n'))
                 {
-                    Guid id;
-                    if (!Guid.TryParse((string) t["id"] ?? "", out id)) continue;
-                    _entries.Add(new Entry { Id = id, Name = (string) t["name"] ?? "", Preset = (string) t["preset"] ?? AccPreset.GlobalId });
+                    string line = raw.Trim();
+                    if (line.Length == 0 || line[0] == '#') continue;
+                    int sp = line.IndexOfAny(new[] { ' ', '\t' });
+                    string word = sp < 0 ? line : line.Substring(0, sp), rest = sp < 0 ? "" : line.Substring(sp + 1).Trim();
+                    if (word == "profile")
+                    {
+                        int sp2 = rest.IndexOfAny(new[] { ' ', '\t' });
+                        Guid id;
+                        cur = Guid.TryParse(sp2 < 0 ? rest : rest.Substring(0, sp2), out id)
+                            ? new Entry { Id = id, Name = sp2 < 0 ? "" : rest.Substring(sp2 + 1).Trim(), Preset = AccPreset.GlobalId } : null;
+                        if (cur != null) _entries.Add(cur);
+                    }
+                    else if (word == "preset" && cur != null && rest.Length > 0) cur.Preset = rest;
                 }
             }
             catch (Exception ex) { ModLog.Warn("ProfileBindings.Entries", ex); }
@@ -87,13 +104,16 @@ namespace YargAccess
         {
             try
             {
-                Directory.CreateDirectory(PresetStore.Folder);
-                var arr = new JArray();
+                var sb = new StringBuilder();
+                sb.Append("# YargAccess: the accessibility preset each profile uses. Lines starting with # are ignored.\n");
+                sb.Append("# A profile is found by its guid, and its name is only to read the file by. A profile that is not here uses Global.\n");
+                sb.Append("format ").Append(AccPreset.CurrentFormat).Append('\n');
                 foreach (var e in Entries())
-                    arr.Add(new JObject { { "id", e.Id.ToString() }, { "name", e.Name }, { "preset", e.Preset } });
-                var o = new JObject { { "format", AccPreset.CurrentFormat }, { "profiles", arr } };
+                    sb.Append("profile ").Append(e.Id).Append(' ').Append((e.Name ?? "").Replace("\r", " ").Replace("\n", " ").Trim()).Append('\n')
+                      .Append("preset ").Append(e.Preset).Append('\n');
                 string path = FilePath, temp = path + ".tmp";
-                File.WriteAllText(temp, o.ToString(Newtonsoft.Json.Formatting.Indented) + "\n", new UTF8Encoding(false));
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                File.WriteAllText(temp, sb.ToString(), new UTF8Encoding(false));
                 if (File.Exists(path)) File.Delete(path);
                 File.Move(temp, path);
             }

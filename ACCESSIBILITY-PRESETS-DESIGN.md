@@ -233,19 +233,37 @@ TimeSignatureSpeech (shared), PracticeAssist sections (shared) and its controls 
 
 ## Files (decided with Acer, 2026-12-16)
 
-Custom presets are plain text (JSON) files named after the preset, one each, in `UserData\YargAccessPresets\<name>.accpreset`:
-`{ "format": 1, "name": "Copy of Global", "values": { "CallLength": "2", "DuckMusic": "false", ... } }`. Every value is text ("true",
-"false", a number in invariant culture, or a dropdown choice's id) so the launcher can read and edit them. A setting not listed
-takes its own default, never Global's. The file name is the preset's id; a name already taken gets a number added. Stock presets
-are made in code (id `stock:plain`) and are read-only; Global is not a file.
+The mod's other data follows one habit: everything is in `UserData\`, named `YargAccess` and a PascalCase word, a single file straight
+in `UserData` (`YargAccessKeys.txt`), a family of files in a `YargAccess<Things>` folder (`YargAccessBeatTicks\<name>.txt`), and the
+files are plain text, a word and the rest of the line, with `#` comment lines at the top, so they can be read and edited by hand and
+the launcher can parse them. The preset files follow it.
 
-Which preset each profile uses is one file next to them, `UserData\YargAccessPresets\yargaccess.dat` (JSON):
-`{ "format": 1, "profiles": [ { "id": "<profile guid>", "name": "Acer", "preset": "Global" } ] }`. A profile is found by its id
-(YARG's profile `Id`); its name is kept to read the file by. "preset" is `Global`, a stock id or a custom file name. A profile
-not in the file uses Global, so every profile that exists before the file does keeps working as it did, and a preset that no
-longer exists reads as Global. Renaming or deleting a preset updates the bindings that name it.
+Custom presets: `UserData\YargAccessPresets\<name>.txt`, one each, named after the preset:
 
-Built so far: `AccPreset`, `PresetStore` (list, read, write whole-file, copy as "Copy of <name>", rename, delete, snapshot of the
-live Global settings) and `ProfileBindings`, in `src/Presets`, and a one-line start-up self-test in the log
+    # comments start with #
+    format 1
+    name Copy of Global
+    DuckMusic false
+    CallLength 2
+
+`format` and `name` are the file's own; any other word is a setting's id and the rest of the line is its value, as text ("true",
+"false", a number in invariant culture, or a dropdown choice's id). A setting not listed takes its own default, never Global's. The
+file name is the preset's id; a name already taken gets a number added. Stock presets are made in code (id `stock:plain`) and are
+read-only; Global is not a file. An exported preset has the same text under the extension `.accpreset`, so a file meant for sharing
+is not taken for one the game reads from its own folder (a preset is exported and imported with `PresetStore.Export` and `Import`).
+
+Which preset each profile uses is `UserData\YargAccessProfiles.txt`, straight in `UserData` like `YargAccessKeys.txt`:
+
+    # comments start with #
+    format 1
+    profile <profile guid> <profile name>
+    preset <preset id>
+
+A profile is found by its id (YARG's profile `Id`); its name is only to read the file by. The preset is `Global`, a stock id or a custom
+file name. A profile not in the file uses Global, so every profile that exists before the file does keeps working as it did, and a preset
+that no longer exists reads as Global. Renaming or deleting a preset updates the bindings that name it.
+
+Built so far: `AccPreset`, `PresetStore` (list, read, write whole-file, copy as "Copy of <name>", rename, delete, export, import, snapshot of
+the live Global settings) and `ProfileBindings`, in `src/Presets`, and a one-line start-up self-test in the log
 ("PresetStore: self-test ok"). Nothing in the game reads a preset yet. Still to do before that: a table of each preset
 setting's own default (YARG's settings do not keep one), the settings read through a preset, and the editor rows.

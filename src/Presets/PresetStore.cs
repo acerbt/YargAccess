@@ -3,18 +3,26 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using MelonLoader;
-using Newtonsoft.Json.Linq;
 using YARG.Settings.Types;
 
 namespace YargAccess
 {
-    // The accessibility presets on disk: UserData\YargAccessPresets\<name>.accpreset, one text (JSON) file for each custom preset,
-    // named after the preset. The file is
-    //   { "format": 1, "name": "Copy of Global", "values": { "CallLength": "2", "DuckMusic": "false", ... } }
-    // Stock presets are made in code and cannot be changed. Global is not a file: it is the live YargAccess settings.
+    // The accessibility presets on disk: UserData\YargAccessPresets\<name>.txt, one plain text file for each custom preset, named after
+    // the preset, in the style of the mod's other text files (YargAccessKeys.txt, YargAccessBeatTicks\<name>.txt):
+    //   # comment lines start with #
+    //   format 1
+    //   name Copy of Global
+    //   DuckMusic false
+    // A line is a word and the rest of the line. "format" and "name" are the file's own; any other word is a setting's id, and the
+    // rest of the line is its value. Stock presets are made in code and cannot be changed. Global is not a file: it is the live
+    // YargAccess settings. An exported preset has the same text under the extension .accpreset, so a copy of one meant for sharing
+    // is not mistaken for a file the game reads from its own folder.
     public static class PresetStore
     {
-        public const string Extension = ".accpreset";
+        // The files the game keeps and reads in its own folder.
+        public const string Extension = ".txt";
+        // Exported presets, for sharing: the same text, a different name.
+        public const string ExportExtension = ".accpreset";
 
         public static string Folder
         {
@@ -123,19 +131,43 @@ namespace YargAccess
 
         static AccPreset Read(string path)
         {
-            try
-            {
-                var o = JObject.Parse(File.ReadAllText(path, Encoding.UTF8));
-                string id = Path.GetFileNameWithoutExtension(path);
-                var p = new AccPreset { Id = id, Name = (string) o["name"] ?? id };
-                var values = o["values"] as JObject;
-                if (values != null)
-                    foreach (var kv in values)
-                        if (kv.Value != null && kv.Value.Type != JTokenType.Null) p.Values[kv.Key] = kv.Value.ToString();
-                return p;
-            }
+            try { return Parse(File.ReadAllText(path, Encoding.UTF8), Path.GetFileNameWithoutExtension(path)); }
             catch (Exception ex) { ModLog.Warn("PresetStore.Read " + path, ex); return null; }
         }
+
+        // A preset from its text. The id is the file's name; the name is the "name" line, or the id when there is none. A line that is
+        // not a word and a value, or whose word is a number, is skipped.
+        public static AccPreset Parse(string text, string id)
+        {
+            var p = new AccPreset { Id = id, Name = id };
+            foreach (var raw in (text ?? "").Split('\n'))
+            {
+                string line = raw.Trim();
+                if (line.Length == 0 || line[0] == '#') continue;
+                int sp = line.IndexOfAny(new[] { ' ', '\t' });
+                if (sp <= 0) continue;
+                string word = line.Substring(0, sp), rest = line.Substring(sp + 1).Trim();
+                if (word == "format") continue;
+                if (word == "name") { if (rest.Length > 0) p.Name = rest; continue; }
+                p.Values[word] = rest;
+            }
+            return p;
+        }
+
+        // The text of a preset, as it is kept in a file and exported.
+        public static string ToText(AccPreset p)
+        {
+            var sb = new StringBuilder();
+            sb.Append("# A YargAccess accessibility preset. Lines starting with # are ignored.\n");
+            sb.Append("# Each line after name is a setting's id and its value: true or false, a number, or the choice's id. A setting not listed\n");
+            sb.Append("# here takes its own default, not the value Global has.\n");
+            sb.Append("format ").Append(AccPreset.CurrentFormat).Append('\n');
+            sb.Append("name ").Append(OneLine(p.Name)).Append('\n');
+            foreach (var kv in p.Values) sb.Append(kv.Key).Append(' ').Append(OneLine(kv.Value)).Append('\n');
+            return sb.ToString();
+        }
+
+        static string OneLine(string s) { return (s ?? "").Replace("\r", " ").Replace("\n", " ").Trim(); }
 
         // Writes a custom preset to its file, at once and whole: written beside it first, then put in its place.
         public static bool Save(AccPreset p)
@@ -144,11 +176,8 @@ namespace YargAccess
             try
             {
                 Directory.CreateDirectory(Folder);
-                var values = new JObject();
-                foreach (var kv in p.Values) values[kv.Key] = kv.Value;
-                var o = new JObject { { "format", AccPreset.CurrentFormat }, { "name", p.Name }, { "values", values } };
                 string path = PathFor(p.Id), temp = path + ".tmp";
-                File.WriteAllText(temp, o.ToString(Newtonsoft.Json.Formatting.Indented) + "\n", new UTF8Encoding(false));
+                File.WriteAllText(temp, ToText(p), new UTF8Encoding(false));
                 if (File.Exists(path)) File.Delete(path);
                 File.Move(temp, path);
                 return true;
@@ -189,6 +218,33 @@ namespace YargAccess
             if (!string.Equals(file, p.Id, StringComparison.OrdinalIgnoreCase)) Delete(p);
             ProfileBindings.PresetRenamed(p.Id, file);
             return renamed;
+        }
+
+        // Writes a preset (Global and the stock presets too) to a file for sharing, with the extension .accpreset.
+        public static bool Export(AccPreset p, string path)
+        {
+            if (p == null || string.IsNullOrEmpty(path)) return false;
+            try
+            {
+                var from = p.IsGlobal ? SnapshotGlobal() : p;
+                if (!path.EndsWith(ExportExtension, StringComparison.OrdinalIgnoreCase)) path += ExportExtension;
+                File.WriteAllText(path, ToText(from), new UTF8Encoding(false));
+                return true;
+            }
+            catch (Exception ex) { ModLog.Warn("PresetStore.Export", ex); return false; }
+        }
+
+        // Makes a custom preset from an exported file, under its name or a numbered one if that is taken. null if it could not be read.
+        public static AccPreset Import(string path)
+        {
+            try
+            {
+                var read = Parse(File.ReadAllText(path, Encoding.UTF8), Path.GetFileNameWithoutExtension(path));
+                string name = UniqueName(read.Name);
+                var p = read.CopyAs(name, name);
+                return Save(p) ? p : null;
+            }
+            catch (Exception ex) { ModLog.Warn("PresetStore.Import", ex); return null; }
         }
 
         // A preset made of the live Global settings as they are now: the value of every setting a preset holds.
