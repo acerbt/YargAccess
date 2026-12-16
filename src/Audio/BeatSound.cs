@@ -18,6 +18,9 @@ namespace YargAccess.Audio
         public class Analog
         {
             public double ClickMs = 10, PitchHz = 2400, Noise = 1, BellHz = 0, BellMs = 800, BellDb = -6;
+            // A second bell partial, for bells that are really two pitches (Bell2Hz above 0): its pitch and its level under the first. With
+            // none, the bell has a few inharmonic partials of a small bell.
+            public double Bell2Hz = 0, Bell2Db = -6;
             public Analog Copy() { return (Analog) MemberwiseClone(); }
         }
 
@@ -183,16 +186,27 @@ namespace YargAccess.Audio
             if (bellSec > 0)
             {
                 var bell = new double[n];
-                double[] ratio = { 1, 2.76, 5.4, 8.93 }, amp = { 1, 0.5, 0.25, 0.12 };
+                double[] freq, amp, mul;
+                if (a.Bell2Hz > 0)
+                {
+                    freq = new[] { a.BellHz, a.Bell2Hz };
+                    amp = new[] { 1.0, Math.Pow(10.0, a.Bell2Db / 20.0) };
+                    mul = new[] { 1.0, 1.0 };
+                }
+                else
+                {
+                    freq = new[] { a.BellHz, a.BellHz * 2.76, a.BellHz * 5.4, a.BellHz * 8.93 };
+                    amp = new[] { 1, 0.5, 0.25, 0.12 };
+                    mul = new[] { 1, 1.6, 2.2, 2.8 };
+                }
                 double tau = bellSec / 6.9;
                 for (int i = 0; i < n; i++)
                 {
                     double t = (double) i / rate, sum = 0;
-                    for (int k = 0; k < 4; k++)
+                    for (int k = 0; k < freq.Length; k++)
                     {
-                        double f = a.BellHz * ratio[k];
-                        if (f >= rate * 0.45) break;
-                        sum += amp[k] * Math.Sin(2 * Math.PI * f * t) * Math.Exp(-t * (1 + 0.6 * k) / tau);
+                        if (freq[k] >= rate * 0.45) continue;
+                        sum += amp[k] * Math.Sin(2 * Math.PI * freq[k] * t) * Math.Exp(-t * mul[k] / tau);
                     }
                     bell[i] = (t < 0.0003 ? t / 0.0003 : 1.0) * sum;
                 }
@@ -260,6 +274,24 @@ namespace YargAccess.Audio
                 case "square": return Make("square", 15, -6, 800, 400, 600, 300);
                 case "analog": return Mechanical(1046.5, 24, 0.6, 1500, 1050, 1500, 2000);
                 case "analogyamaha": return Mechanical(739.99, 6, 1.0, 4200, 3000, 4200, 5200);
+                case "xg":
+                {
+                    // Measured from a recording of a Yamaha XG module's metronome: the bell is very bright, two partials near
+                    // 3.1 and 8.0 kHz that ring for about half a second; the click is a short ping near 2.1 kHz with noise on it.
+                    var p = Make("woodblock", 20, 0, 6000, 2150, 2150, 2150);
+                    p.Ticks[0].Analog = new Analog { ClickMs = 10, PitchHz = 6000, BellHz = 3094, BellMs = 560, BellDb = -3, Bell2Hz = 7974, Bell2Db = 3 };
+                    for (int i = 1; i < 4; i++) p.Ticks[i].Analog = new Analog { ClickMs = 60, PitchHz = 2150, Noise = 0.55 };
+                    return p;
+                }
+                case "gs":
+                {
+                    // Measured from a recording of a Roland GS module's metronome: the bell is mostly a partial near 5.5 kHz with
+                    // a weaker one near 2.05 kHz, ringing for about 1.3 seconds; the click is duller, with a woody body near 1.1 kHz.
+                    var p = Make("woodblock", 20, 0, 4300, 1150, 1150, 1150);
+                    p.Ticks[0].Analog = new Analog { ClickMs = 10, PitchHz = 4300, BellHz = 5476, BellMs = 1280, BellDb = -8, Bell2Hz = 2053, Bell2Db = -15 };
+                    for (int i = 1; i < 4; i++) p.Ticks[i].Analog = new Analog { ClickMs = 60, PitchHz = 1150, Noise = 0.5 };
+                    return p;
+                }
                 case "reaper":
                 {
                     // Reaper's stock metronome: a 4 ms flat sine, 1760, 880, 660 and 440 Hz for A to D, 6 dB under A for B to D,
@@ -385,6 +417,8 @@ namespace YargAccess.Audio
                                 case "pitch": case "body": an.PitchHz = Clamp(nv, 100, 8000); break;
                                 case "noise": an.Noise = Clamp(nv, 0, 1); break;
                                 case "bell": an.BellHz = nv <= 0 ? 0 : Clamp(nv, 50, 8000); break;
+                                case "bell2": an.Bell2Hz = nv <= 0 ? 0 : Clamp(nv, 50, 12000); break;
+                                case "bell2db": an.Bell2Db = Clamp(nv, MinRelative, MaxRelative); break;
                                 case "bellms": an.BellMs = Clamp(nv, 50, MaxBellMs); break;
                                 case "belldb": an.BellDb = Clamp(nv, MinRelative, MaxRelative); break;
                             }
@@ -438,7 +472,7 @@ namespace YargAccess.Audio
             var a = t.Analog;
             if (a == null) return t.Hz.ToString("0.###", CultureInfo.InvariantCulture);
             Func<double, string> f = x => x.ToString("0.###", CultureInfo.InvariantCulture);
-            return "analog click=" + f(a.ClickMs) + " pitch=" + f(a.PitchHz) + " noise=" + f(a.Noise) + " bell=" + f(a.BellHz) + " bellms=" + f(a.BellMs) + " belldb=" + f(a.BellDb);
+            return "analog click=" + f(a.ClickMs) + " pitch=" + f(a.PitchHz) + " noise=" + f(a.Noise) + " bell=" + f(a.BellHz) + " bellms=" + f(a.BellMs) + " belldb=" + f(a.BellDb) + (a.Bell2Hz > 0 ? " bell2=" + f(a.Bell2Hz) + " bell2db=" + f(a.Bell2Db) : "");
         }
 
         static string Describe(Profile p)
@@ -450,7 +484,7 @@ namespace YargAccess.Audio
             sb.AppendLine("# gain B, gain C or gain D (optional): that tick's own decibels under A, instead of relative.");
             sb.AppendLine("# volume: decibels, " + MinVolume + " to " + MaxVolume + ". relative: how many decibels B, C and D are under A, " + MinRelative + " to " + MaxRelative + ".");
             sb.AppendLine("# A to D: a frequency in hertz (20 to 20000), or: sample name.wav (a WAV file in UserData\\YargAccessBeatSamples), or: analog click=ms pitch=hertz noise=0to1");
-            sb.AppendLine("#   bell=hertz (0 for no bell) bellms=ring time belldb=decibels under the click. Analog is a pendulum metronome's tick, with the times each its own.");
+            sb.AppendLine("#   bell=hertz (0 for no bell) bellms=ring time belldb=decibels under the click, and optionally bell2=hertz bell2db=decibels (a second bell pitch and its level under the first). Analog is a pendulum metronome's tick, with the times each its own.");
             sb.AppendLine("# pattern: a time signature or default, then a letter for each tick (A to D, - for none), then an optional multiplier");
             sb.AppendLine("# (x1, x2, x4, x1/2, x1/4). Bars with no pattern of their own use default, cut off or filled with its last letter.");
             sb.AppendLine("wave " + p.Wave);
