@@ -107,6 +107,16 @@ the real controllers.
 Because a preset is a complete snapshot, the same grouped list edits a preset: it is generated from the settings registry
 and pointed at a preset's values instead of the live Global ones, and says which preset is being edited.
 
+## One model, two entry points
+
+The accessibility UI must be the same whether it is opened from anywhere (F3, Start, a pause menu row) or reached through
+YARG's Settings. So it is built from one settings registry, not two lists: each setting is declared once, with its
+group, whether it is in a preset, its default, and its rule for being disabled and why. The panel and the YargAccess tab
+both read it, so a new setting appears in both. Preset management is an interactive flow and lives in the panel; the
+tab's first row, "Accessibility presets", opens that same panel, as `SoundGlossaryPage` already pushes a
+`NavigationScheme` from inside the Settings menu. A startup check logs a warning for any registered setting a front end
+does not show.
+
 ## Each player's play style and cue output
 
 Play Style (today a global setting: Listen and Repeat or Play What You Hear; with several players only player one's part
