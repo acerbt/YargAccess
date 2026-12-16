@@ -100,10 +100,11 @@ a Play style row offers "Profile default" (what the preset says) first, then the
 beside it and appears only when the chosen style makes sound: the free devices plus Main output, under the claim rules
 below. Visible cues hides it. A device the profile used last is offered as a suggestion if it is still there and free.
 
-Open: whether a Visible cues player keeps the chart-changing settings of their preset (No Holds, No Simultaneous Notes,
-Reduced Note Frequency), and whether a fourth value, a plain chart with nothing of the mod applied, is needed. A player
-with no bound preset uses Global's values, so handing the guitar to a sighted player would otherwise carry the first
-player's chart settings onto their game.
+Decided: Visible cues is also the plain chart option; there is no fourth value. A Visible cues player keeps the
+chart-changing settings of their preset (No Holds, No Simultaneous Notes, Reduced Note Frequency), since a sighted player
+may need them too, and loses only the cues, beat ticks and in-song speech. A player with no bound preset uses Global's
+values, so a stock read-only preset, Plain (Visible cues, no chart changes), is bound to a profile for handing the guitar
+to a sighted player; a player who needs No Holds gets a preset copied from Plain.
 
 A device belongs to one player at a time. Choosing Main output claims whichever device is the default at that moment, so
 Main output and that device are one claim: once either is taken, neither is offered to later players. Visible cues only
