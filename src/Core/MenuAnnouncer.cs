@@ -18,6 +18,11 @@ namespace YargAccess
         static string _batchItem;
         static string _batchTab;
 
+        // Selections made while the menu rebuilds itself (the Category dropdown on the YargAccess tab rebuilds the tab) are not
+        // read: the one thing said is what the caller says after the change, so it is not a race between the two.
+        static int _muteSelectionUntilFrame = -1;
+        public static void MuteSelection(int frames) { _muteSelectionUntilFrame = Time.frameCount + frames; }
+
         public static void SuppressFor(float seconds)
         {
             _suppressUntil = Time.unscaledTime + seconds;
@@ -52,7 +57,7 @@ namespace YargAccess
         public static void Announce(NavigatableBehaviour nav, bool force = false)
         {
             if (nav == null) return;
-            if (!force && (DialogNavigator.IsActive || Time.unscaledTime < _suppressUntil)) return;
+            if (!force && (DialogNavigator.IsActive || Time.unscaledTime < _suppressUntil || Time.frameCount <= _muteSelectionUntilFrame)) return;
             if (!force && OwnedByCustomNavigator(nav)) return;
             int id = nav.GetInstanceID();
             float now = Time.unscaledTime;

@@ -901,8 +901,13 @@ namespace YargAccess
             var d = new NamedDropdown(cats.Count > 0 ? cats[SettingsGroups.IndexOf(cats)].Id : "", v =>
             {
                 SettingsGroups.CurrentId = v;
+                // The rebuild selects the first row, which would be read out as well as the new value the caller says: hold
+                // the selection back while it rebuilds, so the one thing heard is the new category.
+                MenuAnnouncer.MuteSelection(3);
+                MenuAnnouncer.BeginBatch();
                 try { YARG.Menu.Settings.SettingsMenu.Instance.Refresh(); }
                 catch (Exception ex) { ModLog.Warn("ModSettings.Category refresh", ex); }
+                finally { MenuAnnouncer.DiscardBatch(); MenuAnnouncer.DropSettle(); }
             });
             foreach (var c in cats) d.Add(c.Id, c.Title);
             _options[CategoryKey] = new Option { Name = Loc.T("Category"), Description = Loc.T("Choose which settings are listed below."), Setting = d };
