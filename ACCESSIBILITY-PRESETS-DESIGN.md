@@ -77,10 +77,11 @@ pages, Sound Design, and the Sound Glossary). That is one level.
 
 The mod already has its own settings list, `SettingsPanel` (F3, and Start on a controller). It is mod-drawn, with its own
 list of row keys, its own movement and its own Back (one `_page`, no stack), so it does not depend on YARG's Settings menu
-and is not limited to YARG's one level of tabs. Collapsible headings were considered and dropped: expanding and
-collapsing would use Left and Right, which change values. Instead the groups are nested submenus: Enter (or the
+and is not limited to YARG's one level of tabs. Headings to move between were considered and dropped: in the
+music library Left and Right jump between headings because nothing else there uses them, but in the panel they change
+values. Instead the groups are nested submenus: Enter (or the
 confirm button) opens a group, Back leaves it, a stack remembers the row at each level so Back lands where you were, and
-Left and Right only change values. The groups come from the registry, and a group can hold its own submenus.
+Left and Right only change values. The groups come from the registry, and a group can hold its own submenus. If a group ever gets long, jumping through it would use LB and RB, or Page Up and Page Down, never Left and Right.
 
 Layout, as in games with many accessibility settings: preset management first, then the settings in groups.
 Preset management at the top shows which preset is being edited and offers switching, making one from the current
