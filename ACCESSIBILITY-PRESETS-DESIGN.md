@@ -91,12 +91,19 @@ Help (Sound Glossary, tutorials, What's New).
 Because a preset is a complete snapshot, the same grouped list edits a preset: it is generated from the settings registry
 and pointed at a preset's values instead of the live Global ones, and says which preset is being edited.
 
-## Each player's cue destination
+## Each player's play style and cue output
 
-A player's destination is main output, a device, or visible cues only. Visible cues only makes the mod do nothing for
-that player, as it already does for every player after the first when several are connected: no cue layers, no
-speech, no beat ticks. A player with a destination is active and gets their own preset. This also covers handing
-the guitar to a sighted player: set that player to visible cues only.
+Play Style (today a global setting: Listen and Repeat or Play What You Hear; with several players only player one's part
+is cut) becomes a per-player choice, and gains Visible cues: no cue layers, no speech and no beat ticks for that player.
+The preset holds the default. In each player's difficulty menu (the extras zone `DifficultySelectExtras` already adds)
+a Play style row offers "Profile default" (what the preset says) first, then the explicit values. A Cue output row sits
+beside it and appears only when the chosen style makes sound: the free devices plus Main output, under the claim rules
+below. Visible cues hides it. A device the profile used last is offered as a suggestion if it is still there and free.
+
+Open: whether a Visible cues player keeps the chart-changing settings of their preset (No Holds, No Simultaneous Notes,
+Reduced Note Frequency), and whether a fourth value, a plain chart with nothing of the mod applied, is needed. A player
+with no bound preset uses Global's values, so handing the guitar to a sighted player would otherwise carry the first
+player's chart settings onto their game.
 
 A device belongs to one player at a time. Choosing Main output claims whichever device is the default at that moment, so
 Main output and that device are one claim: once either is taken, neither is offered to later players. Visible cues only
