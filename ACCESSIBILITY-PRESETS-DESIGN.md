@@ -95,7 +95,14 @@ registered with YARG's `Navigator`, so controller menu navigation does not work 
 pattern: it pushes a `NavigationScheme` (navigate up and down, select, and a button for Back) onto the Navigator, which
 is how every input device and remapped key reaches it. The panel is rebuilt on a scheme as part of this work. Whether
 the Navigator has menu actions for left and right (to change a value) is to be checked; the Sound Glossary page does not
-use them. A way to open the panel from a controller also needs deciding.
+use them.
+
+Opening from a controller: the mod does not use Start in menus today (only to pause in gameplay when YARG has no Start
+bind on that device), though YARG does in some screens (the replay menu's help says "B or Start"). `InputDriver` already
+polls gamepads and other devices directly, and `ContextHelp.HasSchemeAction` says whether the current screen's scheme uses
+an action. So Start can open the panel on screens whose scheme does not use it, for gamepads and guitars; F3 stays for the
+keyboard. In a song's pause menu Start probably resumes, so the panel is opened from a row there instead. To be tried on
+the real controllers.
 
 Because a preset is a complete snapshot, the same grouped list edits a preset: it is generated from the settings registry
 and pointed at a preset's values instead of the live Global ones, and says which preset is being edited.
