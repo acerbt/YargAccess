@@ -111,12 +111,10 @@ The panel did not, and listed every row. It now has its own saved show-advanced 
 same button (the 4 key, X on an Xbox-style pad, the blue fret on a guitar), announced as "Advanced settings shown" or
 "hidden". It is separate from YARG's own flag, because how YARG stores that was not confirmed.
 
-Entry points, corrected: in the menus F3 and Start open YARG's own Settings on the YargAccess tab (`SettingsShortcut`, as in
-Michael's first F3, so Tab, Shift+Tab and the bumpers change tabs). Release 0.1.10 replaced that with the drawn panel so it
-could open from a song's pause menu, and because the old shortcut left the song library's preview looping while the main
-menu music player cued another song. The shortcut now stops the library's preview first. In a song's pause menu the panel
-is still used, because YARG's Settings screen is not known to open there. To check: F3 from the library with a song under
-the cursor and its preview playing, then see whether any second music starts.
+Entry points, decided (Acer, 2026-12-16): F3 and Start open the mod's panel everywhere, in the menus and in a song's pause
+menu. A first version of F3 opened YARG's own Settings on the YargAccess tab; it left the song library's preview looping while
+the main menu music player cued another song, and release 0.1.10 replaced it with the panel. The panel never leaves the screen,
+so it cannot cause that. The YargAccess tab in YARG's Settings is the second front end, with the same groups (hidden pages).
 
 Opening from a controller: the mod does not use Start in menus today (only to pause in gameplay when YARG has no Start
 bind on that device), though YARG does in some screens (the replay menu's help says "B or Start"). `InputDriver` already

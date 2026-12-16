@@ -1803,6 +1803,5 @@
   "Drum hit bar, yellow cymbal (Per pad): like the yellow pad's sound but slightly duller, as a cymbal pad is": "ドラムの判定ライン、黄のシンバル(パッドごと):黄のパッドの音に似ていますが、シンバルパッドらしく少しこもっています",
   "Drum hit bar, yellow pad (Per pad): a short tap as a note for the yellow pad reaches the hit bar, the reference the others are matched to": "ドラムの判定ライン、黄のパッド(パッドごと):黄のパッドのノーツが判定ラインに届くときの短いタップ音。ほかのパッドはこれに合わせています",
   "Advanced settings hidden": "詳細設定を非表示にしました",
-  "Advanced settings shown": "詳細設定を表示しました",
-  "Already on the YargAccess settings": "すでにYargAccessの設定を開いています"
+  "Advanced settings shown": "詳細設定を表示しました"
 }

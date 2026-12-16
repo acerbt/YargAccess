@@ -279,7 +279,7 @@ namespace YargAccess
                     var start = dev is Gamepad ? ((Gamepad) dev).startButton : dev.TryGetChildControl<UnityEngine.InputSystem.Controls.ButtonControl>("startButton");
                     if (start == null || !start.wasPressedThisFrame) continue;
                     if (ContextHelp.HasSchemeAction(YARG.Core.Input.MenuAction.Start)) return;
-                    SettingsShortcut.Open();
+                    Open();
                     return;
                 }
             }

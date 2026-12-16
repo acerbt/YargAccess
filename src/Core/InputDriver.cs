@@ -144,12 +144,7 @@ namespace YargAccess
                 // F3: the YargAccess settings, in the menus and in a song's pause menu (while a practice song
                 // plays, F3 slows it instead).
                 if (kb.f3Key.wasPressedThisFrame && (!inGameplay || paused) && !typing && !FileBrowserNavigator.IsActive
-                    && !DialogNavigator.IsActive)
-                {
-                    // In the menus F3 opens YARG's own Settings on the YargAccess tab (Tab and the bumpers change tabs there);
-                    // in a song's pause menu there is no such screen, so the mod's panel opens.
-                    if (inGameplay) SettingsPanel.Open(); else SettingsShortcut.Open();
-                }
+                    && !DialogNavigator.IsActive) SettingsPanel.Open();
 
                 // F10 in a song's pause menu: the key change editor.
                 if (kb.f10Key.wasPressedThisFrame && inGameplay && paused && !typing && !DialogNavigator.IsActive) KeyEditor.Open();

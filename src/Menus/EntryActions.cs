@@ -206,21 +206,6 @@ namespace YargAccess
             return false;
         }
 
-        // Stops the song library's own preview, if the library is on screen. Opening YARG's Settings from the library
-        // otherwise leaves one song's preview looping while the main menu music player cues another (user, 2026-12-16).
-        internal static void StopLibraryPreview()
-        {
-            try
-            {
-                var lib = UnityEngine.Object.FindObjectOfType<MusicLibraryMenu>();
-                if (lib == null) return;
-                var ctx = AccessTools.Field(typeof(MusicLibraryMenu), "_previewContext").GetValue(lib);
-                if (ctx != null) MelonLoader.MelonLogger.Msg("SettingsShortcut: stopping the library preview before opening Settings");
-                StopPreview(lib);
-            }
-            catch (Exception ex) { ModLog.Warn("EntryActions.StopLibraryPreview", ex); }
-        }
-
         static void StopPreview(MusicLibraryMenu lib)
         {
             try
