@@ -83,6 +83,14 @@ values. Instead the groups are nested submenus: Enter (or the
 confirm button) opens a group, Back leaves it, a stack remembers the row at each level so Back lands where you were, and
 Left and Right only change values. The groups come from the registry, and a group can hold its own submenus. If a group ever gets long, jumping through it would use LB and RB, or Page Up and Page Down, never Left and Right.
 
+The YargAccess tab in YARG's Settings is to have the same groups and the same layout (Acer, 2026-12-16), so the two stay
+equivalent. The tab already has the means for one level: each of the mod's pages is a hidden `MetadataTab` added to
+`SettingsManager.AllSettingsTabs`, and a row on the main tab opens it (`SelectTabByName`). A group is a page in that sense, and a
+group inside a group is a page opened from a page. What has to be checked in the game is Back from a page two levels deep
+(a stack of tabs, as the panel has a stack of rows) and whether YARG's tab-switching keys step through hidden pages. Both
+front ends are generated from the same registry groups, so a row cannot appear in one and not the other, and the startup check
+compares them.
+
 Layout, as in games with many accessibility settings: preset management first, then the settings in groups.
 Preset management at the top shows which preset is being edited and offers switching, making one from the current
 settings or from another preset, renaming, deleting, and binding a preset to a profile. Below it the groups: Playing
