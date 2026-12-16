@@ -9,7 +9,9 @@ namespace YargAccess.Audio
     // What Beat Ticks sound like and in which order they play. Four ticks, A to D, share one waveform and one length
     // (as in a DAW's metronome settings); each is a frequency or a WAV sample. B, C and D sit a set number of
     // decibels under A. A pattern of letters per time signature, with a multiplier, says which tick plays on which count.
-    // The built-in sounds are presets; Custom reads UserData\YargAccessBeatTicks.txt, which the launcher can edit.
+    // A few stock sounds are built in (Woodblock, Click, Hi-hat tick, Square click and Mechanical metronome); the rest are profiles,
+    // one file each in UserData\YargAccessBeatTicks, that the launcher can make from templates and edit. A profile's samples are in
+    // UserData\YargAccessBeatSamples\<its name>, so a profile and its samples can be moved or shared together.
     public static class BeatSound
     {
         // An approximation of a pendulum metronome's tick: a short click of band-passed noise, like the guitar hit bar's click, with a
@@ -39,6 +41,8 @@ namespace YargAccess.Audio
 
         public class Profile
         {
+            // The profile's name when it came from a file; its samples are looked for in the folder of that name first.
+            public string Name;
             public string Wave = "woodblock";
             // "flat": the tone holds its level for the whole length, as a DAW's metronome beep does; "decay": it dies away, as a click does.
             public string Envelope = "flat";
@@ -60,13 +64,81 @@ namespace YargAccess.Audio
         static readonly int[] _handles = new int[4];
         static bool _built;
 
-        public static string FilePath
+        // The stock sounds, in the order the setting lists them. Everything else Preset knows is a template: the launcher
+        // can make a profile from it, and a retired sound a player had picked becomes a profile (see Migrate).
+        public static readonly string[] Stock = { "woodblock", "click", "hihat", "square", "analog" };
+
+        // The setting's value for a profile file.
+        public const string FilePrefix = "file:";
+
+        public static string ProfileFolder
+        {
+            get
+            {
+                string root = Path.GetDirectoryName(UnityEngine.Application.dataPath) ?? "";
+                return Path.Combine(Path.Combine(root, "UserData"), "YargAccessBeatTicks");
+            }
+        }
+
+        // The profile files' names, without .txt, in order.
+        public static List<string> ProfileNames()
+        {
+            var names = new List<string>();
+            try
+            {
+                if (Directory.Exists(ProfileFolder))
+                    foreach (var f in Directory.GetFiles(ProfileFolder, "*.txt"))
+                    {
+                        string n = Path.GetFileNameWithoutExtension(f);
+                        if (n.Length > 0 && n.IndexOfAny(new[] { '\\', '/', ':' }) < 0 && !n.Contains("..")) names.Add(n);
+                    }
+            }
+            catch (Exception ex) { ModLog.Warn("BeatSound.ProfileNames", ex); }
+            names.Sort(StringComparer.OrdinalIgnoreCase);
+            return names;
+        }
+
+        static string ProfilePath(string name) { return Path.Combine(ProfileFolder, name + ".txt"); }
+
+        // The legacy single file, from before there were profiles.
+        static string LegacyFile
         {
             get
             {
                 string root = Path.GetDirectoryName(UnityEngine.Application.dataPath) ?? "";
                 return Path.Combine(Path.Combine(root, "UserData"), "YargAccessBeatTicks.txt");
             }
+        }
+
+        static readonly Dictionary<string, string> Retired = new Dictionary<string, string>
+        {
+            { "beep", "Beep" }, { "logic", "Logic-style click" }, { "reaper", "Reaper-style click" },
+            { "analogyamaha", "Mechanical metronome (Yamaha-style)" }, { "xg", "XG-style metronome" }, { "gs", "GS-style metronome" },
+        };
+
+        // A saved setting from before the stock set was settled becomes one that exists: a retired sound is written out as a
+        // profile of its own name (so a player who had picked it keeps it, and can edit it), the old single custom file
+        // becomes the profile Custom, and anything unknown is Woodblock. Returns the setting's value to use.
+        public static string Migrate(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return "woodblock";
+            if (id.StartsWith(FilePrefix, StringComparison.Ordinal) || Array.IndexOf(Stock, id) >= 0) return id;
+            try
+            {
+                string name = null;
+                if (id == "custom")
+                {
+                    if (File.Exists(LegacyFile)) { name = "Custom"; Directory.CreateDirectory(ProfileFolder); if (!File.Exists(ProfilePath(name))) File.Copy(LegacyFile, ProfilePath(name)); }
+                }
+                else if (Retired.TryGetValue(id, out name))
+                {
+                    Directory.CreateDirectory(ProfileFolder);
+                    if (!File.Exists(ProfilePath(name))) File.WriteAllText(ProfilePath(name), Describe(Preset(id)), new UTF8Encoding(false));
+                }
+                if (name != null) return FilePrefix + name;
+            }
+            catch (Exception ex) { ModLog.Warn("BeatSound.Migrate", ex); }
+            return "woodblock";
         }
 
         public static string SampleFolder
@@ -135,12 +207,23 @@ namespace YargAccess.Audio
             finally { Synth.Shape = before; }
         }
 
+        // A profile's own samples folder first, then the shared one the earlier single file used.
+        static string SamplePath(Profile p, string sample)
+        {
+            if (!string.IsNullOrEmpty(p.Name))
+            {
+                string own = Path.Combine(Path.Combine(SampleFolder, p.Name), sample);
+                if (File.Exists(own)) return own;
+            }
+            return Path.Combine(SampleFolder, sample);
+        }
+
         static float[] Render(Profile p, int i, double peak)
         {
             var t = p.Ticks[i];
             if (!string.IsNullOrEmpty(t.Sample))
             {
-                var s = ReadWav(Path.Combine(SampleFolder, t.Sample), peak);
+                var s = ReadWav(SamplePath(p, t.Sample), peak);
                 if (s != null) return s;
                 ModLog.Warn("BeatSound", "Cannot use the sample " + t.Sample + " for tick " + (char) ('A' + i) + "; using its frequency.");
             }
@@ -272,7 +355,14 @@ namespace YargAccess.Audio
         {
             switch (id)
             {
-                case "click": return Make("sine", 12, -6, 1600, 1000, 1300, 800, "decay");
+                case "click":
+                {
+                    // The classic studio and stage click: a very short, barely tonal sine, with the downbeat an octave above the
+                    // other beats (Reaper's own frequencies).
+                    var p = Make("sine", 4, -6, 1760, 880, 660, 440);
+                    p.VolumeDb = -6;
+                    return p;
+                }
                 case "hihat": return Make("noise", 25, -6, 9000, 7000, 8000, 6000, "decay");
                 case "beep": return Make("sine", 80, -6, 1000, 700, 850, 600);
                 case "square": return Make("square", 15, -6, 800, 400, 600, 300);
@@ -350,16 +440,19 @@ namespace YargAccess.Audio
         static Profile Load()
         {
             string id = ModSettings.BeatTickSound != null ? ModSettings.BeatTickSound.Value : "woodblock";
-            if (id != "custom") return Preset(id);
+            if (!id.StartsWith(FilePrefix, StringComparison.Ordinal)) return Preset(id);
+            string name = id.Substring(FilePrefix.Length);
             try
             {
-                if (!File.Exists(FilePath))
+                string path = ProfilePath(name);
+                if (name.IndexOfAny(new[] { '\\', '/', ':' }) >= 0 || name.Contains("..") || !File.Exists(path))
                 {
-                    var template = Preset("square");
-                    File.WriteAllText(FilePath, Describe(template), new UTF8Encoding(false));
-                    return template;
+                    ModLog.Warn("BeatSound", "The beat tick sound \"" + name + "\" is not in " + ProfileFolder + "; using Woodblock.");
+                    return Preset("woodblock");
                 }
-                return Parse(File.ReadAllLines(FilePath));
+                var p = Parse(File.ReadAllLines(path));
+                p.Name = name;
+                return p;
             }
             catch (Exception ex)
             {
@@ -485,12 +578,12 @@ namespace YargAccess.Audio
         static string Describe(Profile p)
         {
             var sb = new StringBuilder();
-            sb.AppendLine("# YargAccess beat ticks. Used when Beat Tick Sound is Custom. Lines starting with # are ignored.");
+            sb.AppendLine("# A YargAccess beat tick sound. Lines starting with # are ignored.");
             sb.AppendLine("# wave: sine, triangle, square, sinesquare (half sine, half square), saw, noise or woodblock. length: milliseconds, " + MinLength + " to " + MaxLength + ".");
             sb.AppendLine("# envelope: flat holds the level for the whole length, decay dies away (noise and woodblock always decay).");
             sb.AppendLine("# gain B, gain C or gain D (optional): that tick's own decibels under A, instead of relative.");
             sb.AppendLine("# volume: decibels, " + MinVolume + " to " + MaxVolume + ". relative: how many decibels B, C and D are under A, " + MinRelative + " to " + MaxRelative + ".");
-            sb.AppendLine("# A to D: a frequency in hertz (20 to 20000), or: sample name.wav (a WAV file in UserData\\YargAccessBeatSamples), or: analog click=ms pitch=hertz noise=0to1 noisehz=hertz (optional: centre the noise away from the pitch) q=0.3to10 (optional: a low number is a wide hiss, a high one a narrow ring)");
+            sb.AppendLine("# A to D: a frequency in hertz (20 to 20000), or: sample name.wav (a WAV file in UserData\\YargAccessBeatSamples\\<this file's name>, or in YargAccessBeatSamples), or: analog click=ms pitch=hertz noise=0to1 noisehz=hertz (optional: centre the noise away from the pitch) q=0.3to10 (optional: a low number is a wide hiss, a high one a narrow ring)");
             sb.AppendLine("#   bell=hertz (0 for no bell) bellms=ring time belldb=decibels under the click, and optionally bell2=hertz bell2db=decibels (a second bell pitch and its level under the first). Analog is a pendulum metronome's tick, with the times each its own.");
             sb.AppendLine("# pattern: a time signature or default, then a letter for each tick (A to D, - for none), then an optional multiplier");
             sb.AppendLine("# (x1, x2, x4, x1/2, x1/4). Bars with no pattern of their own use default, cut off or filled with its last letter.");
