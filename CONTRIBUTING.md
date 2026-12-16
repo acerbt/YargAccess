@@ -3,8 +3,9 @@
 Thanks for wanting to help. This guide covers what you need to run the mod and the launcher, how
 to build both from source, and how to send a change.
 
-The project lives in two repositories: the mod in `MichaelJohann1/YargAccess` and the launcher in
-`MichaelJohann1/YargAccessLauncher`.
+The project lives in two repositories: the mod in `acerbt/YargAccess` and the launcher in
+`acerbt/YargAccessLauncher`. Both started as forks of Michael Johann's `MichaelJohann1/YargAccess`
+and `MichaelJohann1/YargAccessLauncher` and are kept separately now.
 
 ## How changes are accepted
 
@@ -105,7 +106,7 @@ speaker's corrections are very welcome.
 
 ## Building the launcher
 
-From the `launcher` folder:
+From a clone of the launcher repository, `acerbt/YargAccessLauncher`:
 
 ```
 go run ./cmd/YargAccessLauncher
@@ -116,7 +117,7 @@ go test ./...
 `README.html` and the release zip. The version comes from `internal\app\app.go`.
 
 The launcher shows the mod's read me, changelog, this guide and the licences on its Documents tab.
-After any of them changes in the mod, run `tools\sync-mod-docs.ps1` and build again.
+After any of them changes in the mod, run `tools\sync-mod-docs.ps1` in the launcher repository, giving it the path of your clone of the mod, and build again.
 
 ## Scripts
 
@@ -126,8 +127,8 @@ After any of them changes in the mod, run `tools\sync-mod-docs.ps1` and build ag
 | `tools\restore-install.ps1` | Puts MelonLoader, the `Mods` and `UserLibs` folders, `Loader.cfg` and the speech DLLs back into a YARG install after a game update wiped them. `-Install` is the game folder, `-Donor` a folder with a working MelonLoader 0.7. Players should use the launcher's Repair instead. |
 | `tools\extract-strings.ps1` | Lists every `Loc.T` / `Loc.F` key in `src` into `tools\lang-keys.json`, and names calls whose text isn't a literal. |
 | `tools\check-lang.ps1 [<code>]` | Checks one language file, or all of them, against `tools\lang-keys.json`: missing and unused keys, placeholders that differ, lines still in English. |
-| `launcher\tools\build.ps1` | Tests and builds the launcher and its release zip. |
-| `launcher\tools\sync-mod-docs.ps1` | Copies the mod's read me, changelog, this guide and the licences into the launcher. |
+| `tools\build.ps1` (launcher repository) | Tests and builds the launcher and its release zip. |
+| `tools\sync-mod-docs.ps1` (launcher repository) | Copies the mod's read me, changelog, this guide and the licences into the launcher. |
 
 ## Releases
 

@@ -3,7 +3,7 @@ using MelonLoader;
 using UnityEngine;
 using YargAccess.Accessibility;
 
-[assembly: MelonInfo(typeof(YargAccess.Mod), "YargAccess", YargAccess.Mod.Version, "Michael Johann")]
+[assembly: MelonInfo(typeof(YargAccess.Mod), "YargAccess", YargAccess.Mod.Version, "Michael Johann, Acer")]
 [assembly: MelonGame]
 
 namespace YargAccess
