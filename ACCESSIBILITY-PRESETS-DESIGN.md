@@ -1,0 +1,64 @@
+# Accessibility presets: design notes (draft)
+
+Status: findings and a proposal, no behavior changed. Branch `preset-registry`.
+
+## What a preset is
+
+A preset is a complete snapshot of every per-player accessibility setting. It is made by copying the current Global
+settings or another preset. Stock presets are read-only; custom ones are files. Global is not a file: it is the live
+YargAccess settings, behind the same interface.
+
+Gameplay code reads settings from a preset it is given. It never asks which player it is for. A player's profile is
+mapped to a preset once, when the song or the player's session starts: the profile's bound preset, or Global.
+
+A preset that lacks a key (it was saved by an older version) takes that setting's own default, never Global's value.
+
+Where a player's cues play is not in the preset. It is a per-session routing choice: main output, off, and later a
+device. Turning cues off hands the guitar to a sighted player without touching the preset.
+
+## What the code looks like today (checked on acer-build)
+
+- 83 public members on `ModSettings`, read 150 times from other files: Gameplay 86, Core 32, Audio 20, Menus 8,
+  Patches 4. Reading settings through a preset is a small change.
+- The cue layers are static classes with static state: `HighwaySound`, `ProKeysSound`, `DrumSound`, `VocalSound`,
+  `BeatTicks`, `CueLead`, `CueBank`, `CuePlayer`. `HighwaySound` holds one engine (`_engine ?? _keysEngine`) and
+  static lists of events, holds and releases. They serve one player. For several players each needs to become an
+  instance with its own state, built from the player's preset. This is the large part of the work, not the settings.
+- `CuePlayer` calls ManagedBass directly: `Bass.SampleLoad`, `SampleGetChannel`, `ChannelPlay`, on
+  `Bass.CurrentDevice`. A BASS sample belongs to the device that was current when it was loaded, so a second device
+  needs its own copy of every cue sample, and its own channels.
+- `CueBank` renders the sounds from the Sound Design settings and the key (`Rebuild`, `SetKey`). It will be built per
+  preset, and per device.
+
+## Which settings go in a preset
+
+Preset (the player hears or plays differently):
+PlayStyle, CallLength, DuckMusic, DuckAmount, LookAhead, LookAheadCount, DrumLookAhead, DrumLookAheadCount,
+LargerBars, NoHolds, NoSimultaneous, ReducedFrequency, NoteSounds, CueRepeats, CueKey, HoldSound, LoudnessBalance,
+BeatTicks, BeatInterval, Beat Tick Sound (profile name), MonoCues, CueVolume, HitBarCue, DrumHitBar, DrumHitBarCue,
+all LeadIn and DrumLeadIn settings, LeadInClick, DefaultWave and each per-instrument waveform, NoteDecay, Glide
+distance and time, TapGap, PreemptiveTaps, DrumDecay, CymbalShimmer, PitchGuide, PitchFeedback.
+
+To decide (they could go either way): TimeSignatureSpeech and InSongSpeech (spoken, so they follow the one screen
+reader, not a device), SongModifiers (per profile in practice, and it changes the chart).
+
+Not in a preset (machine-wide, menus, or data): ReadDescriptions, ReadPosition, ReadRoles, AnnounceMusic,
+AnnounceSections, BumpersSwitchTabs, SoundPreview, GlossaryPage, TutorialsOffered, MainKeys, ListenRepeatBest.
+
+## Order of work
+
+1. Multi-device spike: a diagnostic that opens a second BASS device, loads a cue sample there, plays it, and
+   reports the latency. This decides how far steps 4 and 5 can go. Needs Acer's machine.
+2. Preset interface and a settings registry (key, type, range, default, in a preset or not). Global implements it over
+   the live settings. No behavior change.
+3. Preset files and bindings: stock, custom, bound per profile, with a slot for Global.
+4. Cue layers as instances built from a preset. Single device first, so it can be tested with one player.
+5. Routing: per player, main output, off or a device. Each player's device gets the song, the game audio and
+   that player's cues, with the player's settings.
+6. Launcher: edit presets with the same profile manager as the beat tick editor.
+
+## Open questions
+
+- Per-device latency offset and drift when the same song plays on several devices.
+- Whether YARG's stem mixer can feed a second device, or the mod has to make its own streams.
+- How a preset is chosen in the profile menus (the profile navigators are the likely place).
