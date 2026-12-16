@@ -26,6 +26,39 @@ namespace YargAccess
         // Escape that closed it.
         public static bool HoldsEscape => IsOpen || Time.frameCount == _closedFrame;
 
+        // While the panel is open YARG's own menu input is switched off, so a press the panel reads (Back, Select, Start,
+        // the D-pad) is not also read by the screen underneath: in a song's pause menu Back would resume the song and Select
+        // would press the highlighted row again. It is switched back on two frames after the panel closes, so the press that
+        // closed it is not read either. Only a switch this panel turned off is turned on again.
+        static bool _holding;
+        static int _releaseFrame = -1;
+
+        static void HoldMenuInput()
+        {
+            _releaseFrame = -1;
+            try
+            {
+                var nav = YARG.Menu.Navigation.Navigator.Instance;
+                if (nav != null && !nav.DisableMenuInputs) { nav.DisableMenuInputs = true; _holding = true; }
+            }
+            catch (Exception ex) { ModLog.Warn("SettingsPanel.HoldMenuInput", ex); }
+        }
+
+        // Every frame, first thing in InputDriver.Tick: gives YARG's menu input back after the panel has closed.
+        public static void TickRelease()
+        {
+            if (_holding && !IsOpen && _releaseFrame >= 0 && Time.frameCount >= _releaseFrame) ReleaseMenuInput();
+        }
+
+        static void ReleaseMenuInput()
+        {
+            _releaseFrame = -1;
+            if (!_holding) return;
+            _holding = false;
+            try { YARG.Menu.Navigation.Navigator.Instance.DisableMenuInputs = false; }
+            catch (Exception ex) { ModLog.Warn("SettingsPanel.ReleaseMenuInput", ex); }
+        }
+
         static string Title => _page != null ? _page.Title : Loc.T("YargAccess settings");
 
         public static void Open()
@@ -38,13 +71,14 @@ namespace YargAccess
                 if (_keys == null || _keys.Count == 0) return;
                 _idx = 0;
                 IsOpen = true;
+                HoldMenuInput();
                 _openedFrame = Time.frameCount;
                 Say(Loc.F("{0}, {1} settings.", Title, _keys.Count) + " " + Row(_idx));
             }
             catch (Exception ex) { ModLog.Warn("SettingsPanel.Open", ex); IsOpen = false; }
         }
 
-        public static void Reset() { IsOpen = false; _page = null; }
+        public static void Reset() { IsOpen = false; _page = null; ReleaseMenuInput(); }
 
         static void SetKeys(IReadOnlyList<string> source)
         {
@@ -184,6 +218,7 @@ namespace YargAccess
         {
             IsOpen = false;
             _closedFrame = Time.frameCount;
+            _releaseFrame = Time.frameCount + 2;
             _page = null;
             // Closing is confirmed, then the menu item underneath is read after it (user, 2026-12-12).
             string back = "";
@@ -260,7 +295,7 @@ namespace YargAccess
                     if (!IsOpen) return true;
                 }
             }
-            catch (Exception ex) { ModLog.Warn("SettingsPanel.Tick", ex); IsOpen = false; }
+            catch (Exception ex) { ModLog.Warn("SettingsPanel.Tick", ex); IsOpen = false; ReleaseMenuInput(); }
             return true;
         }
 

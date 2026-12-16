@@ -1803,5 +1803,6 @@
   "Drum hit bar, yellow cymbal (Per pad): like the yellow pad's sound but slightly duller, as a cymbal pad is": "Linha de acerto da bateria, prato amarelo (Por pad): como o som do pad amarelo, mas um pouco mais abafado, como um pad de prato",
   "Drum hit bar, yellow pad (Per pad): a short tap as a note for the yellow pad reaches the hit bar, the reference the others are matched to": "Linha de acerto da bateria, pad amarelo (Por pad): um toque curto quando uma nota do pad amarelo chega à linha de acerto, a referência com a qual os outros são igualados",
   "Advanced settings hidden": "Definições avançadas ocultas",
-  "Advanced settings shown": "Definições avançadas mostradas"
+  "Advanced settings shown": "Definições avançadas mostradas",
+  "Accessibility settings": "Definições de acessibilidade"
 }

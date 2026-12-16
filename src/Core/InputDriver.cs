@@ -47,6 +47,7 @@ namespace YargAccess
             DropEmptyPanelGroup();
             ListMenuAnnouncer.Flush();
             MenuAnnouncer.TickGrace();
+            SettingsPanel.TickRelease();
 
             bool inGameplay = GameplayContext.InGameplay;
             bool paused = inGameplay && GameplayContext.Paused;

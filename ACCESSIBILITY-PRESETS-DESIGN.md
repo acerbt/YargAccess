@@ -116,6 +116,12 @@ menu. A first version of F3 opened YARG's own Settings on the YargAccess tab; it
 the main menu music player cued another song, and release 0.1.10 replaced it with the panel. The panel never leaves the screen,
 so it cannot cause that. The YargAccess tab in YARG's Settings is the second front end, with the same groups (hidden pages).
 
+In a song's pause menu Start pauses and resumes the song, so Start does not open the panel there. Instead the pause menus that
+have YARG's Settings row (quick play, practice, replay, setlist) get an "Accessibility settings" row under it, copied from that
+row the way the Tutorials row is copied on the main menu, for controller and instrument players. The menu after failing a song
+has no Settings row and gets none. While the panel is open it switches YARG's own menu input off (`Navigator.DisableMenuInputs`),
+and gives it back two frames after closing, so Back does not also resume the song and Select does not press the pause row again.
+
 Opening from a controller: the mod does not use Start in menus today (only to pause in gameplay when YARG has no Start
 bind on that device), though YARG does in some screens (the replay menu's help says "B or Start"). `InputDriver` already
 polls gamepads and other devices directly, and `ContextHelp.HasSchemeAction` says whether the current screen's scheme uses

@@ -23,6 +23,7 @@ namespace YargAccess.Patches
 
         static void Postfix(object __0, object __result)
         {
+            PauseAccessButton.Install(__result as Component);
             PauseAnnouncer.OnPushMenu(__0 != null ? __0.ToString() : "", __result as Component);
         }
     }
