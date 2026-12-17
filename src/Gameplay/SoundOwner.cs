@@ -24,9 +24,12 @@ namespace YargAccess
         {
             var gm = GameplayContext.Manager;
             if (gm == null) return null;
+            // While a song is loading the manager can exist before its player list does.
+            var players = gm.Players;
+            if (players == null) return null;
             YargPlayer best = null;
             int bestRank = -1;
-            foreach (var bp in gm.Players)
+            foreach (var bp in players)
             {
                 var q = bp != null ? bp.Player : null;
                 if (q == null || q.Profile == null) continue;
