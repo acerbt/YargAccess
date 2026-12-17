@@ -25,6 +25,9 @@ Copy-Item "$PSScriptRoot\..\lib\nvdaControllerClient64.dll" "$stage\nvdaControll
 
 # Prism (MPL-2.0): lib\prism\prism.dll, with its LICENSE and NOTICE, unmodified. Optional until the DLL is in the repo.
 $prism = "$PSScriptRoot\..\lib\prism"
+if (-not (Test-Path "$prism\prism.dll")) {
+    try { & "$PSScriptRoot\fetch-prism.ps1" } catch { Write-Warning "Could not get prism.dll: $($_.Exception.Message)" }
+}
 if (Test-Path "$prism\prism.dll") {
     Copy-Item "$prism\prism.dll" "$stage\prism.dll"
     New-Item -ItemType Directory "$stage\Mods\YargAccess\licenses\prism" | Out-Null
