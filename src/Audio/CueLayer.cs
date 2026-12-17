@@ -109,8 +109,20 @@ namespace YargAccess
             return Owner == null ? -1f : 1f;
         }
 
-        // In-song speech comes from player one's layer only, until speech has a voice for each player.
-        public bool Speaks { get { return Owner == null; } }
+        // Whether this layer says its player's in-song lines. Player one's layer always may: the line goes to the screen reader or to
+        // SAPI by that profile's In-game Speech Mode. Another player's layer may only when its profile is on SAPI and SAPI can speak on
+        // its own output (not the main output, unless that is allowed): with the screen reader it would be heard by player one as well.
+        // Song-wide lines (a time signature) are said by each such layer on its own device, by that player's own settings.
+        public bool Speaks
+        {
+            get
+            {
+                if (Owner == null) return true;
+                var s = Settings;
+                if (!s.SpeaksInSong || s.SpeechMode != "sapi" || !Sapi.Available) return false;
+                return Device > 0 || ModSettings.SapiOnMainAllowed;
+            }
+        }
 
         public void Tick()
         {

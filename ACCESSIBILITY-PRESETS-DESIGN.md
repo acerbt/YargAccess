@@ -493,3 +493,7 @@ Decided with Acer, 2026-12-17:
 - Built (unbuilt and untested until Acer builds it): `Audio\Sapi.cs` (one speaker thread per output device), the 13 settings rows in the
   Speech category, `Speech.Say(text, interrupt, layer)` with the routing in `Speech.ViaSapi`. Only player one's layer speaks for now
   (`CueLayer.Speaks`); telling which player a YARG pop-up or song-wide line is for comes later.
+- Decided 2026-12-17: song-wide lines (time signature) are read on every SAPI player's own non-main device, by that player's own
+  settings, as well as by the screen reader for a player on Auto. Built: another player's layer `Speaks` when its profile is on SAPI,
+  SAPI is there, and its device is not main (or main is allowed). Star power for another player already comes from that player's own
+  engine. Not built: YARG's pop-ups (streaks, Hot Start, full combo) for players other than player one.

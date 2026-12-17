@@ -98,7 +98,7 @@ namespace YargAccess
 
             Record(text);
             MelonLogger.Msg("Said: " + text);
-            if (review && (layer == null || layer.Speaks)) TextReview.Spoken(text);
+            if (review && (layer == null || layer.Owner == null)) TextReview.Spoken(text);
             if (!Quiet && ViaSapi(text, interrupt, layer)) return;
             float now = UnityEngine.Time.unscaledTime;
             float estimate = 0.3f + text.Length / 18f;
