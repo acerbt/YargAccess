@@ -37,22 +37,22 @@ namespace YargAccess
                 + ", speed " + Math.Round(gm.SongSpeed * 100) + " %");
 
             lines.Add("Mod settings: " + Try(() =>
-                "Play Style " + (ModSettings.ListenAndRepeat ? "Listen and Repeat" : "Play What You Hear")
-                + ", Call Length " + ModSettings.CallLengthSetting.Value
-                + ", Duck Music " + (ModSettings.DuckMusic.Value ? ModSettings.DuckAmount.Value + "%" : "off")
+                "Play Style " + (AccessSettings.Current.ListenAndRepeat ? "Listen and Repeat" : "Play What You Hear")
+                + ", Call Length " + AccessSettings.Current.CallLength
+                + ", Duck Music " + (AccessSettings.Current.DuckMusic ? AccessSettings.Current.DuckAmount + "%" : "off")
                 + ", Look-ahead " + CueLead.Describe(false)
                 + ", Drums Look-ahead " + CueLead.Describe(true)
-                + ", Beat Ticks " + OnOff(ModSettings.BeatTicks.Value)
-                + ", Note Sound Key " + (ModSettings.FollowSongKey ? "follows the song" : "same for every song")
-                + ", Held Note Sound " + (ModSettings.NoiseHolds ? "noise" : "tone")
-                + ", Cue Repeated Notes " + OnOff(ModSettings.CueRepeats.Value)
-                + ", hit bar " + (ModSettings.LaneLeadIn ? "lane lead-in " + ModSettings.LeadInSeconds * 1000 + " ms from " + ModSettings.LeadInStartPercent + "%, noise " + ModSettings.LeadInNoisePercent + "%, click " + (ModSettings.LeadInClickInLane ? "in lane" : "centred") : "classic sweep")
-                + ", Mono Sound " + OnOff(ModSettings.MonoCues.Value)
-                + ", Announce Time Signatures " + OnOff(ModSettings.TimeSignatureSpeech.Value)
-                + ", Pitch Guide " + OnOff(ModSettings.PitchGuide.Value)
-                + ", Pitch Feedback " + OnOff(ModSettings.PitchFeedback.Value)
-                + ", Speech During Songs " + ModSettings.InSongSpeech.Value
-                + ", cues master volume " + ModSettings.CueVolume.Value
+                + ", Beat Ticks " + OnOff(AccessSettings.Current.BeatTicks)
+                + ", Note Sound Key " + (AccessSettings.Current.FollowSongKey ? "follows the song" : "same for every song")
+                + ", Held Note Sound " + (AccessSettings.Current.NoiseHolds ? "noise" : "tone")
+                + ", Cue Repeated Notes " + OnOff(AccessSettings.Current.CueRepeats)
+                + ", hit bar " + (AccessSettings.Current.LaneLeadIn ? "lane lead-in " + AccessSettings.Current.LeadInSeconds * 1000 + " ms from " + AccessSettings.Current.LeadInStartPercent + "%, noise " + AccessSettings.Current.LeadInNoisePercent + "%, click " + (AccessSettings.Current.LeadInClickInLane ? "in lane" : "centred") : "classic sweep")
+                + ", Mono Sound " + OnOff(AccessSettings.Current.MonoCues)
+                + ", Announce Time Signatures " + OnOff(AccessSettings.Current.TimeSignatureSpeech)
+                + ", Pitch Guide " + OnOff(AccessSettings.Current.PitchGuide)
+                + ", Pitch Feedback " + OnOff(AccessSettings.Current.PitchFeedback)
+                + ", Speech During Songs " + AccessSettings.Current.InSongSpeech
+                + ", cues master volume " + AccessSettings.Current.CueVolume
                 + ", BASS global volumes (10000 is full): samples " + Try(() => ManagedBass.Bass.GlobalSampleVolume.ToString())
                 + ", streams " + Try(() => ManagedBass.Bass.GlobalStreamVolume.ToString())
                 + ", output " + Try(() => ManagedBass.Bass.Volume.ToString("0.00"))));

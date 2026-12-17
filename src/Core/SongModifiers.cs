@@ -74,7 +74,7 @@ namespace YargAccess
         public static int EffectiveCallLength(string hash)
         {
             int own = CallLength(hash);
-            return own > 0 ? own : ModSettings.CallLength;
+            return own > 0 ? own : AccessSettings.ForPlayerOne().CallLength;
         }
 
         // This song's key for the note sounds as tonic * 2 + (1 for minor), or -1 to follow the song.

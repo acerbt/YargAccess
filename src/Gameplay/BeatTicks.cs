@@ -27,7 +27,7 @@ namespace YargAccess
 
         public static void Tick()
         {
-            if (ModSettings.BeatTicks == null || !ModSettings.BeatTicks.Value) return;
+            if (!AccessSettings.Current.BeatTicks) return;
             if (!CuePlayer.Ready || !CueBank.EnsureLoaded()) return;
             try
             {
@@ -37,12 +37,12 @@ namespace YargAccess
                     _gm = UnityEngine.Object.FindObjectOfType<GameManager>();
                     if (_gm == null) return;
                 }
-                if (_ticks != null && _bySignature != ModSettings.BeatBySignature) _ticks = null;
+                if (_ticks != null && _bySignature != AccessSettings.Current.BeatBySignature) _ticks = null;
                 if (_ticks == null)
                 {
                     var chart = _gm.Chart;
                     if (chart == null) return;
-                    _bySignature = ModSettings.BeatBySignature;
+                    _bySignature = AccessSettings.Current.BeatBySignature;
                     _ticks = Build(chart.SyncTrack, _bySignature, SongSeconds());
                     _lastTime = double.NaN;
                 }

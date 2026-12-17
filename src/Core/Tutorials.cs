@@ -20,7 +20,7 @@ namespace YargAccess
         class TutorialPage
         {
             public string Key, Hear, Repeat;
-            public string Value => Repeat != null && ModSettings.ListenAndRepeat ? Repeat : Hear;
+            public string Value => Repeat != null && AccessSettings.ForPlayerOne().ListenAndRepeat ? Repeat : Hear;
         }
 
         class Tutorial
@@ -174,12 +174,12 @@ namespace YargAccess
         static string DeviceText(string s)
         {
             if (s.IndexOf('{') < 0) return s;
-            bool repeat = ModSettings.ListenAndRepeat;
-            bool followKey = ModSettings.FollowSongKey;
+            bool repeat = AccessSettings.ForPlayerOne().ListenAndRepeat;
+            bool followKey = AccessSettings.ForPlayerOne().FollowSongKey;
             return s
                 .Replace("{practice}", PracticeText)
                 .Replace("{vocalpractice}", VocalPracticeText)
-                .Replace("{style}", ModSettings.PlayStyleName)
+                .Replace("{style}", AccessSettings.ForPlayerOne().PlayStyleName)
                 .Replace("{practicerepeat}", repeat ? Loc.T(" With Listen and Repeat on, the practice teaches that play style: each note plays as a call after the listen sound, you play it back when the your-turn sound ends, and two patterns come last.") : "")
                 .Replace("{practicerepeatvocals}", repeat ? Loc.T(" With Listen and Repeat on, the percussion note plays as a call to play back, and a pattern of knocks comes last.") : "")
                 .Replace("{device}", P(Loc.T("keyboard"), Loc.T("controller"), Loc.T("guitar")))
@@ -227,8 +227,8 @@ namespace YargAccess
                     : Loc.T("The Look-ahead is a note value, so it gets longer as the song slows down."))
                 .Replace("{lookahead}", LookAheadText(false))
                 .Replace("{drumlookahead}", LookAheadText(true))
-                .Replace("{holdsahead}", ModSettings.HoldReleasesFollowLookAhead ? Loc.T(" A held note's tone stops before the end of the hold, as far ahead of it as the note's sound plays ahead of the hit. That is not the signal to let go. Keep the fret down until the Let go chimes play.") : "")
-                .Replace("{keyholdsahead}", ModSettings.HoldReleasesFollowLookAhead ? Loc.T(" A held key's tone stops before the end of the hold, as far ahead of it as the note's sound plays ahead of the hit. That is not the signal to let go. Keep the key down until the Let go chimes play.") : "")
+                .Replace("{holdsahead}", AccessSettings.ForPlayerOne().HoldReleasesFollowLookAhead ? Loc.T(" A held note's tone stops before the end of the hold, as far ahead of it as the note's sound plays ahead of the hit. That is not the signal to let go. Keep the fret down until the Let go chimes play.") : "")
+                .Replace("{keyholdsahead}", AccessSettings.ForPlayerOne().HoldReleasesFollowLookAhead ? Loc.T(" A held key's tone stops before the end of the hold, as far ahead of it as the note's sound plays ahead of the hit. That is not the signal to let go. Keep the key down until the Let go chimes play.") : "")
                 .Replace("{yellow}", P("3", "Y", Loc.T("Yellow")))
                 .Replace("{blue}", P("4", "X", Loc.T("Blue")))
                 .Replace("{orange}", P("5", "LB", Loc.T("Orange")))

@@ -15,7 +15,7 @@ namespace YargAccess.Patches
         {
             try
             {
-                if (__instance == null || ModSettings.InSongSpeech == null || ModSettings.InSongSpeech.Value != "all") return;
+                if (__instance == null || AccessSettings.Current.InSongSpeech != "all") return;
                 var f = AccessTools.Field(typeof(SongInfoText), "_text");
                 var t = f != null ? f.GetValue(__instance) as TMP_Text : null;
                 if (t == null) return;

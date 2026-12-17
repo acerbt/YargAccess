@@ -56,7 +56,7 @@ namespace YargAccess.Audio
                 }
 
                 // Mono Sound: every cue in the centre.
-                if (ModSettings.MonoCues != null && ModSettings.MonoCues.Value) pan = 0f;
+                if (AccessSettings.Current.MonoCues) pan = 0f;
                 Bass.ChannelSetAttribute(channel, ChannelAttribute.Pan, Clamp(pan, -1f, 1f));
                 Bass.ChannelSetAttribute(channel, ChannelAttribute.Volume, Scaled(volume));
                 if (!Bass.ChannelPlay(channel, false))

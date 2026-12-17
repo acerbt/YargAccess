@@ -51,7 +51,7 @@ namespace YargAccess
 
             bool inGameplay = GameplayContext.InGameplay;
             bool paused = inGameplay && GameplayContext.Paused;
-            PresetRuntime.Tick(inGameplay);
+            AccessSettings.Tick();
 
             if (inGameplay) UnboundStartPause();
             if (inGameplay && !paused) { HelpList.Reset(); SettingsPanel.Reset(); SongKey.Tick(); HighwaySound.Tick(); DrumSound.Tick(); ProKeysSound.Tick(); VocalSound.Tick(); BeatTicks.Tick(); TimeSignatureSpeech.Tick(); ListenRepeat.Tick(); PracticeAssist.TickInSong(); GameplayContext.WatchReplayEnd(); ReplayControls.Tick(); return; }

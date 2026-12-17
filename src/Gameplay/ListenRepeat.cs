@@ -60,8 +60,9 @@ namespace YargAccess
                 if (replay != null && !(state.PlayingWithReplay && IsLive(profile))) return ReadClip(replay.FilePath, drums);
             }
             catch { }
-            if (ModSettings.ListenAndRepeat || !ModSettings.ClipLargerBars || !CueLead.IsBar(drums) || !IsPlayerOne(profile)) return 0;
-            return CueLead.Count(drums);
+            var mine = AccessSettings.For(profile);
+            if (mine.ListenAndRepeat || !mine.ClipLargerBars || !CueLead.IsBar(drums, mine) || !IsPlayerOne(profile)) return 0;
+            return CueLead.Count(drums, mine);
         }
 
         static int ReadClip(string replayPath, bool drums)
@@ -175,7 +176,7 @@ namespace YargAccess
             }
             catch { }
             // With others playing, only player one's part is cut; everyone else plays the whole chart.
-            if (!ModSettings.ListenAndRepeat || !IsPlayerOne(profile)) return 0;
+            if (!AccessSettings.For(profile).ListenAndRepeat || !IsPlayerOne(profile)) return 0;
             // A call length set for this song on the difficulty screen comes before the setting.
             return SongModifiers.EffectiveCallLength(SongModifiers.CurrentHash);
         }
@@ -773,7 +774,7 @@ namespace YargAccess
             if (mixer == null) return;
             if (!ReferenceEquals(mixer, _duckMixer)) { _duckMixer = mixer; _duckApplied = 1.0; }
             double depth = 0;
-            if (ModSettings.DuckMusic != null && ModSettings.DuckMusic.Value)
+            if (AccessSettings.Current.DuckMusic)
             {
                 double ramp = DuckRamp * speed;
                 foreach (var g in _calls)
@@ -785,7 +786,7 @@ namespace YargAccess
                     depth = Math.Max(depth, Math.Min(1.0, d));
                 }
             }
-            double amount = ModSettings.DuckAmount != null ? ModSettings.DuckAmount.Value / 100.0 : 0.5;
+            double amount = AccessSettings.Current.DuckAmount / 100.0;
             double level = 1.0 - amount * depth;
             if (Math.Abs(level - _duckApplied) < 0.002) return;
             _duckApplied = level;

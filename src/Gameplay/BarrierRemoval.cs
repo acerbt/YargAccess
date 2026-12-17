@@ -30,13 +30,15 @@ namespace YargAccess
         static readonly Dictionary<Guid, Mods> _used = new Dictionary<Guid, Mods>();
         static FieldInfo _guitarFlags;
 
-        static Mods Live()
+        // The settings of this player's own preset (Global when they have none).
+        static Mods Live(YargProfile profile)
         {
+            var mine = AccessSettings.For(profile);
             return new Mods
             {
-                NoHolds = ModSettings.NoHoldsOn,
-                Simultaneous = ModSettings.NoSimultaneousMode,
-                Frequency = ModSettings.ReducedFrequencyLevel
+                NoHolds = mine.NoHolds,
+                Simultaneous = mine.NoSimultaneousMode,
+                Frequency = mine.ReducedFrequencyLevel
             };
         }
 
@@ -52,7 +54,7 @@ namespace YargAccess
             }
             catch { }
             if (!ListenRepeat.IsPlayerOne(profile)) return default(Mods);
-            return Live();
+            return Live(profile);
         }
 
         static Mods Read(string replayPath, YargProfile profile)

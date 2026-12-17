@@ -116,6 +116,7 @@ namespace YargAccess
                 File.WriteAllText(temp, sb.ToString(), new UTF8Encoding(false));
                 if (File.Exists(path)) File.Delete(path);
                 File.Move(temp, path);
+                AccessSettings.Invalidate();
             }
             catch (Exception ex) { ModLog.Warn("ProfileBindings.Save", ex); }
         }

@@ -19,12 +19,22 @@ namespace YargAccess
         public const string PresetId = "Preset";
         public const string CopyId = "PresetCopy";
         public const string DeleteId = "PresetDelete";
+        public const string UseGlobalId = "PresetUseGlobal";
+        public const string RestoreId = "PresetRestore";
         public const string ProfileChoiceId = "ProfileChoice";
         public const string ProfilePresetId = "ProfilePreset";
 
         const string Prefix = "YargAccess";
-        // The three rows above the Category row.
-        public static readonly string[] TopKeys = { Prefix + PresetId, Prefix + CopyId, Prefix + DeleteId };
+        // The rows above the Category row: the Preset dropdown and its actions. Restore Global Backup is there once there is a backup.
+        public static IReadOnlyList<string> TopKeys
+        {
+            get
+            {
+                var list = new List<string> { Prefix + PresetId, Prefix + CopyId, Prefix + DeleteId, Prefix + UseGlobalId };
+                if (PresetStore.HasGlobalBackup) list.Add(Prefix + RestoreId);
+                return list;
+            }
+        }
 
         static string _chosenId = AccPreset.GlobalId;
         // The preset being edited, or null for Global (and for a preset that is gone).
@@ -100,10 +110,10 @@ namespace YargAccess
         // In a song with a preset in effect the editor starts on that preset, so what is on screen is what is playing.
         static void SyncToSong()
         {
-            if (_syncedToken == PresetRuntime.Token) return;
-            _syncedToken = PresetRuntime.Token;
-            string active = PresetRuntime.ActiveId;
-            if (active != null && active != _chosenId) Choose(active, false);
+            if (_syncedToken == AccessSettings.Changes) return;
+            _syncedToken = AccessSettings.Changes;
+            var now = AccessSettings.Current;
+            if (!now.IsGlobal && now.Id != _chosenId) Choose(now.Id, false);
         }
 
         // What the Preset for this profile row shows: the preset the chosen profile is bound to.
@@ -122,8 +132,8 @@ namespace YargAccess
             ProfileBindings.Set(_profileId, name, presetId);
         }
 
-        // Chooses what the rows below edit. Global lifts the song's overlay (if there is one) so the live settings are Global's; a
-        // preset puts it back.
+        // Chooses what the rows below edit. Nothing is swapped into the live settings: a preset in effect in a song is read from its
+        // file (AccessSettings), so editing it takes effect at once, and editing Global leaves the song as it is.
         public static void Choose(string id) { Choose(id, true); }
 
         static void Choose(string id, bool refresh)
@@ -135,7 +145,6 @@ namespace YargAccess
                 _chosenId = id;
                 _chosen = p;
                 _shadows.Clear();
-                if (p == null) PresetRuntime.Suspend(); else PresetRuntime.Resume();
                 if (refresh) ModSettings.RebuildTab();
             }
             catch (Exception ex) { ModLog.Warn("PresetView.Choose", ex); }
@@ -207,7 +216,6 @@ namespace YargAccess
                 }
                 _chosen.Set(id, text);
                 if (!PresetStore.Save(_chosen)) MenuAnnouncer.SayShown(Loc.T("The preset could not be saved."));
-                PresetRuntime.LiveChanged(_chosen.Id, id, text);
             }
             catch (Exception ex) { ModLog.Warn("PresetView.Edited", ex); }
         }
@@ -220,8 +228,7 @@ namespace YargAccess
                 var copy = PresetStore.CopyOf(_chosen);
                 if (copy == null) { MenuAnnouncer.SayShown(Loc.T("The preset could not be saved.")); return; }
                 Choose(copy.Id, false);
-                RefreshRows();
-                ModSettings.RebuildTab();
+                Refreshed();
                 MenuAnnouncer.SayShown(Loc.F("Created {0}.", copy.Name));
             }
             catch (Exception ex) { ModLog.Warn("PresetView.Copy", ex); }
@@ -230,6 +237,17 @@ namespace YargAccess
         static string _armed;
         static float _armedUntil;
 
+        // An action that cannot be undone is pressed twice: the first press says what the second will do, and the second, within six
+        // seconds, is the answer. True on the second press.
+        static bool Confirmed(string what, string question)
+        {
+            if (_armed == what && Time.unscaledTime <= _armedUntil) { _armed = null; return true; }
+            _armed = what;
+            _armedUntil = Time.unscaledTime + 6f;
+            MenuAnnouncer.SayShown(question);
+            return false;
+        }
+
         // Delete Preset: pressed twice, as the file is gone for good. Profiles that used it use Global.
         public static void Delete()
         {
@@ -237,22 +255,54 @@ namespace YargAccess
             {
                 if (!CanDelete) { MenuAnnouncer.SayShown(Loc.T("Only a preset you made can be deleted.")); return; }
                 string name = _chosen.Name, id = _chosen.Id;
-                if (_armed != id || Time.unscaledTime > _armedUntil)
-                {
-                    _armed = id;
-                    _armedUntil = Time.unscaledTime + 6f;
-                    MenuAnnouncer.SayShown(Loc.F("Press again to delete {0}.", name));
-                    return;
-                }
-                _armed = null;
-                PresetRuntime.Forget(id);
+                if (!Confirmed("delete:" + id, Loc.F("Press again to delete {0}.", name))) return;
                 if (!PresetStore.Delete(_chosen)) { MenuAnnouncer.SayShown(Loc.T("The preset could not be deleted.")); return; }
                 Choose(AccPreset.GlobalId, false);
-                RefreshRows();
-                ModSettings.RebuildTab();
+                Refreshed();
                 MenuAnnouncer.SayShown(Loc.F("Deleted {0}.", name));
             }
             catch (Exception ex) { ModLog.Warn("PresetView.Delete", ex); }
+        }
+
+        // Use Preset as Global: Global is saved as the backup, then takes every value of the chosen preset.
+        public static void UseAsGlobal()
+        {
+            try
+            {
+                if (_chosen == null) { MenuAnnouncer.SayShown(Loc.T("Choose a preset first: Global is already Global.")); return; }
+                string name = _chosen.Name;
+                if (!Confirmed("useglobal:" + _chosen.Id, Loc.F("Press again to make Global match {0}. The current Global is saved first.", name))) return;
+                if (!PresetStore.WriteGlobalBackup()) { MenuAnnouncer.SayShown(Loc.T("The current Global could not be saved, so nothing was changed.")); return; }
+                ModSettings.ApplyPresetToGlobal(_chosen);
+                Refreshed();
+                MenuAnnouncer.SayShown(Loc.F("Global now has the settings of {0}. The old Global is saved: Restore Global Backup brings it back.", name));
+            }
+            catch (Exception ex) { ModLog.Warn("PresetView.UseAsGlobal", ex); }
+        }
+
+        // Restore Global Backup: swaps Global with the saved one, so doing it again undoes it.
+        public static void RestoreBackup()
+        {
+            try
+            {
+                var saved = PresetStore.ReadGlobalBackup();
+                if (saved == null) { MenuAnnouncer.SayShown(Loc.T("There is no saved Global.")); return; }
+                if (!Confirmed("restore", Loc.T("Press again to restore the saved Global. The current Global is saved in its place."))) return;
+                var now = PresetStore.SnapshotGlobal();
+                ModSettings.ApplyPresetToGlobal(saved);
+                PresetStore.WriteGlobalBackup(now);
+                Refreshed();
+                MenuAnnouncer.SayShown(Loc.T("Global is back as it was saved. What it was is now the backup."));
+            }
+            catch (Exception ex) { ModLog.Warn("PresetView.RestoreBackup", ex); }
+        }
+
+        // The presets, Global or the backup changed: the dropdown, the rows on screen and the panel's list are brought up to date.
+        static void Refreshed()
+        {
+            RefreshRows();
+            ModSettings.RebuildTab();
+            SettingsPanel.RefreshList();
         }
     }
 }

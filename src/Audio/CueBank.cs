@@ -294,10 +294,10 @@ namespace YargAccess.Audio
                     int midi = f == 0 ? green - 12 : sc.Tones[f - 1];
                     double hz = Synth.MidiToHz(midi);
                     // Note Decay, Glide Distance, Glide Time and the tap clicks are set in Sound Design.
-                    double dec = ModSettings.NoteDecaySeconds, glide = ModSettings.GlideSeconds;
-                    double lowHz = hz * Math.Pow(2, -ModSettings.GlideSemitones / 12.0), highHz = hz * Math.Pow(2, ModSettings.GlideSemitones / 12.0);
-                    double gap = ModSettings.TapGapSeconds;
-                    bool pre = ModSettings.PreemptiveTaps.Value;
+                    double dec = AccessSettings.Current.NoteDecaySeconds, glide = AccessSettings.Current.GlideSeconds;
+                    double lowHz = hz * Math.Pow(2, -AccessSettings.Current.GlideSemitones / 12.0), highHz = hz * Math.Pow(2, AccessSettings.Current.GlideSemitones / 12.0);
+                    double gap = AccessSettings.Current.TapGapSeconds;
+                    bool pre = AccessSettings.Current.PreemptiveTaps;
                     float[] tapKnock = TapKnock(f, gap), tapTone = null;
                     strike = Shaped("fivefret", () => Synth.Tone(hz, Math.Max(0.30, 3 * dec), 0.002, dec, 0.8, 0.5));
                     hammer = Shaped("fivefret", () => Synth.Slur(lowHz, hz, Math.Max(0.32, glide + 2.2 * dec), glide, 0.004, dec, 0.3, 0.5));
@@ -308,7 +308,7 @@ namespace YargAccess.Audio
                     // always with the note, so it is not heard first and taken for a strum note.
                     tap = Synth.Overlay(tapKnock, tapTone, pre ? gap : 0);
                     // Held Note Sound: a hiss with no pitch (the default), or the fret's pitch held.
-                    hold = ModSettings.NoiseHolds ? HoldHiss(f) : Shaped("fivefret", () => Synth.Loop(hz, 0.5, 0.2));
+                    hold = AccessSettings.Current.NoiseHolds ? HoldHiss(f) : Shaped("fivefret", () => Synth.Loop(hz, 0.5, 0.2));
                     var hit = Hit(midi, 45 + f);
                     _strike[f] = CuePlayer.Load(strike);
                     _hammer[f] = CuePlayer.Load(hammer);
@@ -402,7 +402,7 @@ namespace YargAccess.Audio
             string[] cyms = { "cymyellow", "cymblue", "cymgreen" };
             for (int i = 0; i < cyms.Length; i++)
             {
-                double level = ModSettings.ShimmerLevel;
+                double level = AccessSettings.Current.ShimmerLevel;
                 int cym = i;
                 var body = Shaped("drums", () => Synth.Tone(Synth.MidiToHz(sc.Tones[cym + 1] + 12), 0.4, 0.002, 0.14, 0.4, 0.42));
                 // Cymbal Shimmer Level scales the noise: 1 is the original level, 0 leaves only the tone.
@@ -431,7 +431,7 @@ namespace YargAccess.Audio
 
         // How long before its cue time a tap's sound starts: its first knock comes that much before the note, whose
         // tone and second knock land on the cue time. 0 with Preemptive Taps off, where the sound starts on the note.
-        public static double TapPreRoll => ModSettings.PreemptiveTaps.Value ? ModSettings.TapGapSeconds : 0;
+        public static double TapPreRoll => AccessSettings.Current.PreemptiveTaps ? AccessSettings.Current.TapGapSeconds : 0;
 
         // A tap's two knocks: a low one, then a high one the gap later.
         static float[] TapKnock(int f, double gap)
@@ -443,11 +443,11 @@ namespace YargAccess.Audio
             return Synth.Overlay(low, high, gap);
         }
 
-        // Builds one sound in the waveform chosen for its group (see ModSettings.WaveFor).
+        // Builds one sound in the waveform chosen for its group (see AccessSettings.Current.WaveFor).
         static T Shaped<T>(string group, Func<T> make)
         {
             var before = Synth.Shape;
-            Synth.Shape = ModSettings.WaveFor(group);
+            Synth.Shape = AccessSettings.Current.WaveFor(group);
             try { return make(); }
             finally { Synth.Shape = before; }
         }
@@ -489,11 +489,11 @@ namespace YargAccess.Audio
 
         static float[] KeyStrike(int midi)
         {
-            double dec = ModSettings.NoteDecaySeconds * 1.1;
+            double dec = AccessSettings.Current.NoteDecaySeconds * 1.1;
             return Shaped("prokeys", () => Synth.Tone(Synth.MidiToHz(midi), Math.Max(0.32, 2.9 * dec), 0.002, dec, 0.7, 0.5));
         }
         // A held key hisses too (Held Note Sound on Noise), brighter for higher keys, or holds its pitch.
-        static float[] KeyHold(int midi) => ModSettings.NoiseHolds
+        static float[] KeyHold(int midi) => AccessSettings.Current.NoiseHolds
             ? Synth.NoiseLoop(800 * Math.Pow(2, (midi - 60) / 16.0), 0.13, 200 + midi % 40)
             : Shaped("prokeys", () => Synth.Loop(Synth.MidiToHz(midi), 0.5, 0.18));
 
@@ -626,7 +626,7 @@ namespace YargAccess.Audio
 
         static float[] Pad(int midi, double bright)
         {
-            double dec = ModSettings.DrumDecaySeconds;
+            double dec = AccessSettings.Current.DrumDecaySeconds;
             return Shaped("drums", () => Synth.Tone(Synth.MidiToHz(midi), Math.Max(0.22, 3.1 * dec), 0.002, dec, bright, 0.5));
         }
 
@@ -774,9 +774,9 @@ namespace YargAccess.Audio
         public static int PlayLeadIn(double hz, float pan, double seconds, float volume)
         {
             if (!EnsureLoaded()) return 0;
-            int startPct = ModSettings.LeadInStartPercent;
-            int noisePct = ModSettings.LeadInNoisePercent;
-            string sig = startPct + ":" + noisePct + ":" + ModSettings.WaveFor("hit");
+            int startPct = AccessSettings.Current.LeadInStartPercent;
+            int noisePct = AccessSettings.Current.LeadInNoisePercent;
+            string sig = startPct + ":" + noisePct + ":" + AccessSettings.Current.WaveFor("hit");
             if (sig != _leadInSig)
             {
                 foreach (var h in _leadIns.Values) CuePlayer.Free(h);
@@ -801,9 +801,9 @@ namespace YargAccess.Audio
             if (!EnsureLoaded()) return 0;
             double padHz;
             if (!_padHz.TryGetValue(padId, out padHz)) return 0;
-            int startPct = ModSettings.DrumLeadInStartPercent;
-            int noisePct = ModSettings.DrumLeadInNoisePercent;
-            string sig = startPct + ":" + noisePct + ":" + ModSettings.WaveFor("hit");
+            int startPct = AccessSettings.Current.DrumLeadInStartPercent;
+            int noisePct = AccessSettings.Current.DrumLeadInNoisePercent;
+            string sig = startPct + ":" + noisePct + ":" + AccessSettings.Current.WaveFor("hit");
             if (sig != _drumLeadInSig)
             {
                 foreach (var h in _drumLeadIns.Values) CuePlayer.Free(h);

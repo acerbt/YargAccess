@@ -56,40 +56,19 @@ namespace YargAccess
         public static ToggleSetting NoHolds { get; private set; }
         public static NamedDropdown NoSimultaneous { get; private set; }
         public static NamedDropdown ReducedFrequency { get; private set; }
-        public static bool NoHoldsOn => NoHolds != null && NoHolds.Value;
-        public static int NoSimultaneousMode => NoSimultaneous == null ? 0 : NoSimultaneous.Value == "high" ? 1 : NoSimultaneous.Value == "low" ? 2 : 0;
-        public static int ReducedFrequencyLevel => ReducedFrequency == null ? 0 : ReducedFrequency.Value == "light" ? 1 : ReducedFrequency.Value == "medium" ? 2 : ReducedFrequency.Value == "heavy" ? 3 : 0;
-        public static bool ClipLargerBars => LargerBars != null && LargerBars.Value == "clip";
         public static NamedDropdown LookAheadCount { get; private set; }
         public static NamedDropdown DrumLookAheadCount { get; private set; }
 
         public static bool ListenAndRepeat => PlayStyle != null && PlayStyle.Value == "repeat";
-        public static string PlayStyleName => PlayStyle != null ? PlayStyle.ValueToString(PlayStyle.Value) : "";
-        public static int CallLength
-        {
-            get
-            {
-                int n;
-                return CallLengthSetting != null && int.TryParse(CallLengthSetting.Value, out n) && n > 0 ? n : 2;
-            }
-        }
         public static ToggleSetting CueRepeats { get; private set; }
         // Note Sound Key: "fixed" (A minor pentatonic for every song) or "song" (follow the song's key).
         public static NamedDropdown CueKey { get; private set; }
-        public static bool FollowSongKey => CueKey != null && CueKey.Value == "song";
         // Held Note Sound: "noise" (a hiss, no pitch) or "tone" (the note's pitch held).
         public static NamedDropdown HoldSound { get; private set; }
         public static NamedDropdown LoudnessBalance { get; private set; }
-        // How much the pitched cues are levelled for how loud they seem: 0 off, 0.5 gentle, 1 strong.
-        public static double LoudnessBalanceAmount => LoudnessBalance == null ? 0.0 : LoudnessBalance.Value == "strong" ? 1.0 : LoudnessBalance.Value == "gentle" ? 0.5 : 0.0;
-        public static bool NoiseHolds => HoldSound == null || HoldSound.Value != "tone";
         public static ToggleSetting BeatTicks { get; private set; }
         public static NamedDropdown BeatInterval { get; private set; }
-        public static bool BeatBySignature => BeatInterval != null && BeatInterval.Value == "signature";
         public static ToggleSetting MonoCues { get; private set; }
-        // A hold's tone stops one Look-ahead before the end of the hold, as it started one Look-ahead before the note.
-        // Always on in Play What You Hear (it used to be a setting); Listen and Repeat is not changed.
-        public static bool HoldReleasesFollowLookAhead => !ListenAndRepeat;
         // The hit bar cue: Classic sweep or Lane lead-in (Play What You Hear only; Listen and Repeat keeps the classic sweep).
         public static NamedDropdown HitBarCue { get; private set; }
         // The drum hit bar sound: Off, one Click for every pad, or a sound for each Pad.
@@ -113,65 +92,14 @@ namespace YargAccess
         static NamedDropdown _noteDecay, _glideDistance, _glideTime, _tapGap, _drumDecay, _shimmer;
         public static ToggleSetting PreemptiveTaps { get; private set; }
         static int IntOf(NamedDropdown d, int fallback) { int n; return d != null && int.TryParse(d.Value, out n) ? n : fallback; }
-        public static double NoteDecaySeconds => IntOf(_noteDecay, 100) / 1000.0;
-        public static int GlideSemitones => IntOf(_glideDistance, 12);
-        public static double GlideSeconds => IntOf(_glideTime, 100) / 1000.0;
-        public static double TapGapSeconds => IntOf(_tapGap, 50) / 1000.0;
-        public static double DrumDecaySeconds => IntOf(_drumDecay, 70) / 1000.0;
-        public static double ShimmerLevel => IntOf(_shimmer, 100) / 100.0;
 
-        // The waveform for a group of sounds: regular, sine, triangle, square or saw. A group left on
-        // "default" follows Default Waveform, so one change moves every such group.
-        public static string WaveFor(string group)
-        {
-            NamedDropdown d;
-            string v = _waves.TryGetValue(group, out d) ? d.Value : "default";
-            if (v == "default") v = DefaultWave != null ? DefaultWave.Value : "regular";
-            return v;
-        }
         public static NamedDropdown LeadInClick { get; private set; }
-        // The click that cuts off a lane lead-in: in the centre, or in the note's lane.
-        public static bool LeadInClickInLane => LeadInClick != null && LeadInClick.Value == "lane";
-        public static int LeadInNoisePercent
-        {
-            get { int n; return LeadInNoise != null && int.TryParse(LeadInNoise.Value, out n) ? n : 0; }
-        }
-        public static bool DrumLaneLeadIn => DrumHitBarCue != null && DrumHitBarCue.Value == "lane" && !ListenAndRepeat;
-        // The hit bar sound also plays when only the lane lead-in is on, as the click that cuts it off.
-        public static bool DrumHitBarOn => DrumHitBar != null && (DrumHitBar.Value != "off" || DrumLaneLeadIn) && !ListenAndRepeat;
-        public static int DrumLeadInStartPercent
-        {
-            get { int n; return DrumLeadInStart != null && int.TryParse(DrumLeadInStart.Value, out n) ? n : 20; }
-        }
-        public static int DrumLeadInNoisePercent
-        {
-            get { int n; return DrumLeadInNoise != null && int.TryParse(DrumLeadInNoise.Value, out n) ? n : 0; }
-        }
-        public static double DrumLeadInSeconds
-        {
-            get { int n; return (DrumLeadInLength != null && int.TryParse(DrumLeadInLength.Value, out n) ? n : 300) / 1000.0; }
-        }
-        public static string DrumLeadInKey => (DrumLaneLeadIn ? "lane" : "off") + ":" + DrumLeadInStartPercent + ":" + (int) Math.Round(DrumLeadInSeconds * 1000);
-        public static bool DrumHitBarPerPad => DrumHitBar != null && DrumHitBar.Value == "pad";
-        public static bool LaneLeadIn => HitBarCue != null && HitBarCue.Value == "lane" && !ListenAndRepeat;
-        public static int LeadInStartPercent
-        {
-            get { int n; return LeadInStart != null && int.TryParse(LeadInStart.Value, out n) ? n : 20; }
-        }
-        public static double LeadInSeconds
-        {
-            get { int n; return (LeadInLength != null && int.TryParse(LeadInLength.Value, out n) ? n : 300) / 1000.0; }
-        }
-        // Changes when anything the lead-ins are scheduled or made from changes.
-        public static string LeadInKey => (LaneLeadIn ? "lane" : "classic") + ":" + LeadInStartPercent + ":" + (int) Math.Round(LeadInSeconds * 1000);
         public static ToggleSetting TimeSignatureSpeech { get; private set; }
         public static ToggleSetting PitchGuide { get; private set; }
         public static ToggleSetting PitchFeedback { get; private set; }
 
         public static SliderSetting CueVolume { get; private set; }
 
-        public static double LookAheadSeconds => CueLead.NominalSeconds(false);
-        public static double DrumLookAheadSeconds => CueLead.NominalSeconds(true);
 
 
         public static Page GlossaryPage => _glossaryPage;
@@ -475,7 +403,7 @@ namespace YargAccess
 
             var drumHitBar = _category.CreateEntry("DrumHitBar", "off");
             if (drumHitBar.Value != "off" && drumHitBar.Value != "click" && drumHitBar.Value != "pad") drumHitBar.Value = "off";
-            DrumHitBar = new NamedDropdown(drumHitBar.Value, v => { drumHitBar.Value = v; Save(); Audio.CueBank.PlayDrumHitBarPreview(v); });
+            DrumHitBar = new NamedDropdown(drumHitBar.Value, v => { drumHitBar.Value = v; Save(); if (!Bulk) Audio.CueBank.PlayDrumHitBarPreview(v); });
             DrumHitBar.Add("off", Loc.T("Off"));
             DrumHitBar.Add("click", Loc.T("Click"));
             DrumHitBar.Add("pad", Loc.T("Per pad"));
@@ -616,7 +544,8 @@ namespace YargAccess
             CueVolume = new SliderSetting(Clamp100(all.Value), 0f, 100f, v =>
             {
                 all.Value = v;
-                Audio.CueBank.MasterVolume = v / 100f;
+                // The cue bank follows the settings in effect (a player's preset in a song), not this live setting alone.
+                ApplyEffects(new[] { "CueVolume" });
                 Save();
                 PlayPreview(SoundPreview.Value);
             });
@@ -635,7 +564,7 @@ namespace YargAccess
                 var slider = new SliderSetting(Clamp100(pref.Value), 0f, 100f, v =>
                 {
                     pref.Value = v;
-                    cue.Volume = v / 100f;
+                    ApplyEffects(new[] { "Volume_" + cue.Id });
                     Save();
                     PlayPreview(cue.Id);
                 });
@@ -654,6 +583,12 @@ namespace YargAccess
             AddTopAction(PresetView.DeleteId, Loc.T("Delete Preset"),
                 Loc.T("Deletes the chosen preset for good: press it twice. Profiles that used it play with Global. Global and the built-in presets cannot be deleted."),
                 () => Loc.F("{0} to delete", Keys.Ok), PresetView.Delete);
+            AddTopAction(PresetView.UseGlobalId, Loc.T("Use Preset as Global"),
+                Loc.T("Makes Global match the chosen preset: every setting Global has takes the preset's value. Global is saved first as a backup, so Restore Global Backup, which appears once there is one, can bring it back. Press it twice."),
+                () => Loc.F("{0} to use as Global", Keys.Ok), PresetView.UseAsGlobal);
+            AddTopAction(PresetView.RestoreId, Loc.T("Restore Global Backup"),
+                Loc.T("Puts back the Global that was saved before a preset was used as Global. It swaps: the Global you have now becomes the backup, so restoring again undoes it. Press it twice."),
+                () => Loc.F("{0} to restore", Keys.Ok), PresetView.RestoreBackup);
             Register(PresetView.ProfileChoiceId, Loc.T("Profile"), Loc.T("Which profile the Accessibility Preset row below is for."), PresetView.ProfileSetting);
             Register(PresetView.ProfilePresetId, Loc.T("Accessibility Preset"),
                 Loc.T("The preset this profile plays with: Global, a built-in preset or one you made. A profile that is not given one plays with Global. It takes effect from the next song, and for now only player one's preset is used."),
@@ -661,6 +596,33 @@ namespace YargAccess
             SettingsRegistry.Validate();
             PresetStore.SelfTest();
             PresetDefaults.SelfTest();
+        }
+
+        // Makes Global hold the values of a preset: each setting it lists, else its own default. The live settings are set with their
+        // change handlers, so the values are saved and the sounds follow, but nothing is played and the preferences are written once.
+        // Returns how many settings changed.
+        internal static int ApplyPresetToGlobal(AccPreset p)
+        {
+            var changed = new HashSet<string>(StringComparer.Ordinal);
+            Bulk = true;
+            try
+            {
+                foreach (var e in PresetStore.PresetSettings())
+                {
+                    string want = p.Get(e.Id, null);
+                    if (want == null || !PresetValue.Valid(e.Setting, want)) want = PresetDefaults.Of(e.Id);
+                    if (want == null || !PresetValue.Valid(e.Setting, want)) continue;
+                    if (PresetValue.Current(e.Setting) == want) continue;
+                    PresetValue.Apply(e.Setting, want);
+                    e.Setting.ForceInvokeCallback();
+                    changed.Add(e.Id);
+                }
+            }
+            catch (Exception ex) { ModLog.Warn("ModSettings.ApplyPresetToGlobal", ex); }
+            finally { Bulk = false; }
+            Save();
+            ApplyEffects(changed);
+            return changed.Count;
         }
 
         // A row above the Category row, not one of the category lists (the preset editor's).
@@ -678,8 +640,8 @@ namespace YargAccess
             _actions[Prefix + id] = run;
         }
 
-        // The sound rebuilds and caches a changed value needs, for values put into the live settings without their change handlers
-        // (a preset taking effect or being lifted: PresetRuntime). The handlers do the same for a change made by hand.
+        // The sound rebuilds and caches a changed value needs, for values that change without a change handler running
+        // (the settings in effect changing: AccessSettings.Tick). The handlers do the same for a change made by hand.
         static readonly HashSet<string> _rebuildIds = new HashSet<string>
         {
             "HoldSound", "LoudnessBalance", "DefaultWave", "WaveFiveFret", "WaveProKeys", "WaveDrums", "WaveVocals", "WaveHit",
@@ -694,16 +656,13 @@ namespace YargAccess
                 bool rebuild = false, leadIns = false;
                 foreach (var id in changed)
                 {
-                    if (id == "CueVolume") Audio.CueBank.MasterVolume = CueVolume.Value / 100f;
+                    var now = AccessSettings.Current;
+                    if (id == "CueVolume") Audio.CueBank.MasterVolume = now.CueVolume / 100f;
                     else if (id == "CueKey") ApplyKeyMode();
                     else if (id.StartsWith("Volume_", StringComparison.Ordinal))
                     {
                         string cueId = id.Substring("Volume_".Length);
-                        Option o;
-                        if (!_options.TryGetValue(Prefix + id, out o)) continue;
-                        var slider = o.Setting as SliderSetting;
-                        if (slider == null) continue;
-                        foreach (var c in Audio.CueBank.All) if (c.Id == cueId) c.Volume = slider.Value / 100f;
+                        foreach (var c in Audio.CueBank.All) if (c.Id == cueId) c.Volume = now.Volume(cueId) / 100f;
                     }
                     else if (_rebuildIds.Contains(id)) rebuild = true;
                     else if (id.StartsWith("LeadIn", StringComparison.Ordinal) || id.StartsWith("DrumLeadIn", StringComparison.Ordinal)) leadIns = true;
@@ -725,7 +684,7 @@ namespace YargAccess
 
         static void Redo(string preview)
         {
-            if (_restoring) return;
+            if (_restoring || Bulk) return;
             Audio.CueBank.Rebuild();
             PlayPreview(preview);
         }
@@ -912,7 +871,7 @@ namespace YargAccess
         // Back to A minor pentatonic when the key is the same for every song.
         static void ApplyKeyMode()
         {
-            if (FollowSongKey) return;
+            if (AccessSettings.Current.FollowSongKey) return;
             SongKey.Reset();
             Audio.CueBank.SetKey(9, true);
         }
@@ -963,8 +922,12 @@ namespace YargAccess
             });
         }
 
+        // True while many settings are being set at once (a preset made Global): nothing is saved or played for each one.
+        internal static bool Bulk;
+
         internal static void Save()
         {
+            if (Bulk) return;
             try { _category.SaveToFile(false); }
             catch (Exception ex) { ModLog.Warn("ModSettings save", ex); }
             SettingsAccess.RefreshModLabels();
@@ -974,6 +937,7 @@ namespace YargAccess
         public static void PlayPreview() { PlayPreview(SoundPreview.Value); }
         static void PlayPreview(string id)
         {
+            if (Bulk) return;
             Audio.CuePlayer.Stop(_previewChannel);
             // "hb:" is one of the drum hit bar's own sounds (a pad, the kick or a cymbal), heard as Per pad plays it.
             _previewChannel = id != null && id.StartsWith("hb:") ? Audio.CueBank.PlayDrumHitBarSound(id.Substring(3)) : Audio.CueBank.Play(id);

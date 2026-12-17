@@ -101,7 +101,7 @@ namespace YargAccess
         static bool Visible(string key) { return key == CategoryRow || SettingsGroups.Visible(key); }
 
         // The rows above the category's: the preset editor's (the Preset dropdown, Copy Preset, Delete Preset), then the Category row.
-        static int Head { get { return PresetView.TopKeys.Length + 1; } }
+        static int Head { get { return PresetView.TopKeys.Count + 1; } }
 
         // The top list: the preset editor's rows, the Category dropdown, then the rows of the category it is set to.
         static IReadOnlyList<string> TopList()
@@ -120,6 +120,21 @@ namespace YargAccess
             return cats.Count == 0 ? "" : cats[SettingsGroups.IndexOf(cats)].Title;
         }
 
+        // The top list is made again (a preset or the Global backup came or went), with the cursor where it was.
+        public static void RefreshList()
+        {
+            try
+            {
+                if (!IsOpen || _trail.Count > 0) return;
+                string current = _idx >= 0 && _keys != null && _idx < _keys.Count ? _keys[_idx] : null;
+                SetKeys(TopList());
+                int at = 0;
+                for (int i = 0; current != null && i < _keys.Count; i++) if (_keys[i] == current) at = i;
+                _idx = Mathf.Clamp(at, 0, Mathf.Max(0, _keys.Count - 1));
+            }
+            catch (Exception ex) { ModLog.Warn("SettingsPanel.RefreshList", ex); }
+        }
+
         // Left and Right on the Category dropdown, or the page keys and bumpers from any row of the top list: another
         // category, with the cursor on the dropdown and the row count said.
         static void ChangeCategory(int dir)
@@ -131,7 +146,7 @@ namespace YargAccess
             if (to == at) { Say(CategoryTitle()); return; }
             SettingsGroups.CurrentId = cats[to].Id;
             SetKeys(TopList());
-            _idx = PresetView.TopKeys.Length;
+            _idx = PresetView.TopKeys.Count;
             Say(Loc.F("{0}, {1} settings.", cats[to].Title, _keys.Count - Head));
         }
 

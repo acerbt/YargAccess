@@ -29,8 +29,8 @@ namespace YargAccess
 
         public static void Tick()
         {
-            if (ModSettings.TimeSignatureSpeech == null || !ModSettings.TimeSignatureSpeech.Value) return;
-            if (ModSettings.InSongSpeech != null && ModSettings.InSongSpeech.Value == "off") return;
+            if (!AccessSettings.Current.TimeSignatureSpeech) return;
+            if (AccessSettings.Current.InSongSpeech == "off") return;
             try
             {
                 if (_gm == null)

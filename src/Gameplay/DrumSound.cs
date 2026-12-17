@@ -357,9 +357,9 @@ namespace YargAccess
                 // Lane lead-in: as long as set (real time), shortened to fit after the previous note, with its
                 // peak on the hit. None where notes are too close for it to be heard.
                 e.LeadLen = 0;
-                if (ModSettings.DrumLaneLeadIn && !e.HasCall)
+                if (AccessSettings.Current.DrumLaneLeadIn && !e.HasCall)
                 {
-                    double len = Math.Min(ModSettings.DrumLeadInSeconds * speed, e.Gap);
+                    double len = Math.Min(AccessSettings.Current.DrumLeadInSeconds * speed, e.Gap);
                     if (len / speed >= MinLeadIn) e.LeadLen = len;
                 }
                 e.LeadAt = e.Time - e.LeadLen;
@@ -427,13 +427,13 @@ namespace YargAccess
                 while (_ldi < _leadOrder.Count && _events[_leadOrder[_ldi]].LeadAt <= now)
                 {
                     var e = _events[_leadOrder[_ldi++]];
-                    if (e.Time > now + 0.02 && e.LeadAt > now - 0.05 && ModSettings.DrumLaneLeadIn) PlayLeadIn(e);
+                    if (e.Time > now + 0.02 && e.LeadAt > now - 0.05 && AccessSettings.Current.DrumLaneLeadIn) PlayLeadIn(e);
                 }
                 // The hit bar sound: at the moment each note reaches the hit bar, after its sound ahead.
                 while (_hi < _events.Count && _events[_hi].Time <= now)
                 {
                     var e = _events[_hi++];
-                    if (e.Time > now - 0.05 && ModSettings.DrumHitBarOn && !e.HasCall) HitBar(e);
+                    if (e.Time > now - 0.05 && AccessSettings.Current.DrumHitBarOn && !e.HasCall) HitBar(e);
                 }
                 while (_li < _lanes.Count && _lanes[_li].Cue <= now)
                 {
@@ -518,7 +518,7 @@ namespace YargAccess
             return _lefty ? -pan : pan;
         }
 
-        static string LookKey() => CueLead.Key(true) + "|" + ModSettings.DrumLeadInKey;
+        static string LookKey() => CueLead.Key(true) + "|" + AccessSettings.Current.DrumLeadInKey;
 
         // The lane lead-in of a note: each pad's sound fading in in its lane, cut off by the hit bar sound at the hit.
         static void PlayLeadIn(Event e)
@@ -537,7 +537,7 @@ namespace YargAccess
 
         static void HitBar(Event e)
         {
-            bool perPad = ModSettings.DrumHitBarPerPad;
+            bool perPad = AccessSettings.Current.DrumHitBarPerPad;
             // A repeat of the same pads within a few milliseconds is one sound, as with the sounds ahead.
             bool soon = e.Time - _lastHbTime < MinGap;
             if (soon && (e.Mask & ~_lastHbMask) == 0) return;

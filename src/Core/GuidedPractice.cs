@@ -81,7 +81,7 @@ namespace YargAccess
             _title = title;
             _mode = mode;
             _done = done;
-            _lr = ModSettings.ListenAndRepeat;
+            _lr = AccessSettings.Current.ListenAndRepeat;
             Active = true;
             string device = "";
             try
@@ -926,7 +926,7 @@ namespace YargAccess
 
         static void FiveFret()
         {
-            double lead = ModSettings.LookAheadSeconds;
+            double lead = CueLead.NominalSeconds(false);
             bool kb = PracticeDevices.Device == null && ButtonTest.KeyboardKeys;
             var strum = CueBank.Kind.Strum;
             for (int f = 1; f <= 5; f++) _steps.Add(FretStep(new[] { f }, strum, false, false, kb, lead));
@@ -938,7 +938,7 @@ namespace YargAccess
             _steps.Add(FretStep(new[] { 1 }, strum, true, false, kb, lead));
             _steps.Add(FretStep(new[] { 3 }, strum, false, true, kb, lead));
             _steps.Add(StarStep(kb ? Loc.T("On the keyboard, press Backspace.") : StarHint(GameMode.FiveFretGuitar, 9) ?? KeyboardStill(Loc.T("Backspace"))));
-            if (!ModSettings.ListenAndRepeat) return;
+            if (!AccessSettings.Current.ListenAndRepeat) return;
             _steps.Add(FretPattern(new[] { 0.0, 1, 2, 3 }, new[] { 1, 2, 3, 2 }, true, kb));
             _steps.Add(FretPattern(new[] { 0.0, 1, 1.5, 3 }, new[] { 1, 1, 3, 4 }, false, kb));
         }
@@ -981,7 +981,7 @@ namespace YargAccess
         {
             var names = five ? DrumButtonTest.FiveNames : DrumButtonTest.FourNames;
             var places = five ? FivePlaces : FourPlaces;
-            double lead = _lr ? 0 : ModSettings.DrumLookAheadSeconds;
+            double lead = _lr ? 0 : CueLead.NominalSeconds(true);
             var s = new Step { Lead = lead, Call = _lr };
             s.Sound = () => { foreach (var p in pads) CueBank.PlayDrum(DrumSound.SoundOf(p, five), DrumSound.PanOf(p, five), vol); };
             s.Hit = () => { foreach (var p in pads) CueBank.PlayDrumHit(DrumSound.SoundOf(p, five), DrumSound.PanOf(p, five), 0.9f); };
@@ -1087,7 +1087,7 @@ namespace YargAccess
                 Sound = () => CueBank.PlayFill(1.5, 0.8f),
                 Text = Loc.T("On drums star power turns on in a fill, which comes only while star power is ready. A slow rise plays through the fill and ends on its last note: hit that note to turn star power on. Listen.")
             });
-            if (!ModSettings.ListenAndRepeat) return;
+            if (!AccessSettings.Current.ListenAndRepeat) return;
             _steps.Add(DrumPattern(new[] { 0.0, 1, 2, 3 }, new[] { 0, 1, 0, 1 }, five, true, kb));
             _steps.Add(DrumPattern(new[] { 0.0, 0.5, 1, 2 }, new[] { 0, 0, 1, 2 }, five, false, kb));
         }
@@ -1123,7 +1123,7 @@ namespace YargAccess
 
         static Step KeyStep(int[] keys, bool held, bool star, bool kb, string text)
         {
-            double lead = _lr ? 0 : ModSettings.LookAheadSeconds;
+            double lead = _lr ? 0 : CueLead.NominalSeconds(false);
             var s = new Step { Lead = lead, Riser = !_lr, Length = held ? 1.2 : 0, Call = _lr, Click = _lr };
             s.Sound = () =>
             {
@@ -1185,7 +1185,7 @@ namespace YargAccess
             _steps.Add(KeyStep(new[] { 12 }, true, false, kb, Loc.T("A held note: its sound lasts, then the Let go chimes play.") + " " + (_lr ? Loc.T("When you play it back, hold the key as long as the sound lasted.") : Loc.T("In a song keep the key down until the chimes.")) + " "));
             _steps.Add(KeyStep(new[] { 7 }, false, true, kb, Loc.T("A star power note: the sparkle marks it. Hit every note of a star power phrase to fill the star power bar.") + " "));
             _steps.Add(StarStep(kb ? Loc.T("On the keyboard, press Backspace.") : StarHint(GameMode.ProKeys, 25) ?? KeyboardStill(Loc.T("Backspace"))));
-            if (!ModSettings.ListenAndRepeat) return;
+            if (!AccessSettings.Current.ListenAndRepeat) return;
             _steps.Add(KeyPattern(new[] { 0.0, 1, 2, 3 }, new[] { 0, 4, 7, 12 }, true));
             _steps.Add(KeyPattern(new[] { 0.0, 0.5, 1, 2 }, new[] { 12, 7, 4, 0 }, false));
         }
@@ -1231,7 +1231,7 @@ namespace YargAccess
             });
             _steps.Add(new Step
             {
-                Lead = _lr ? 0 : ModSettings.DrumLookAheadSeconds,
+                Lead = _lr ? 0 : CueLead.NominalSeconds(true),
                 Call = _lr,
                 Sound = () => CueBank.Play("vocalperc"),
                 Hit = () => CueBank.PlayHit(3, 0.8f),
@@ -1252,7 +1252,7 @@ namespace YargAccess
                 Text = Loc.T("The sparkle with a tone means a star power phrase: sing it well to fill the star power bar. Listen.")
             });
             _steps.Add(StarStep(kb ? Loc.T("On the keyboard, press Space.") : StarHint(GameMode.Vocals, 2) ?? KeyboardStill(Loc.T("Space"))));
-            if (!ModSettings.ListenAndRepeat) return;
+            if (!AccessSettings.Current.ListenAndRepeat) return;
             var hit = mic ? Loc.T("Hit or a tap on the microphone") : Loc.T("Hit");
             var h = Loc.T("Hit");
             var perc = PatternStep(new[] { 0.0, 1, 1.5, 2 }, new[] { "hit|mic", "hit|mic", "hit|mic", "hit|mic" }, new[] { h, h, h, h },

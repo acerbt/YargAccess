@@ -27,7 +27,6 @@ namespace YargAccess
         {
             LoggerInstance.Msg("Scene initialized: " + sceneName);
 
-            PresetRuntime.Release();
             PracticeAssist.Reset();
             HelpList.Reset();
             SettingsPanel.Reset();

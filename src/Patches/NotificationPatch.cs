@@ -36,7 +36,7 @@ namespace YargAccess.Patches
         // By the notification's type, not its text: YARG shows the text in its own language.
         static bool ShouldSpeak(TextNotificationType type)
         {
-            var mode = ModSettings.InSongSpeech != null ? ModSettings.InSongSpeech.Value : "important";
+            var mode = AccessSettings.Current.InSongSpeech;
             if (mode == "off") return false;
             if (mode == "all" || VocalSound.Active) return true;
             return type == TextNotificationType.StarPowerReady || type == TextNotificationType.FullCombo || type == TextNotificationType.NewHighScore;

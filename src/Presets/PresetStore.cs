@@ -33,17 +33,39 @@ namespace YargAccess
             }
         }
 
-        // The stock presets, in the order they are listed.
+        // The stock presets, in the order they are listed. There are few on purpose: a preset is added here when it is good enough
+        // to ship, after it has been proposed as an issue (PRESET-PROPOSALS.md).
         public static List<AccPreset> Stock()
         {
             var list = new List<AccPreset>();
-            // Plain: for a sighted player taking a turn. No cue layers, beat ticks or in-song speech, the chart as charted, and
-            // no chart-changing settings. Every setting it does not list takes its own default.
-            var plain = new AccPreset { Id = AccPreset.StockPrefix + "plain", Name = Loc.T("Plain"), ReadOnly = true };
-            plain.Set("PlayStyle", "visible");
-            list.Add(plain);
+            // Original YargAccess: the settings as the upstream mod (MichaelJohann1/YargAccess, release 0.1.10) has them. Where this mod has
+            // a setting upstream does not, the value that plays as upstream does: beat ticks off, and the classic sweep for the hit bar. Every
+            // setting is listed, so a default changed later does not change this preset.
+            var original = new AccPreset { Id = AccPreset.StockPrefix + "original", Name = Loc.T("Original YargAccess"), ReadOnly = true };
+            foreach (var kv in OriginalValues) original.Set(kv.Key, kv.Value);
+            list.Add(original);
             return list;
         }
+
+        static readonly KeyValuePair<string, string>[] OriginalValues =
+        {
+            P("PlayStyle", "hear"), P("CallLength", "2"), P("DuckMusic", "false"), P("DuckAmount", "50"),
+            P("LookAhead", "300"), P("LookAheadCount", "1"), P("DrumLookAhead", "200"), P("DrumLookAheadCount", "1"),
+            P("LargerBars", "compress"), P("ReducedFrequency", "off"), P("NoSimultaneous", "off"), P("NoHolds", "false"),
+            P("CueKey", "fixed"), P("HoldSound", "noise"), P("LoudnessBalance", "off"), P("MonoCues", "false"),
+            P("CueRepeats", "false"), P("CueVolume", "100"),
+            P("HitBarCue", "classic"), P("LeadInStart", "20"), P("LeadInLength", "300"), P("LeadInNoise", "0"), P("LeadInClick", "center"),
+            P("DrumHitBar", "off"), P("DrumHitBarCue", "off"), P("DrumLeadInStart", "20"), P("DrumLeadInLength", "300"), P("DrumLeadInNoise", "0"),
+            P("BeatTicks", "false"), P("BeatTickInterval", "chart"),
+            P("DefaultWave", "regular"), P("WaveFiveFret", "default"), P("WaveProKeys", "default"), P("WaveDrums", "default"),
+            P("WaveVocals", "default"), P("WaveHit", "default"),
+            P("NoteDecay", "100"), P("GlideDistance", "12"), P("GlideTime", "100"), P("PreemptiveTaps", "true"),
+            P("TapGap", "50"), P("DrumDecay", "70"), P("CymbalShimmer", "100"),
+            P("PitchGuide", "true"), P("PitchFeedback", "true"),
+            P("InSongSpeech", "important"), P("TimeSignatureSpeech", "true"),
+        };
+
+        static KeyValuePair<string, string> P(string id, string value) { return new KeyValuePair<string, string>(id, value); }
 
         public static string PathFor(string id) { return Path.Combine(Folder, id + Extension); }
 
@@ -180,6 +202,7 @@ namespace YargAccess
                 File.WriteAllText(temp, ToText(p), new UTF8Encoding(false));
                 if (File.Exists(path)) File.Delete(path);
                 File.Move(temp, path);
+                AccessSettings.Invalidate();
                 return true;
             }
             catch (Exception ex) { ModLog.Warn("PresetStore.Save", ex); return false; }
@@ -202,6 +225,7 @@ namespace YargAccess
                 string path = PathFor(p.Id);
                 if (File.Exists(path)) File.Delete(path);
                 ProfileBindings.PresetDeleted(p.Id);
+                AccessSettings.Invalidate();
                 return true;
             }
             catch (Exception ex) { ModLog.Warn("PresetStore.Delete", ex); return false; }
@@ -220,6 +244,41 @@ namespace YargAccess
             ProfileBindings.PresetRenamed(p.Id, file);
             if (!string.Equals(file, p.Id, StringComparison.OrdinalIgnoreCase)) Delete(p);
             return renamed;
+        }
+
+        // The saved copy of Global, kept before Global is made to match a preset: UserData\YargAccessGlobalBackup.txt, the text of a preset.
+        public static string BackupPath
+        {
+            get
+            {
+                string root = Path.GetDirectoryName(UnityEngine.Application.dataPath) ?? "";
+                return Path.Combine(Path.Combine(root, "UserData"), "YargAccessGlobalBackup.txt");
+            }
+        }
+
+        public static bool HasGlobalBackup { get { try { return File.Exists(BackupPath); } catch { return false; } } }
+
+        // Saves Global as it is now (or the preset given) as the backup, whole or not at all. false when it could not be written.
+        public static bool WriteGlobalBackup(AccPreset what = null)
+        {
+            try
+            {
+                var p = what ?? SnapshotGlobal();
+                p.Name = Loc.T("Global backup");
+                string path = BackupPath, temp = path + ".tmp";
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                File.WriteAllText(temp, ToText(p), new UTF8Encoding(false));
+                if (File.Exists(path)) File.Delete(path);
+                File.Move(temp, path);
+                return true;
+            }
+            catch (Exception ex) { ModLog.Warn("PresetStore.WriteGlobalBackup", ex); return false; }
+        }
+
+        public static AccPreset ReadGlobalBackup()
+        {
+            try { return HasGlobalBackup ? Parse(File.ReadAllText(BackupPath, Encoding.UTF8), "GlobalBackup") : null; }
+            catch (Exception ex) { ModLog.Warn("PresetStore.ReadGlobalBackup", ex); return null; }
         }
 
         // Writes a preset (Global and the stock presets too) to a file for sharing, with the extension .accpreset.

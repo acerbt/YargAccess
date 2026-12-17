@@ -240,7 +240,7 @@ namespace YargAccess
         // or the song's own key and its key changes (SongKey).
         internal static string ApplyKey(SongChart chart)
         {
-            if (ModSettings.FollowSongKey || SongKey.HasChoice()) return SongKey.Apply(chart);
+            if (AccessSettings.Current.FollowSongKey || SongKey.HasChoice()) return SongKey.Apply(chart);
             SongKey.Reset();
             CueBank.SetKey(9, true);
             CueBank.EnsureLoaded();
@@ -305,14 +305,14 @@ namespace YargAccess
             Schedule();
         }
 
-        static string LookKey() => CueLead.Key(false) + "|" + ModSettings.LeadInKey + "|" + CueBank.TapPreRoll;
+        static string LookKey() => CueLead.Key(false) + "|" + AccessSettings.Current.LeadInKey + "|" + CueBank.TapPreRoll;
 
         static void Schedule()
         {
             double speed = SongSpeed();
             var sync = _gm.Chart.SyncTrack;
-            bool lane = ModSettings.LaneLeadIn;
-            double wanted = ModSettings.LeadInSeconds;
+            bool lane = AccessSettings.Current.LaneLeadIn;
+            double wanted = AccessSettings.Current.LeadInSeconds;
             foreach (var e in _events)
             {
                 e.Lead = CueLead.Before(sync, false, e.Time, speed);
@@ -418,7 +418,7 @@ namespace YargAccess
                     var e = _events[i];
                     if (e.Time > now)
                     {
-                        if (ModSettings.CueRepeats.Value || !e.Repeat || e.HasCall) PlayEvent(i, e.Lead);
+                        if (AccessSettings.Current.CueRepeats || !e.Repeat || e.HasCall) PlayEvent(i, e.Lead);
                         else if (e.Star) Sparkle(e);
                         if (!e.HasCall && e.LeadLen == 0 && e.Gap >= e.Lead + 0.02) CueBank.PlayRiser(CueLead.RiserSeconds(e.Lead, _builtSpeed), 0.8f);
                     }
@@ -436,7 +436,7 @@ namespace YargAccess
                     if (e.Time > now - 0.05 && e.LeadLen > 0)
                     {
                         // Lane lead-in: the fade is cut off by a click in the note's lane, at the hit point.
-                        if (e.Gap >= MinClickGap) CueBank.PlayClick(ModSettings.LeadInClickInLane ? LanePan(e) : 0f, 1f);
+                        if (e.Gap >= MinClickGap) CueBank.PlayClick(AccessSettings.Current.LeadInClickInLane ? LanePan(e) : 0f, 1f);
                     }
                     else if (e.Time > now - 0.05 && (e.HasCall || (e.Gap < e.Lead + 0.02 && e.Gap >= MinClickGap)))
                         CueBank.Play("click", 1f);
@@ -473,7 +473,7 @@ namespace YargAccess
 
             // Beginner: a run of one fret does not hold its tone through the run;
             // each later note gets only the hit bar sound.
-            bool each = ModSettings.CueRepeats.Value || e.HasCall || _beginner;
+            bool each = AccessSettings.Current.CueRepeats || e.HasCall || _beginner;
             double holdEnd = each ? e.End : e.RunEnd;
             double holdStop = each ? e.Safe : e.RunSafe;
             if (e.HasCall) holdStop = Math.Min(holdStop - (e.Time - e.Call), e.Response - 0.05);
@@ -482,7 +482,7 @@ namespace YargAccess
             // the note, so the whole hold is cued ahead and holds on one fret do not pile up.
             // A run of one fret held as one tone (Cue Repeated Notes off) keeps sounding until its last note, so the
             // hit bar sounds of its later notes always have the tone under them.
-            if (!e.HasCall && ModSettings.HoldReleasesFollowLookAhead) holdStop = each ? holdStop - e.Lead : Math.Max(holdStop - e.Lead, e.RunLast);
+            if (!e.HasCall && AccessSettings.Current.HoldReleasesFollowLookAhead) holdStop = each ? holdStop - e.Lead : Math.Max(holdStop - e.Lead, e.RunLast);
             for (int f = 0; f <= 5; f++)
             {
                 if (f == 0 ? !e.Open : (e.Open || (e.Mask & (1 << f)) == 0)) continue;
@@ -558,7 +558,7 @@ namespace YargAccess
                 : "";
             MelonLogger.Msg("HighwaySound summary, " + _songName + ": " + _hits + " hit, " + _misses + " missed, "
                 + _overstrums + " overstrums" + timing + ", look-ahead " + CueLead.Describe(false) + ", repeats "
-                + (ModSettings.CueRepeats.Value ? "cued" : "skipped") + ", " + _keyName);
+                + (AccessSettings.Current.CueRepeats ? "cued" : "skipped") + ", " + _keyName);
         }
 
         static void OnHit(int index, GuitarNote parent)

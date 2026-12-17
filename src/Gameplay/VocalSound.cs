@@ -208,7 +208,7 @@ namespace YargAccess
                     var n = _notes[_gi];
                     if (n.Time > now - 0.05)
                     {
-                        if (n.Cued && ModSettings.PitchGuide.Value) CueBank.PlayGuide(n.Guide, 0.8f);
+                        if (n.Cued && AccessSettings.Current.PitchGuide) CueBank.PlayGuide(n.Guide, 0.8f);
                         if (n.Star) Sparkle(n);
                     }
                     _gi++;
@@ -221,11 +221,11 @@ namespace YargAccess
                 }
                 while (_ti < _talk.Count && _talk[_ti] - GuideLead * speed <= now)
                 {
-                    if (_talk[_ti] > now - 0.05 && ModSettings.PitchGuide.Value) CueBank.Play("vocaltalk", 0.8f);
+                    if (_talk[_ti] > now - 0.05 && AccessSettings.Current.PitchGuide) CueBank.Play("vocaltalk", 0.8f);
                     _ti++;
                 }
 
-                if (ModSettings.PitchFeedback.Value) Feedback(GameplayContext.JudgeTime(_gm, _player));
+                if (AccessSettings.Current.PitchFeedback) Feedback(GameplayContext.JudgeTime(_gm, _player));
             }
             catch (Exception ex) { ModLog.Warn("VocalSound.Tick", ex); }
         }

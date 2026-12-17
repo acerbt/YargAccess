@@ -81,7 +81,7 @@ namespace YargAccess
         {
             string hash = SongModifiers.CurrentHash;
             var lines = new List<string>();
-            if (ModSettings.ListenAndRepeat) lines.Add(Loc.T("Call Length") + ": " + CallText(SongModifiers.CallLength(hash)));
+            if (AccessSettings.ForPlayerOne().ListenAndRepeat) lines.Add(Loc.T("Call Length") + ": " + CallText(SongModifiers.CallLength(hash)));
             lines.Add(Loc.T("Tone Key") + ": " + KeyText(SongModifiers.Key(hash)));
             lines.Add(Loc.T("Key change editor (advanced)") + ": " + EditorText(hash));
             return string.Join(".\n", lines.ToArray());
@@ -95,7 +95,7 @@ namespace YargAccess
                 Clear(menu);
                 string hash = SongModifiers.CurrentHash;
                 // Call Length stays in the list with Play What You Hear, disabled, as on the YargAccess tab.
-                if (ModSettings.ListenAndRepeat)
+                if (AccessSettings.ForPlayerOne().ListenAndRepeat)
                     Create(menu, Loc.T("Call Length"), CallText(SongModifiers.CallLength(hash)), _from == Level.Call, () => ShowChoices(menu, Level.Call));
                 else
                 {
@@ -230,7 +230,7 @@ namespace YargAccess
         }
 
         static string CallText(int bars) => bars > 0 ? ListenRepeat.SizeName(bars)
-            : Loc.F("The Call Length setting, {0}", ListenRepeat.SizeName(ModSettings.CallLength));
+            : Loc.F("The Call Length setting, {0}", ListenRepeat.SizeName(AccessSettings.ForPlayerOne().CallLength));
 
         static string KeyText(int key) => key < 0 ? Loc.T("Follow the song") : KeyName(key);
 

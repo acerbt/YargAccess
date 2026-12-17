@@ -72,6 +72,8 @@ namespace YargAccess
             Add(new SettingDef("Preset", SettingGroup.Machine, false, SettingKind.Setting, false));
             Add(new SettingDef("PresetCopy", SettingGroup.Machine, false, SettingKind.Action, false));
             Add(new SettingDef("PresetDelete", SettingGroup.Machine, false, SettingKind.Action, false));
+            Add(new SettingDef("PresetUseGlobal", SettingGroup.Machine, false, SettingKind.Action, false));
+            Add(new SettingDef("PresetRestore", SettingGroup.Machine, false, SettingKind.Action, false));
             M(SettingGroup.Profiles, "ProfileChoice", "ProfilePreset");
             foreach (var page in new[] { "FiveFretVolumes", "DrumVolumes", "VocalVolumes", "SharedVolumes", "SoundDesign" })
                 Add(new SettingDef(page, SettingGroup.CueSounds, false, SettingKind.Page));

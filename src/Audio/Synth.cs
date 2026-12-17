@@ -29,7 +29,7 @@ namespace YargAccess.Audio
 
         public static double Weight(double f, double peak)
         {
-            double amount = ModSettings.LoudnessBalanceAmount;
+            double amount = AccessSettings.Current.LoudnessBalanceAmount;
             if (amount <= 0) return peak;
             double w = peak * Math.Pow(10.0, BalanceDb(f) * amount / 20.0);
             return Math.Min(w, Math.Max(0.98, peak));

@@ -19,7 +19,7 @@ namespace YargAccess
 
         public static void OnStatus(bool active)
         {
-            if (ModSettings.InSongSpeech != null && ModSettings.InSongSpeech.Value == "off") return;
+            if (AccessSettings.Current.InSongSpeech == "off") return;
             float now = Time.unscaledTime;
             if (_last == active && now - _lastAt < 1f) return;
             _last = active;

@@ -263,28 +263,43 @@ A profile is found by its id (YARG's profile `Id`); its name is only to read the
 file name. A profile not in the file uses Global, so every profile that exists before the file does keeps working as it did, and a preset
 that no longer exists reads as Global. Renaming or deleting a preset updates the bindings that name it.
 
-## The editor and player one (built, 2026-12-16)
+## The editor and the settings reader (built, 2026-12-16)
 
 **Rows.** Above the Category row, in the panel and the YargAccess tab alike: Preset (Global, built-in presets, then yours), Copy Preset,
-Delete Preset (press twice). A Profiles category holds Profile (which profile) and Accessibility Preset (the preset it plays with).
-The Preset dropdown only chooses what the rows below edit; it does not bind anything. Rename, Import and Export are not built yet: they
-need a text entry and a file chooser the panel does not have (PresetStore already has Rename, Export and Import).
+Delete Preset (press twice), Use Preset as Global (press twice) and, once a backup exists, Restore Global Backup (press twice). A Profiles
+category holds Profile (which profile) and Accessibility Preset (the preset it plays with). The Preset dropdown only chooses what the rows
+below edit; it does not bind anything. Rename, Import and Export are not built yet: they need a text entry and a file chooser the panel
+does not have (PresetStore already has Rename, Export and Import).
+
+**Stock presets.** One: Original YargAccess (`stock:original`), the upstream mod's settings, with every setting upstream lacks set to
+off or neutral (classic sweep as the hit bar, no lane lead-ins, no drum hit bar, no beat ticks). All settings are written out. New ones
+are proposed as issues (PRESET-PROPOSALS.md). A preset for play by sight waits for the Visible cues play style.
+
+**Use as Global.** Writes the current Global to `UserData\YargAccessGlobalBackup.txt` (the text of a preset), then sets each setting to the
+preset's value (its own default where the preset lacks it), through the settings' change handlers with saving and previews held back, and
+saves once. Restore Global Backup swaps: the Global you have becomes the backup, so doing it again undoes it. If the backup cannot be
+written, nothing changes.
 
 **Editing.** Global shows the live settings. A preset shows a shadow of each setting (`PresetView`): the same kind and choices, holding the
 preset's value, writing to its file when changed. The live settings are never touched while editing a preset. A built-in preset refuses a
 change and says to copy it. A row's "disabled" reason (it looks at Global) is not shown while a preset is edited.
 
-**Player one in a song (`PresetRuntime`).** The game still reads the live settings. When player one's chart is made ready (the chart
-patches call `EnsureFor`; `Tick` is the fallback) the profile's preset is put into the live settings without calling their change
-handlers, so nothing is saved and Global on disk never changes; a setting the preset does not list gets its own default
-(`PresetDefaults`). The sound rebuilds a changed value needs are done once (`ModSettings.ApplyEffects`). When the song ends, or the scene
-changes, Global's values are put back. While the editor shows Global during a song the overlay is lifted, and put back when the editor
-closes or a preset is chosen. This is a stage: it gives player one a preset with no change to the 150 places that read settings, and it
-goes away when each player reads a preset of their own (the cue layers). Profiles other than player one read Global, as before.
+**Reading settings (`AccessSettings`).** Code that plays or speaks does not read the live settings. It reads an `AccessSettings`: an
+immutable snapshot with typed members (`PlayStyle`, `LookAhead(drums)`, `Volume(cue)`, `WaveFor(group)` and so on).
+`AccessSettings.Global` reads the live settings; `ForId(presetId)` and `For(YargProfile)` read a preset (a profile's binding is looked up
+in `ProfileBindings`); a setting a preset lacks takes its own default (`PresetDefaults`), never Global's. `Current` is player one's in a
+song and Global elsewhere; `ForPlayerOne()` is player one's from the profile list, which works in menus. Chart-time code (the Listen and
+Repeat cut, barrier removal) is given the profile being made ready and reads `For(profile)`. Nothing is swapped into the live settings, so
+there is nothing to restore, and editing Global during a song cannot disturb the song.
 
-**Not yet:** the Visible cues play style (Plain's Play Style is refused until the value exists, so it plays with the default), Beat Tick
-Sound in the registry (`beat-tick-sound` is not merged), Note Sounds (no row), previews of a preset's sounds while editing it (they play
-with the live values).
+`AccessSettings.Tick` (from `InputDriver`) notices when `Current` changes, logs it ("AccessSettings: <id> in effect (was <id>), N settings
+differ") and runs `ModSettings.ApplyEffects` for the settings that differ (cue volumes, key mode, sound rebuilds, lead-in caches).
+`Invalidate` is called whenever a preset or a binding is saved or deleted. Multi-player and multi-output come next by giving each player or
+cue layer its own `AccessSettings.For(profile)`; the 130 reads already take one.
 
-Built: `AccPreset`, `PresetStore`, `ProfileBindings`, `PresetDefaults`, `PresetRuntime`, `PresetView` in `src/Presets`, and start-up
+**Not yet:** the Visible cues play style, Beat Tick Sound in the registry (`beat-tick-sound` is not merged), Note Sounds (Global only, no
+row), previews of a preset's sounds while editing it (they play with the live values), profiles other than player one reading their own
+preset (needs the cue layers).
+
+Built: `AccPreset`, `PresetStore`, `ProfileBindings`, `PresetDefaults`, `AccessSettings`, `PresetView` in `src/Presets`, and start-up
 self-tests in the log ("PresetStore: self-test ok", "PresetDefaults: N settings checked, 0 problems").

@@ -15,10 +15,10 @@ namespace YargAccess
     {
         public static readonly string[] Times = { "150", "200", "250", "300" };
 
-        static string Value(bool drums)
+        // The setting as it is held: of the settings given (a player's own), else those in effect now.
+        static string Value(bool drums, AccessSettings s = null)
         {
-            var d = drums ? ModSettings.DrumLookAhead : ModSettings.LookAhead;
-            return d != null ? d.Value : null;
+            return (s ?? AccessSettings.Current).LookAhead(drums);
         }
 
         // The lead in milliseconds, or 0 when the setting is a note value.
@@ -38,7 +38,7 @@ namespace YargAccess
         static bool IsBarValue(string v) { return v == "bar"; }
 
         // Whether the setting is a number of bars.
-        public static bool IsBar(bool drums) { return IsBarValue(Value(drums)); }
+        public static bool IsBar(bool drums, AccessSettings s = null) { return IsBarValue(Value(drums, s)); }
 
         // The note value, "eighth" when the setting is in milliseconds.
         public static string Note(bool drums)
@@ -48,11 +48,10 @@ namespace YargAccess
         }
 
         // The multiplier: 1 to 8, 1 when the setting is missing or out of range.
-        public static int Count(bool drums)
+        public static int Count(bool drums, AccessSettings s = null)
         {
-            var d = drums ? ModSettings.DrumLookAheadCount : ModSettings.LookAheadCount;
             int n;
-            return d != null && int.TryParse(d.Value, out n) && n >= 1 && n <= 8 ? n : 1;
+            return int.TryParse((s ?? AccessSettings.Current).LookAheadCount(drums), out n) && n >= 1 && n <= 8 ? n : 1;
         }
 
         public static int Division(string note)
@@ -157,7 +156,7 @@ namespace YargAccess
                 if (!BarsAt(sync, count, at, out li, out offset, out bj, out lj)) return 2.0 * count;
                 // A longer bar's sounds are squeezed to fit, or with Clip kept at their spacing (the notes that
                 // do not fit are taken out of the chart, see BarClips).
-                double cue = bj + (li <= lj || ModSettings.ClipLargerBars ? offset : offset * lj / li);
+                double cue = bj + (li <= lj || AccessSettings.Current.ClipLargerBars ? offset : offset * lj / li);
                 return Math.Max(0.0, sync.TickToTime(at) - TimeAt(sync, cue, res));
             }
             catch (Exception ex)
