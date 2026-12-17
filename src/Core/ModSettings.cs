@@ -973,7 +973,7 @@ namespace YargAccess
             var d = new NamedDropdown(cats.Count > 0 ? cats[SettingsGroups.IndexOf(cats)].Id : "", v =>
             {
                 SettingsGroups.CurrentId = v;
-                RebuildTab();
+                RebuildTab(false);
             });
             foreach (var c in cats) d.Add(c.Id, c.Title);
             _options[CategoryKey] = new Option { Name = Loc.T("Category"), Description = Loc.T("Choose which settings are listed below."), Setting = d };
@@ -981,20 +981,89 @@ namespace YargAccess
 
         // Builds the YargAccess tab again when it is on screen (a different category, or a different preset, has other rows). The
         // rebuild selects the first row, which would be read out as well as the new value the caller says: the selection is held
-        // back while it rebuilds, so the one thing heard is the new value.
-        public static void RebuildTab()
+        // back while it rebuilds, so the one thing heard is the new value. With keepPosition, the row that was selected is selected
+        // again when it is still listed (a changed preset, or a setting that shows or hides other rows), and the list scrolls to it.
+        // A different category starts at the top.
+        public static void RebuildTab(bool keepPosition = true)
         {
             try
             {
                 var menu = YARG.Menu.Settings.SettingsMenu.Instance;
                 if (menu == null || !menu.gameObject.activeInHierarchy) return;
+                string row = keepPosition ? SelectedRowName(menu) : null;
+                int was = keepPosition ? SelectedRowIndex(menu) : -1;
                 MenuAnnouncer.MuteSelection(3);
                 MenuAnnouncer.BeginBatch();
                 try { menu.Refresh(); }
                 catch (Exception ex) { ModLog.Warn("ModSettings.RebuildTab", ex); }
                 finally { MenuAnnouncer.DiscardBatch(); MenuAnnouncer.DropSettle(); }
+                if (keepPosition) SelectRowAgain(menu, row, was);
             }
             catch (Exception ex) { ModLog.Warn("ModSettings.RebuildTab", ex); }
+        }
+
+        static readonly System.Reflection.BindingFlags Inst =
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public;
+
+        static YARG.Menu.Navigation.NavigationGroup NavGroupOf(YARG.Menu.Settings.SettingsMenu menu)
+        {
+            var f = typeof(YARG.Menu.Settings.SettingsMenu).GetField("_settingsNavGroup", Inst);
+            return f == null ? null : f.GetValue(menu) as YARG.Menu.Navigation.NavigationGroup;
+        }
+
+        static List<YARG.Menu.Navigation.NavigatableBehaviour> NavItems(YARG.Menu.Navigation.NavigationGroup group)
+        {
+            var f = typeof(YARG.Menu.Navigation.NavigationGroup).GetField("_navigatables", Inst);
+            return f == null ? null : f.GetValue(group) as List<YARG.Menu.Navigation.NavigatableBehaviour>;
+        }
+
+        // The setting name of the selected row ("" when it is not a setting row, such as a button), or null when nothing is selected.
+        static string SelectedRowName(YARG.Menu.Settings.SettingsMenu menu)
+        {
+            try
+            {
+                var group = NavGroupOf(menu);
+                var sel = group == null ? null : group.SelectedBehaviour;
+                if (sel == null) return null;
+                var vis = sel.GetComponentInChildren<YARG.Menu.Settings.Visuals.BaseSettingVisual>(true);
+                return vis == null ? "" : vis.UnlocalizedName;
+            }
+            catch (Exception ex) { ModLog.Warn("ModSettings.SelectedRowName", ex); return null; }
+        }
+
+        static int SelectedRowIndex(YARG.Menu.Settings.SettingsMenu menu)
+        {
+            try
+            {
+                var group = NavGroupOf(menu);
+                return group == null || group.SelectedIndex == null ? -1 : group.SelectedIndex.Value;
+            }
+            catch (Exception ex) { ModLog.Warn("ModSettings.SelectedRowIndex", ex); return -1; }
+        }
+
+        // After the rebuild: the row with the same setting name, or else the same position counted from the top (a button row, or
+        // a row that went away), kept inside the new list. Selected as if navigated to, so the list scrolls to it.
+        static void SelectRowAgain(YARG.Menu.Settings.SettingsMenu menu, string row, int was)
+        {
+            try
+            {
+                var group = NavGroupOf(menu);
+                var items = group == null ? null : NavItems(group);
+                if (items == null || items.Count == 0) return;
+                int at = -1;
+                if (!string.IsNullOrEmpty(row))
+                    for (int i = 0; i < items.Count && at < 0; i++)
+                    {
+                        var vis = items[i] == null ? null : items[i].GetComponentInChildren<YARG.Menu.Settings.Visuals.BaseSettingVisual>(true);
+                        if (vis != null && vis.UnlocalizedName == row) at = i;
+                    }
+                if (at < 0 && was > 0) at = Math.Min(was, items.Count - 1);
+                if (at <= 0) return;
+                MenuAnnouncer.MuteSelection(3);
+                group.SelectAt(at, YARG.Menu.Navigation.SelectionOrigin.Navigation);
+                MenuAnnouncer.DropSettle();
+            }
+            catch (Exception ex) { ModLog.Warn("ModSettings.SelectRowAgain", ex); }
         }
 
         public static void InstallTab()
