@@ -30,10 +30,10 @@ namespace YargAccess
 
         public static void Reset() { _level = Level.None; _from = Level.None; }
 
-        // Runs after YARG has built the main list.
+        // Runs after YARG has built the main list: Cue Output (needed to play with others), then Accessibility Modifiers.
         public static void AfterMainMenu(DifficultySelectMenu menu)
         {
-            if (_level == Level.Call || _level == Level.Key || _level == Level.Mode || _level == Level.Output)
+            if (_level == Level.Call || _level == Level.Key || _level == Level.Mode)
             {
                 // Back from a list of choices: to the Accessibility Modifiers list.
                 _from = _level;
@@ -41,16 +41,30 @@ namespace YargAccess
                 return;
             }
             bool back = _level == Level.List;
+            bool backOutput = _level == Level.Output;
             _level = Level.None;
             if (!Offered(menu)) return;
 
             var group = Group(menu);
+            int outIndex = -1;
+            if (OutputOffered(menu))
+                outIndex = AddMainItem(menu, Loc.T("Cue Output"), AudioDevices(Here(menu)), () => ShowChoices(menu, Level.Output));
+            int index = AddMainItem(menu, Loc.T("Accessibility Modifiers"), Summary(menu), () => { _from = Level.None; ShowList(menu); });
+            if (index < 0) return;
+            if (backOutput && outIndex >= 0) group.SelectAt(outIndex, SelectionOrigin.Programmatically);
+            else if (back) group.SelectAt(index, SelectionOrigin.Programmatically);
+        }
+
+        // Adds an item to the main list and returns its place, or -1. With more players Sit Out and Disconnect end the list: the item goes
+        // above them, under Modifiers.
+        static int AddMainItem(DifficultySelectMenu menu, string header, string body, Action action)
+        {
+            var group = Group(menu);
             var container = Container(menu);
             int before = group.Count;
-            Create(menu, Loc.T("Accessibility Modifiers"), Summary(menu), false, () => { _from = Level.None; ShowList(menu); });
-            if (group.Count != before + 1) return;
+            Create(menu, header, body, false, action);
+            if (group.Count != before + 1) return -1;
 
-            // With more players Sit Out and Disconnect end the list: the item goes above them, under Modifiers.
             int index = group.Count - 1;
             if (YARG.Player.PlayerContainer.Players.Count != 1 && group.Count >= 3)
             {
@@ -65,7 +79,7 @@ namespace YargAccess
                     t.SetSiblingIndex(container.childCount - 3);
                 }
             }
-            if (back) group.SelectAt(index, SelectionOrigin.Programmatically);
+            return index;
         }
 
         // The item is offered to every human player when the song has a part for them, so a wrong key or the play mode can be
@@ -126,7 +140,6 @@ namespace YargAccess
             var lines = new List<string>();
             var here = Here(menu);
             if (here != null) lines.Add(Loc.T("Play Mode, this run") + ": " + ModeText(here));
-            if (OutputOffered(menu)) lines.Add(Loc.T("Cue Output") + ": " + AudioDevices(here));
             if (IsOne(menu))
             {
                 if (AccessSettings.ForPlayerOne().ListenAndRepeat) lines.Add(Loc.T("Call Length") + ": " + CallText(SongModifiers.CallLength(hash)));
@@ -146,8 +159,6 @@ namespace YargAccess
                 var here = Here(menu);
                 if (here != null)
                     Create(menu, Loc.T("Play Mode, this run"), ModeText(here), _from == Level.Mode, () => ShowChoices(menu, Level.Mode));
-                if (OutputOffered(menu))
-                    Create(menu, Loc.T("Cue Output"), AudioDevices(here), _from == Level.Output, () => ShowChoices(menu, Level.Output));
                 if (IsOne(menu))
                 {
                     // Call Length stays in the list with Play What You Hear, disabled, as on the YargAccess tab.
@@ -187,7 +198,7 @@ namespace YargAccess
                         string name = d.Name;
                         bool on = string.Equals(name, now, StringComparison.OrdinalIgnoreCase);
                         any |= on;
-                        Create(menu, null, name ?? Loc.T("Main output"), on, () => { YargAccess.Audio.CueDevices.Choose(here.Profile, name); Picked(menu, level); });
+                        Create(menu, null, name ?? Loc.T("Main output"), on, () => { YargAccess.Audio.CueDevices.Choose(here.Profile, name); ToMain(menu); });
                     }
                 }
                 else if (level == Level.Mode)
