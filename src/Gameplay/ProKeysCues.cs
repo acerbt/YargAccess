@@ -138,7 +138,7 @@ namespace YargAccess
                 foreach (var bp in _gm.Players)
                 {
                     var p = bp as ProKeysPlayer;
-                    if (p == null || p.Player == null || p.Player.Profile.IsBot != (pass == 1) || SoundOwner.Skip(p.Player)) continue;
+                    if (p == null || p.Player == null || p.Player.Profile.IsBot != (pass == 1) || SoundOwner.Skip(p.Player, _layer)) continue;
                     var notes = NotesOf(p);
                     if (notes == null || notes.Count == 0) { humanLoading |= pass == 0; continue; }
                     _player = p;
@@ -409,7 +409,7 @@ namespace YargAccess
         {
             bool active = false;
             try { active = _engine.EngineStats.IsStarPowerActive; } catch { }
-            if (e.StarStart && HighwaySound.PhraseMakesReady(_engine, active)) { _lastSpark = e.Time; _layer.Bank.Play("spstart", 0.8f); return; }
+            if (e.StarStart && HighwayCues.PhraseMakesReady(_engine, active)) { _lastSpark = e.Time; _layer.Bank.Play("spstart", 0.8f); return; }
             if (e.Time - _lastSpark < 0.15) return;
             _lastSpark = e.Time;
             _layer.Bank.Play("spnote", 0.8f);

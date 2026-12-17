@@ -120,9 +120,7 @@ namespace YargAccess
 
         static void Silence()
         {
-            HighwaySound.Silence();
-            DrumSound.Silence();
-            ProKeysSound.Silence();
+            CueLayer.SilenceAll();
         }
 
         static void TogglePause()

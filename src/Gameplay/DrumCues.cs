@@ -140,7 +140,7 @@ namespace YargAccess
                 foreach (var bp in _gm.Players)
                 {
                     var p = bp as DrumsPlayer;
-                    if (p == null || p.Player == null || p.Player.Profile.IsBot != (pass == 1) || SoundOwner.Skip(p.Player)) continue;
+                    if (p == null || p.Player == null || p.Player.Profile.IsBot != (pass == 1) || SoundOwner.Skip(p.Player, _layer)) continue;
                     var notesProp = typeof(TrackPlayer<DrumsEngine, DrumNote>).GetProperty("Notes", BF);
                     var notes = notesProp != null ? notesProp.GetValue(p, null) as List<DrumNote> : null;
                     if (notes == null || notes.Count == 0) { humanLoading |= pass == 0; continue; }
@@ -505,7 +505,7 @@ namespace YargAccess
                 }
                 _lastCueTime = e.Time;
             }
-            if (e.StarStart && HighwaySound.PhraseMakesReady(_engine, active)) { _lastSpark = e.Time; _layer.Bank.Play("spstart", 0.8f); }
+            if (e.StarStart && HighwayCues.PhraseMakesReady(_engine, active)) { _lastSpark = e.Time; _layer.Bank.Play("spstart", 0.8f); }
             else if (e.Star && e.Time - _lastSpark >= 0.15) { _lastSpark = e.Time; _layer.Bank.Play("spnote", 0.8f); }
         }
 

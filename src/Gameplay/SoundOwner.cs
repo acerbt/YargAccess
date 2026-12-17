@@ -9,6 +9,15 @@ namespace YargAccess
     // while anyone plays live. The other players play without note sounds.
     public static class SoundOwner
     {
+        // Does this layer skip this player's part? A layer that belongs to a player plays only that player's part; player
+        // one's layer (no owner) plays player one's.
+        public static bool Skip(YargPlayer p, CueLayer layer)
+        {
+            if (p == null || p.Profile == null) return true;
+            if (layer != null && layer.Owner != null) return !ReferenceEquals(layer.Owner, p);
+            return Skip(p);
+        }
+
         public static bool Skip(YargPlayer p)
         {
             if (p == null || p.Profile == null) return true;

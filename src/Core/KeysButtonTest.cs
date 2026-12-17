@@ -103,7 +103,7 @@ namespace YargAccess
         {
             int key = note - 48;
             if (key < 0 || key > 24) key = ((note % 12) + 12) % 12;
-            if (GuidedPractice.Pressed("pc:" + (note % 12), ProKeysSound.NameOf(key))) return;
+            if (GuidedPractice.Pressed("pc:" + (note % 12), ProKeysCues.NameOf(key))) return;
             Press(key);
         }
 
@@ -156,9 +156,9 @@ namespace YargAccess
 
         static void Press(int key)
         {
-            string name = ProKeysSound.NameOf(key);
+            string name = ProKeysCues.NameOf(key);
             if (GuidedPractice.Pressed("key:" + key, name)) return;
-            CueLayer.One.Bank.PlayKey(ProKeysSound.MidiOf(key), ProKeysSound.PanOf(key), 0.9f);
+            CueLayer.One.Bank.PlayKey(ProKeysCues.MidiOf(key), ProKeysCues.PanOf(key), 0.9f);
             if (!_toldLayout)
             {
                 _toldLayout = true;

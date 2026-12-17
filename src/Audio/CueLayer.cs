@@ -1,16 +1,27 @@
+using System.Collections.Generic;
+using YARG.Player;
 using YargAccess.Audio;
 
 namespace YargAccess
 {
-    // One player's cues: the settings that player hears with and one instance of each cue handler. Today there is
-    // only player one's layer, the static classes (StarPowerSpeech, TimeSignatureSpeech, BeatTicks, ...) forward to
-    // it, and it has the one CueBank, so nothing sounds different. Later every human player gets a
-    // layer of their own, with their own settings, sounds and output device (see ACCESSIBILITY-PRESETS-DESIGN.md,
-    // "Instancing the cue handlers").
+    // One player's cues: the settings that player hears with, their own sounds (Bank) and one instance of each cue
+    // handler. Player one's layer (One) has no owner: it plays player one's part, whoever that is, and also serves the
+    // menus and tools. In a song every other human player gets a layer of their own (SyncPlayers), with their own
+    // preset and sounds. Still to do: a device per layer (see ACCESSIBILITY-PRESETS-DESIGN.md, "Instancing the cue
+    // handlers" and "Output devices and claims").
     public sealed class CueLayer
     {
-        // Player one's layer, the one the static forwarders use.
-        public static readonly CueLayer One = new CueLayer();
+        // Player one's layer, the one the static forwarders and the menus use.
+        public static readonly CueLayer One = new CueLayer(null);
+
+        static readonly List<CueLayer> _extra = new List<CueLayer>();
+        static readonly List<CueLayer> _all = new List<CueLayer> { One };
+
+        // Every layer in use: player one's first.
+        public static IList<CueLayer> All { get { return _all; } }
+
+        // The player this layer plays for; null for player one's layer.
+        public readonly YargPlayer Owner;
 
         // This layer's sounds.
         public readonly CueBank Bank;
@@ -23,8 +34,13 @@ namespace YargAccess
         public readonly DrumCues Drums;
         public readonly ProKeysCues ProKeys;
 
-        public CueLayer()
+        // Which key of the song this layer's bank is on, and whether it follows the song's keys at all.
+        public int KeyIndex;
+        public bool FollowingKey;
+
+        public CueLayer(YargPlayer owner)
         {
+            Owner = owner;
             Bank = new CueBank(this);
             StarPower = new StarPowerCues(this);
             TimeSignature = new TimeSignatureCues(this);
@@ -35,10 +51,69 @@ namespace YargAccess
             ProKeys = new ProKeysCues(this);
         }
 
-        // The settings this layer's cues and speech read. For player one's layer that is the settings in force
-        // now: player one's in a song, Global anywhere else.
-        public AccessSettings Settings { get { return AccessSettings.Current; } }
+        // The settings this layer's cues and speech read: its player's preset, or for player one's layer the settings in
+        // force now (player one's in a song, Global anywhere else).
+        public AccessSettings Settings
+        {
+            get { return Owner != null && Owner.Profile != null ? AccessSettings.For(Owner.Profile) : AccessSettings.Current; }
+        }
 
-        public bool NoteSoundsOn { get { return AccessSettings.NoteSoundsOn; } }
+        public bool NoteSoundsOn
+        {
+            get { return ModSettings.NoteSounds != null && ModSettings.NoteSounds.Value && Settings.AudioOn; }
+        }
+
+        // In-song speech comes from player one's layer only, until speech has a voice for each player.
+        public bool Speaks { get { return Owner == null; } }
+
+        public void Tick()
+        {
+            if (Settings.AudioOn) { Highway.Tick(); Drums.Tick(); ProKeys.Tick(); Vocals.Tick(); BeatTicks.Tick(); TimeSignature.Tick(); }
+            else Silence();
+        }
+
+        public void Silence() { Highway.Silence(); Drums.Silence(); ProKeys.Silence(); }
+
+        public void Reset()
+        {
+            Highway.Reset(); Drums.Reset(); ProKeys.Reset(); Vocals.Reset(); BeatTicks.Reset(); TimeSignature.Reset();
+        }
+
+        // In a song: makes a layer for each human player other than player one that has none yet.
+        public static void SyncPlayers()
+        {
+            try
+            {
+                var gm = GameplayContext.Manager;
+                if (gm == null) return;
+                var one = SoundOwner.PlayerOne();
+                foreach (var bp in gm.Players)
+                {
+                    var q = bp != null ? bp.Player : null;
+                    if (q == null || q.Profile == null || q.Profile.IsBot || ReferenceEquals(q, one)) continue;
+                    bool has = false;
+                    foreach (var l in _extra) if (ReferenceEquals(l.Owner, q)) { has = true; break; }
+                    if (has) continue;
+                    var layer = new CueLayer(q);
+                    _extra.Add(layer);
+                    _all.Add(layer);
+                    MelonLoader.MelonLogger.Msg("CueLayer: a layer for " + q.Profile.Name + " (" + q.Profile.CurrentInstrument + ")");
+                }
+            }
+            catch (System.Exception ex) { ModLog.Warn("CueLayer.SyncPlayers", ex); }
+        }
+
+        // A new song or scene: every handler forgets its song, and the layers of the other players are dropped with their sounds.
+        public static void ResetAll()
+        {
+            foreach (var l in _all) l.Reset();
+            foreach (var l in _extra) l.Bank.Rebuild();
+            _extra.Clear();
+            _all.Clear();
+            _all.Add(One);
+        }
+
+        // Silences every layer, as when the song is not playing or is paused.
+        public static void SilenceAll() { foreach (var l in _all) l.Silence(); }
     }
 }

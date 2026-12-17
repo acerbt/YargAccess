@@ -429,13 +429,13 @@ namespace YargAccess
                 StopHolds();
                 for (int i = 0; i < pads.Length; i++)
                 {
-                    int ch = CueLayer.One.Bank.StartRoll(DrumSound.SoundOf(pads[i], five), swell, i == 1, DrumSound.PanOf(pads[i], five), 0.7f);
+                    int ch = CueLayer.One.Bank.StartRoll(DrumCues.SoundOf(pads[i], five), swell, i == 1, DrumCues.PanOf(pads[i], five), 0.7f);
                     if (ch != 0) _holds.Add(ch);
                 }
                 int serial = _serial;
                 Later((float) len, () => { if (serial == _serial) StopHolds(); });
             };
-            s.Hit = () => { foreach (var p in pads) CueLayer.One.Bank.PlayDrumHit(DrumSound.SoundOf(p, five), DrumSound.PanOf(p, five), 0.9f); };
+            s.Hit = () => { foreach (var p in pads) CueLayer.One.Bank.PlayDrumHit(DrumCues.SoundOf(p, five), DrumCues.PanOf(p, five), 0.9f); };
             string back = _lr ? " " + Loc.T("With Listen and Repeat on it plays first; then play it back as fast for as long.") : "";
             if (swell)
             {
@@ -983,8 +983,8 @@ namespace YargAccess
             var places = five ? FivePlaces : FourPlaces;
             double lead = _lr ? 0 : CueLead.NominalSeconds(true);
             var s = new Step { Lead = lead, Call = _lr };
-            s.Sound = () => { foreach (var p in pads) CueLayer.One.Bank.PlayDrum(DrumSound.SoundOf(p, five), DrumSound.PanOf(p, five), vol); };
-            s.Hit = () => { foreach (var p in pads) CueLayer.One.Bank.PlayDrumHit(DrumSound.SoundOf(p, five), DrumSound.PanOf(p, five), 0.9f); };
+            s.Sound = () => { foreach (var p in pads) CueLayer.One.Bank.PlayDrum(DrumCues.SoundOf(p, five), DrumCues.PanOf(p, five), vol); };
+            s.Hit = () => { foreach (var p in pads) CueLayer.One.Bank.PlayDrumHit(DrumCues.SoundOf(p, five), DrumCues.PanOf(p, five), 0.9f); };
             var padNames = new List<string>();
             var keys = new List<string>();
             foreach (var p in pads)
@@ -1020,7 +1020,7 @@ namespace YargAccess
             var names = new List<string>();
             for (int a = 0; a <= 7; a++)
             {
-                if (DrumSound.PadOfAction((DrumsAction) a, five, _pro) != pad) continue;
+                if (DrumCues.PadOfAction((DrumsAction) a, five, _pro) != pad) continue;
                 var b = Btn(gm, a);
                 if (b != null && !names.Contains(b)) names.Add(b);
             }
@@ -1058,19 +1058,19 @@ namespace YargAccess
             _steps.Add(DrumStep(new[] { 0, 1 }, 0.8f, five, kb, null));
             var ghost = DrumStep(new[] { 1 }, 0.35f, five, kb, Loc.T("A ghost note on the Red pad: it plays softly, with a whisper. On a kit, hit it gently. Hit the Red pad."));
             var ghostPad = ghost.Sound;
-            ghost.Sound = () => { ghostPad(); CueLayer.One.Bank.PlayDrumMark(true, DrumSound.PanOf(1, five), 0.9f); };
+            ghost.Sound = () => { ghostPad(); CueLayer.One.Bank.PlayDrumMark(true, DrumCues.PanOf(1, five), 0.9f); };
             _steps.Add(ghost);
             var accent = DrumStep(new[] { 1 }, 1f, five, kb, Loc.T("An accent on the Red pad: it plays loudly, with a sharp crack. On a kit, hit it hard. Hit the Red pad."));
             var accentPad = accent.Sound;
-            accent.Sound = () => { accentPad(); CueLayer.One.Bank.PlayDrumMark(false, DrumSound.PanOf(1, five), 0.9f); };
+            accent.Sound = () => { accentPad(); CueLayer.One.Bank.PlayDrumMark(false, DrumCues.PanOf(1, five), 0.9f); };
             _steps.Add(accent);
             // A flam: two pads a split second apart (under 44 ms in a chart); both play, one just after the other.
             var flam = DrumStep(new[] { 1, 2 }, 0.75f, five, kb, Loc.T("A flam: two pads a split second apart, the second right behind the first. Both pads play.") + " ");
             flam.Sound = () =>
             {
                 int serial = _serial;
-                CueLayer.One.Bank.PlayDrum(DrumSound.SoundOf(1, five), DrumSound.PanOf(1, five), 0.75f);
-                Later(0.035f, () => { if (serial == _serial) CueLayer.One.Bank.PlayDrum(DrumSound.SoundOf(2, five), DrumSound.PanOf(2, five), 0.75f); });
+                CueLayer.One.Bank.PlayDrum(DrumCues.SoundOf(1, five), DrumCues.PanOf(1, five), 0.75f);
+                Later(0.035f, () => { if (serial == _serial) CueLayer.One.Bank.PlayDrum(DrumCues.SoundOf(2, five), DrumCues.PanOf(2, five), 0.75f); });
             };
             _steps.Add(flam);
             _steps.Add(RollStep(new[] { 1 }, five, kb));
@@ -1108,8 +1108,8 @@ namespace YargAccess
         {
             var names = five ? DrumButtonTest.FiveNames : DrumButtonTest.FourNames;
             return PatternStep(beats, Array.ConvertAll(pads, p => "pad:" + p), Array.ConvertAll(pads, p => p == 0 ? Loc.T("kick") : DrumButtonTest.Said(five, p)),
-                i => CueLayer.One.Bank.PlayDrum(DrumSound.SoundOf(pads[i], five), DrumSound.PanOf(pads[i], five), 0.8f),
-                i => CueLayer.One.Bank.PlayDrumHit(DrumSound.SoundOf(pads[i], five), DrumSound.PanOf(pads[i], five), 0.9f), first);
+                i => CueLayer.One.Bank.PlayDrum(DrumCues.SoundOf(pads[i], five), DrumCues.PanOf(pads[i], five), 0.8f),
+                i => CueLayer.One.Bank.PlayDrumHit(DrumCues.SoundOf(pads[i], five), DrumCues.PanOf(pads[i], five), 0.9f), first);
         }
 
         static string KeyName(Key k)
@@ -1129,21 +1129,21 @@ namespace YargAccess
             {
                 foreach (var k in keys)
                 {
-                    CueLayer.One.Bank.PlayKey(ProKeysSound.MidiOf(k), ProKeysSound.PanOf(k), 0.9f);
+                    CueLayer.One.Bank.PlayKey(ProKeysCues.MidiOf(k), ProKeysCues.PanOf(k), 0.9f);
                     if (held)
                     {
-                        Hold(CueLayer.One.Bank.StartKeyHold(ProKeysSound.MidiOf(k), ProKeysSound.PanOf(k)), lead + 1.2);
+                        Hold(CueLayer.One.Bank.StartKeyHold(ProKeysCues.MidiOf(k), ProKeysCues.PanOf(k)), lead + 1.2);
                         Later((float) (lead + 1.2), () => CueLayer.One.Bank.Play("release", 0.5f));
                     }
                 }
                 if (star) CueLayer.One.Bank.Play("spnote", 0.8f);
             };
-            s.Hit = () => { foreach (var k in keys) CueLayer.One.Bank.PlayKeyHit(ProKeysSound.MidiOf(k), ProKeysSound.PanOf(k), 0.8f); };
+            s.Hit = () => { foreach (var k in keys) CueLayer.One.Bank.PlayKeyHit(ProKeysCues.MidiOf(k), ProKeysCues.PanOf(k), 0.8f); };
             var names = new List<string>();
             var hints = new List<string>();
             foreach (var k in keys)
             {
-                names.Add(ProKeysSound.NameOf(k));
+                names.Add(ProKeysCues.NameOf(k));
                 hints.Add(k < 5 ? KeyName(new[] { Key.Z, Key.S, Key.X, Key.D, Key.C }[k]) : KeyName(KeysButtonTest.Upper[k - 5]));
             }
             var specs = Array.ConvertAll(keys, k => "key:" + k + "|pc:" + (k % 12));
@@ -1173,7 +1173,7 @@ namespace YargAccess
         {
             bool kb = PracticeDevices.Device == null && KeysButtonTest.KeyboardKeys;
             var midis = new HashSet<int>();
-            for (int k = 0; k <= 24; k++) midis.Add(ProKeysSound.MidiOf(k));
+            for (int k = 0; k <= 24; k++) midis.Add(ProKeysCues.MidiOf(k));
             CueLayer.One.Bank.PrepareKeys(midis);
             _steps.Add(KeyStep(new[] { 0 }, false, false, kb, Loc.T("Low C, the lowest key, on the left. Each key plays its own pitch.") + " "));
             _steps.Add(KeyStep(new[] { 4 }, false, false, kb, null));
@@ -1192,9 +1192,9 @@ namespace YargAccess
 
         static Step KeyPattern(double[] beats, int[] keys, bool first)
         {
-            return PatternStep(beats, Array.ConvertAll(keys, k => "key:" + k + "|pc:" + (k % 12)), Array.ConvertAll(keys, k => ProKeysSound.NameOf(k)),
-                i => CueLayer.One.Bank.PlayKey(ProKeysSound.MidiOf(keys[i]), ProKeysSound.PanOf(keys[i]), 0.9f),
-                i => CueLayer.One.Bank.PlayKeyHit(ProKeysSound.MidiOf(keys[i]), ProKeysSound.PanOf(keys[i]), 0.8f), first);
+            return PatternStep(beats, Array.ConvertAll(keys, k => "key:" + k + "|pc:" + (k % 12)), Array.ConvertAll(keys, k => ProKeysCues.NameOf(k)),
+                i => CueLayer.One.Bank.PlayKey(ProKeysCues.MidiOf(keys[i]), ProKeysCues.PanOf(keys[i]), 0.9f),
+                i => CueLayer.One.Bank.PlayKeyHit(ProKeysCues.MidiOf(keys[i]), ProKeysCues.PanOf(keys[i]), 0.8f), first);
         }
 
         static void Vocals()

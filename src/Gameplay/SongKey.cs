@@ -20,7 +20,6 @@ namespace YargAccess
         static object _chart;
         static bool _applied;
         static string _name = "";
-        static int _index;
         static int _chosen = -1;
         static bool _active;
 
@@ -35,7 +34,6 @@ namespace YargAccess
             _active = false;
             _chosen = -1;
             _name = "";
-            _index = 0;
         }
 
         // True when this song has a key of its own: a Tone Key picked on the difficulty screen, or key changes set
@@ -51,11 +49,11 @@ namespace YargAccess
         // else the ones detected from the chart. A Tone Key picked for the song moves the detected ones: to the
         // picked tonic, keeping each key's tonality, or taking the picked tonality when it differs from the first
         // key's. Returns a description for the log.
-        public static string Apply(SongChart chart)
+        public static string Apply(SongChart chart, CueLayer layer)
         {
             string hash = CurrentHash();
             int chosen = SongModifiers.Key(hash);
-            if (ReferenceEquals(chart, _chart) && _applied && chosen == _chosen) return _name;
+            if (ReferenceEquals(chart, _chart) && _applied && chosen == _chosen) { PrepareFor(layer); return _name; }
             _chart = chart;
             _applied = true;
             _chosen = chosen;
@@ -112,14 +110,20 @@ namespace YargAccess
                 }
                 for (int i = 1; i < _segments.Count; i++) _name += ", " + _segments[i].Name + " from " + Math.Round(_segments[i].Start, 1) + " s";
             }
+            PrepareFor(layer);
+            return _name;
+        }
+
+        // Sets a layer's bank to the song's first key and makes the sounds of every key the song uses.
+        static void PrepareFor(CueLayer layer)
+        {
             var ids = new List<int>();
             foreach (var sg in _segments) ids.Add(sg.Bank);
-            CueLayer.One.Bank.SetBank(_segments[0].Bank);
+            layer.Bank.SetBank(_segments[0].Bank);
             var sw = System.Diagnostics.Stopwatch.StartNew();
-            CueLayer.One.Bank.Prepare(ids);
+            layer.Bank.Prepare(ids);
             YargAccess.Audio.CuePlayer.LogStats("song start, " + ids.Count + " key" + (ids.Count == 1 ? "" : "s") + " prepared in " + sw.ElapsedMilliseconds + " ms");
-            _index = 0;
-            return _name;
+            layer.KeyIndex = 0;
         }
 
         public static string CurrentHash()
@@ -135,25 +139,30 @@ namespace YargAccess
             {
                 var gm = GameplayContext.Manager;
                 if (gm == null || !gm.IsSongStarted || !ReferenceEquals(gm.Chart, _chart)) return;
-                double now = GameplayContext.CueTime(gm);
-                var one = SoundOwner.PlayerOne();
-                var profile = one != null ? one.Profile : null;
-                if (profile == null || ListenRepeat.SizeOf(profile) <= 0)
+                double now0 = GameplayContext.CueTime(gm);
+                foreach (var layer in CueLayer.All)
                 {
-                    bool drums = profile != null && profile.GameMode.ToString().Contains("Drums");
-                    double speed = gm.SongSpeed > 0 ? gm.SongSpeed : 1.0;
-                    // The key of the note whose cue plays now: its time is one lead on, and the lead depends
-                    // on where that is, so it is found in two steps.
-                    var sync = gm.Chart != null ? gm.Chart.SyncTrack : null;
-                    double at = now + CueLead.Before(sync, drums, now, speed);
-                    now += CueLead.Before(sync, drums, at, speed);
+                    if (!layer.FollowingKey) continue;
+                    double now = now0;
+                    var owner = layer.Owner ?? SoundOwner.PlayerOne();
+                    var profile = owner != null ? owner.Profile : null;
+                    if (profile == null || ListenRepeat.SizeOf(profile) <= 0)
+                    {
+                        bool drums = profile != null && profile.GameMode.ToString().Contains("Drums");
+                        double speed = gm.SongSpeed > 0 ? gm.SongSpeed : 1.0;
+                        // The key of the note whose cue plays now: its time is one lead on, and the lead depends
+                        // on where that is, so it is found in two steps.
+                        var sync = gm.Chart != null ? gm.Chart.SyncTrack : null;
+                        double at = now + CueLead.Before(sync, drums, now, speed);
+                        now += CueLead.Before(sync, drums, at, speed);
+                    }
+                    int i = 0;
+                    while (i + 1 < _segments.Count && _segments[i + 1].Start <= now) i++;
+                    if (i == layer.KeyIndex) continue;
+                    layer.KeyIndex = i;
+                    layer.Bank.SetBank(_segments[i].Bank);
+                    if (layer.Owner == null) MelonLogger.Msg("SongKey: " + _segments[i].Name + " at " + Math.Round(gm.SongTime, 1) + " s");
                 }
-                int i = 0;
-                while (i + 1 < _segments.Count && _segments[i + 1].Start <= now) i++;
-                if (i == _index) return;
-                _index = i;
-                CueLayer.One.Bank.SetBank(_segments[i].Bank);
-                MelonLogger.Msg("SongKey: " + _segments[i].Name + " at " + Math.Round(gm.SongTime, 1) + " s");
             }
             catch (Exception ex) { ModLog.Warn("SongKey.Tick", ex); }
         }

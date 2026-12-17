@@ -209,7 +209,7 @@ namespace YargAccess
 
         static void Hit(Kit kit, DrumsAction action, float velocity)
         {
-            HitPad(kit, DrumSound.PadOfAction(action, kit.FiveLane, kit.Pro), velocity);
+            HitPad(kit, DrumCues.PadOfAction(action, kit.FiveLane, kit.Pro), velocity);
         }
 
         static void HitPad(Kit kit, int pad, float velocity)
@@ -218,8 +218,8 @@ namespace YargAccess
             // The names stay English for the checks; they are translated where spoken.
             string name = pad >= 0 && pad < names.Length ? names[pad] : "Pad";
             if (GuidedPractice.Pressed("pad:" + pad, name == "Kick" ? Loc.T("the kick") : Loc.F("the {0}", Said(kit.FiveLane, pad)))) return;
-            string id = DrumSound.SoundOf(pad, kit.FiveLane);
-            float pan = DrumSound.PanOf(pad, kit.FiveLane);
+            string id = DrumCues.SoundOf(pad, kit.FiveLane);
+            float pan = DrumCues.PanOf(pad, kit.FiveLane);
             CueLayer.One.Bank.PlayDrum(id, kit.Lefty ? -pan : pan, 0.8f * Mathf.Clamp(velocity, 0.4f, 1f));
             var cue = CueLayer.One.Bank.Get(id);
             string said = Said(kit.FiveLane, pad);

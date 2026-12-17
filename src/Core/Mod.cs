@@ -31,12 +31,7 @@ namespace YargAccess
             HelpList.Reset();
             SettingsPanel.Reset();
             KeyEditor.Reset();
-            HighwaySound.Reset();
-            DrumSound.Reset();
-            ProKeysSound.Reset();
-            VocalSound.Reset();
-            BeatTicks.Reset();
-            TimeSignatureSpeech.Reset();
+            CueLayer.ResetAll();
             PracticeSectionNavigator.Reset();
             ScoreScreenNavigator.Reset();
             SongLog.Reset();

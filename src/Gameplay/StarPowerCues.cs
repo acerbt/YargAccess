@@ -22,7 +22,7 @@ namespace YargAccess
 
         public void OnStatus(bool active)
         {
-            if (_layer.Settings.InSongSpeech == "off") return;
+            if (!_layer.Speaks || _layer.Settings.InSongSpeech == "off") return;
             float now = Time.unscaledTime;
             if (_last == active && now - _lastAt < 1f) return;
             _last = active;

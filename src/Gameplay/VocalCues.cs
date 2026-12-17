@@ -98,7 +98,7 @@ namespace YargAccess
                 foreach (var bp in _gm.Players)
                 {
                     var p = bp as VocalsPlayer;
-                    if (p == null || p.Player == null || p.Player.Profile.IsBot != (pass == 1) || SoundOwner.Skip(p.Player)) continue;
+                    if (p == null || p.Player == null || p.Player.Profile.IsBot != (pass == 1) || SoundOwner.Skip(p.Player, _layer)) continue;
                     if (p.Engine == null) { humanLoading |= pass == 0; continue; }
                     var track = _gm.Chart.GetVocalsTrack(p.Player.Profile.CurrentInstrument);
                     int part = p.Player.Profile.HarmonyIndex;
@@ -295,7 +295,7 @@ namespace YargAccess
         {
             bool active = false;
             try { active = _engine.EngineStats.IsStarPowerActive; } catch { }
-            if (n.StarStart && HighwaySound.PhraseMakesReady(_engine, active)) { _lastSpark = n.Time; _layer.Bank.Play("spstart", 0.8f); }
+            if (n.StarStart && HighwayCues.PhraseMakesReady(_engine, active)) { _lastSpark = n.Time; _layer.Bank.Play("spstart", 0.8f); }
             else if (n.Time - _lastSpark >= 0.15) { _lastSpark = n.Time; _layer.Bank.Play("spnote", 0.8f); }
         }
 

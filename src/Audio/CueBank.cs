@@ -19,6 +19,10 @@ namespace YargAccess.Audio
             Use(BankFor(KeyId(9, true)));
         }
 
+        // Plays with this layer's settings (Mono Sound is one of them), not with player one's.
+        int PlayOn(int sample, float pan, float volume) { return CuePlayer.Play(sample, pan, volume, _layer.Settings); }
+        int FadeInOn(int sample, float pan, float volume, int milliseconds) { return CuePlayer.PlayFadeIn(sample, pan, volume, milliseconds, _layer.Settings); }
+
         public class Cue
         {
             public string Id;
@@ -496,14 +500,14 @@ namespace YargAccess.Audio
             if (!EnsureLoaded()) return 0;
             int sample;
             if (!_guides.TryGetValue(midi, out sample)) _guides[midi] = sample = CuePlayer.Load(Guide(midi));
-            return CuePlayer.Play(sample, 0f, volume * Get("vocalguide").Volume * MasterVolume);
+            return PlayOn(sample, 0f, volume * Get("vocalguide").Volume * MasterVolume);
         }
 
         public int PlayDrumHit(string padId, float pan, float volume)
         {
             int sample;
             if (!EnsureLoaded() || !_drumHits.TryGetValue(padId, out sample)) return 0;
-            return CuePlayer.Play(sample, pan, volume * Get("hit").Volume * MasterVolume);
+            return PlayOn(sample, pan, volume * Get("hit").Volume * MasterVolume);
         }
 
         // The sound of a held note with Held Note Sound on Noise: band-passed noise, no pitch, looped. Each
@@ -557,19 +561,19 @@ namespace YargAccess.Audio
         public int PlayKey(int midi, float pan, float volume)
         {
             if (!EnsureLoaded()) return 0;
-            return CuePlayer.Play(KeyOf(midi).Strike, pan, volume * Get("keynote").Volume * MasterVolume);
+            return PlayOn(KeyOf(midi).Strike, pan, volume * Get("keynote").Volume * MasterVolume);
         }
 
         public int StartKeyHold(int midi, float pan)
         {
             if (!EnsureLoaded()) return 0;
-            return CuePlayer.PlayFadeIn(KeyOf(midi).Hold, pan, Get("keynote").Volume * MasterVolume, 60);
+            return FadeInOn(KeyOf(midi).Hold, pan, Get("keynote").Volume * MasterVolume, 60);
         }
 
         public int PlayKeyHit(int midi, float pan, float volume)
         {
             if (!EnsureLoaded()) return 0;
-            return CuePlayer.Play(KeyOf(midi).Hit, pan, volume * Get("hit").Volume * MasterVolume);
+            return PlayOn(KeyOf(midi).Hit, pan, volume * Get("hit").Volume * MasterVolume);
         }
 
         public void FreeGlisses()
@@ -589,7 +593,7 @@ namespace YargAccess.Audio
         public int PlayGliss(int sample, float volume)
         {
             if (sample == 0) return 0;
-            return CuePlayer.Play(sample, 0f, volume * Get("keygliss").Volume * MasterVolume);
+            return PlayOn(sample, 0f, volume * Get("keygliss").Volume * MasterVolume);
         }
 
 
@@ -629,7 +633,7 @@ namespace YargAccess.Audio
             string key = padId + (late ? "+" : "");
             int sample;
             if (!_rolls.TryGetValue(key, out sample)) _rolls[key] = sample = CuePlayer.Load(RollLoop(padId, late), loop: true);
-            return CuePlayer.PlayFadeIn(sample, pan, volume * Get(swell ? "drumswell" : "drumroll").Volume * MasterVolume, 20);
+            return FadeInOn(sample, pan, volume * Get(swell ? "drumswell" : "drumroll").Volume * MasterVolume, 20);
         }
 
         float[] FillRise(double seconds)
@@ -645,7 +649,7 @@ namespace YargAccess.Audio
             int ms = (int) Math.Round(Math.Max(0.5, Math.Min(6.0, seconds)) * 20) * 50;
             int sample;
             if (!_fillRises.TryGetValue(ms, out sample)) _fillRises[ms] = sample = CuePlayer.Load(FillRise(ms / 1000.0));
-            return CuePlayer.Play(sample, 0f, volume * Get("drumfill").Volume * MasterVolume);
+            return PlayOn(sample, 0f, volume * Get("drumfill").Volume * MasterVolume);
         }
 
         float[] Pad(int midi, double bright)
@@ -733,7 +737,7 @@ namespace YargAccess.Audio
                 _hitBar[key] = sample = CuePlayer.Load(data);
             }
             var c = Get("drumhitbar");
-            return CuePlayer.Play(sample, pan, volume * c.Volume * MasterVolume);
+            return PlayOn(sample, pan, volume * c.Volume * MasterVolume);
         }
 
         // Heard when Drum Hit Bar Sounds changes: the click, or the snare's own sound for Per pad.
@@ -752,7 +756,7 @@ namespace YargAccess.Audio
             if (!EnsureLoaded()) return 0;
             var c = Get(ghost ? "drumghost" : "drumaccent");
             if (c == null || c.Sample == 0) return 0;
-            return CuePlayer.Play(c.Sample, pan, volume * c.Volume * MasterVolume);
+            return PlayOn(c.Sample, pan, volume * c.Volume * MasterVolume);
         }
 
         public int PlayDrum(string id, float pan, float volume)
@@ -760,7 +764,7 @@ namespace YargAccess.Audio
             if (!EnsureLoaded()) return 0;
             var c = Get(id);
             if (c == null || c.Sample == 0) return 0;
-            return CuePlayer.Play(c.Sample, pan, volume * c.Volume * MasterVolume);
+            return PlayOn(c.Sample, pan, volume * c.Volume * MasterVolume);
         }
 
         public void EnsureRiser(double seconds)
@@ -782,7 +786,7 @@ namespace YargAccess.Audio
             EnsureRiser(seconds);
             int sample;
             if (!_risers.TryGetValue((int) Math.Round(seconds * 1000), out sample)) return 0;
-            return CuePlayer.Play(sample, 0f, volume * Get("sweep").Volume * MasterVolume);
+            return PlayOn(sample, 0f, volume * Get("sweep").Volume * MasterVolume);
         }
 
         // Lane lead-ins: a note's hit sound swelling in, so its peak lands on the hit time. One sample per
@@ -813,7 +817,7 @@ namespace YargAccess.Audio
             int sample;
             if (!_leadIns.TryGetValue(key, out sample))
                 _leadIns[key] = sample = CuePlayer.Load(Shaped("hit", () => Synth.Swell(hz, ms / 1000.0, startPct / 100.0, noisePct / 100.0, 0.5)));
-            return CuePlayer.Play(sample, pan, volume * Get("leadin").Volume * MasterVolume);
+            return PlayOn(sample, pan, volume * Get("leadin").Volume * MasterVolume);
         }
 
         // The drum lane lead-in: a pad's sound, an octave up, swelling to the hit. Its own start level and noise.
@@ -840,7 +844,7 @@ namespace YargAccess.Audio
             int sample;
             if (!_drumLeadIns.TryGetValue(key, out sample))
                 _drumLeadIns[key] = sample = CuePlayer.Load(Shaped("hit", () => Synth.Swell(padHz * 2, ms / 1000.0, startPct / 100.0, noisePct / 100.0, 0.5)));
-            return CuePlayer.Play(sample, pan, volume * Get("drumleadin").Volume * MasterVolume);
+            return PlayOn(sample, pan, volume * Get("drumleadin").Volume * MasterVolume);
         }
 
         public float PanOfFret(int fret) => FretPan(fret);
@@ -849,7 +853,7 @@ namespace YargAccess.Audio
         public int PlayClick(float pan, float volume)
         {
             if (!EnsureLoaded()) return 0;
-            return CuePlayer.Play(Get("click").Sample, pan, volume * Get("click").Volume * MasterVolume);
+            return PlayOn(Get("click").Sample, pan, volume * Get("click").Volume * MasterVolume);
         }
 
         public int PlayFretLeadIn(int fret, double seconds, float volume) => PlayLeadIn(FretHz(fret) * 2, FretPan(fret), seconds, volume);
@@ -913,7 +917,7 @@ namespace YargAccess.Audio
                 return 0;
             }
             if (!EnsureLoaded() || c.Sample == 0) return 0;
-            return CuePlayer.Play(c.Sample, c.Pan, volume * c.Volume * MasterVolume);
+            return PlayOn(c.Sample, c.Pan, volume * c.Volume * MasterVolume);
         }
 
         public int PlayNote(int fret, Kind kind)
@@ -928,27 +932,27 @@ namespace YargAccess.Audio
                 case Kind.PullOff: sample = _pull[fret]; kindVolume = Get("pulloff").Volume; break;
                 case Kind.Tap: sample = _tap[fret]; kindVolume = Get("tap").Volume; break;
             }
-            return CuePlayer.Play(sample, FretPan(fret), c.Volume * kindVolume * MasterVolume);
+            return PlayOn(sample, FretPan(fret), c.Volume * kindVolume * MasterVolume);
         }
 
         public int StartHold(int fret)
         {
             if (!EnsureLoaded()) return 0;
             var c = Get(FretIds[fret]);
-            return CuePlayer.PlayFadeIn(_hold[fret], FretPan(fret), c.Volume * MasterVolume, 60);
+            return FadeInOn(_hold[fret], FretPan(fret), c.Volume * MasterVolume, 60);
         }
 
         public int PlayHit(int fret, float volume)
         {
             if (!EnsureLoaded()) return 0;
-            return CuePlayer.Play(_hit[fret], FretPan(fret), volume * Get("hit").Volume * MasterVolume);
+            return PlayOn(_hit[fret], FretPan(fret), volume * Get("hit").Volume * MasterVolume);
         }
 
         public int PlayLevel(int quarters, float volume)
         {
             if (!EnsureLoaded()) return 0;
             quarters = Math.Max(1, Math.Min(4, quarters));
-            return CuePlayer.Play(_level[quarters], 0f, volume * Get("splevel").Volume * MasterVolume);
+            return PlayOn(_level[quarters], 0f, volume * Get("splevel").Volume * MasterVolume);
         }
     }
 }

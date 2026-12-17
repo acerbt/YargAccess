@@ -33,7 +33,7 @@ namespace YargAccess
         public void Tick()
         {
             if (!_layer.Settings.TimeSignatureSpeech) return;
-            if (_layer.Settings.InSongSpeech == "off") return;
+            if (!_layer.Speaks || _layer.Settings.InSongSpeech == "off") return;
             try
             {
                 if (_gm == null)

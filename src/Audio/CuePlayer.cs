@@ -82,7 +82,7 @@ namespace YargAccess.Audio
         // Set by ReplayControls around its seek and speed calls (YARG's own replay bar is mouse-only).
         internal static bool ReplaySeeking;
 
-        public static int Play(int sampleHandle, float pan = 0f, float volume = 1f)
+        public static int Play(int sampleHandle, float pan = 0f, float volume = 1f, AccessSettings settings = null)
         {
             try
             {
@@ -99,7 +99,7 @@ namespace YargAccess.Audio
                 }
 
                 // Mono Sound: every cue in the centre.
-                if (AccessSettings.Current.MonoCues) pan = 0f;
+                if ((settings ?? AccessSettings.Current).MonoCues) pan = 0f;
                 Bass.ChannelSetAttribute(channel, ChannelAttribute.Pan, Clamp(pan, -1f, 1f));
                 Bass.ChannelSetAttribute(channel, ChannelAttribute.Volume, Scaled(volume));
                 if (!Bass.ChannelPlay(channel, false))
@@ -217,9 +217,9 @@ namespace YargAccess.Audio
             }
         }
 
-        public static int PlayFadeIn(int sampleHandle, float pan, float volume, int milliseconds)
+        public static int PlayFadeIn(int sampleHandle, float pan, float volume, int milliseconds, AccessSettings settings = null)
         {
-            int ch = Play(sampleHandle, pan, 0f);
+            int ch = Play(sampleHandle, pan, 0f, settings);
             try { if (ch != 0) Bass.ChannelSlideAttribute(ch, ChannelAttribute.Volume, Scaled(volume), milliseconds); } catch { }
             return ch;
         }

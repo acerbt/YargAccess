@@ -155,7 +155,7 @@ namespace YargAccess
                 {
                     var p = bp as TrackPlayer;
                     if (!(p is FiveFretGuitarPlayer || p is FiveLaneKeysPlayer)) continue;
-                    if (p.Player == null || p.Player.Profile.IsBot != (pass == 1) || SoundOwner.Skip(p.Player)) continue;
+                    if (p.Player == null || p.Player.Profile.IsBot != (pass == 1) || SoundOwner.Skip(p.Player, _layer)) continue;
                     var notes = NotesOf(p);
                     if (notes == null || notes.Count == 0) { humanLoading |= pass == 0; continue; }
                     _player = p;
@@ -244,8 +244,8 @@ namespace YargAccess
         // or the song's own key and its key changes (SongKey).
         internal string ApplyKey(SongChart chart)
         {
-            if (_layer.Settings.FollowSongKey || SongKey.HasChoice()) return SongKey.Apply(chart);
-            SongKey.Reset();
+            if (_layer.Settings.FollowSongKey || SongKey.HasChoice()) { _layer.FollowingKey = true; return SongKey.Apply(chart, _layer); }
+            _layer.FollowingKey = false;
             _layer.Bank.SetKey(9, true);
             _layer.Bank.EnsureLoaded();
             return "A minor pentatonic, the same for every song";

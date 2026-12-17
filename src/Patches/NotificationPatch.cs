@@ -38,7 +38,7 @@ namespace YargAccess.Patches
         {
             var mode = AccessSettings.Current.InSongSpeech;
             if (mode == "off") return false;
-            if (mode == "all" || VocalSound.Active) return true;
+            if (mode == "all" || CueLayer.One.Vocals.Active) return true;
             return type == TextNotificationType.StarPowerReady || type == TextNotificationType.FullCombo || type == TextNotificationType.NewHighScore;
         }
 
