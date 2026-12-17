@@ -470,8 +470,10 @@ Decided with Acer, 2026-12-17:
   - In-game speech mode: per profile, in the preset. SAPI speaks on that player's cue device.
 - Voice, rate, pitch and volume exist twice: one global menu SAPI config, and one per profile. The menu config rows are shown even when
   the menu mode is Auto, because profiles can use them.
-- Per profile toggle "In-game voice uses menu settings". On: the player's lines still go to the player's device, but with the menu
-  voice, rate, pitch and volume. The profile's own voice rows are disabled with that reason. Useful for managing one voice.
+- Per profile toggle "In-game voice uses menu settings". On, the profile follows the menu setting for both mode and voice. Menu mode
+  SAPI: the player's lines go through SAPI on the player's device, with the menu voice, rate, pitch and volume. Menu mode Auto: all
+  lines for that profile go to the screen reader, whatever the profile's own mode says. The profile's own mode and voice rows are
+  disabled with the reason "follows the menu setting". Useful for managing one voice.
 - Routing stays inside `Speech.Say`: one optional player argument. No player means the menu mode decides. A player in SAPI mode with a
   cue device gets Prism on that device. Everything else takes the existing path. Menus, `Captions.Say` and `MenuAnnouncer` need no change.
 - Song-wide lines (time signature, key change) are said once by the menu mode, then once more with a player for each SAPI player whose
