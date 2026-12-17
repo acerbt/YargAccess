@@ -31,6 +31,9 @@ namespace YargAccess.Audio
         // What each player picked: a device name, "" for the main output. A player who has picked nothing has no entry.
         static readonly Dictionary<Guid, string> _choice = new Dictionary<Guid, string>();
 
+        // Forgets every pick, so the next song starts with nobody holding a device. Called when a song ends for any reason.
+        public static void Reset() { _choice.Clear(); }
+
         public static void Choose(YargProfile profile, string deviceName)
         {
             if (profile != null) _choice[profile.Id] = deviceName ?? "";

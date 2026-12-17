@@ -158,8 +158,8 @@ namespace YargAccess
                     foreach (var l in _extra) if (ReferenceEquals(l.Owner, q)) { has = true; break; }
                     if (has) continue;
                     if (_noDevice.Contains(q.Profile.Id)) continue;
-                    int device = MusicCopy.TestDevice();
-                    if (device == 0) device = CueDevices.DeviceFor(q.Profile);
+                    // The device the player chose in the menu (the test file no longer routes layers: Cue Output replaces it).
+                    int device = CueDevices.DeviceFor(q.Profile);
                     if (device < 0)
                     {
                         // Audio cues but no device chosen by the time everyone is ready: Visible Cues for this run, and they are told.
