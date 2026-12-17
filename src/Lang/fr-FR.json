@@ -1869,10 +1869,11 @@
   "Using a preset": "Utiliser un préréglage",
   "preset name": "nom du préréglage",
   "{0} to rename": "{0} pour renommer",
-  "Play Mode, this run": "Mode de jeu, cette partie",
   "The preset's own, {0}": "Celui du préréglage, {0}",
   "Cue Output": "Sortie des repères",
   "Main output": "Sortie principale",
   "Please select a device, or use Visible Cues": "Choisissez une sortie ou utilisez les Repères visuels",
-  "{0} has no cue output chosen, so their cues are off": "{0} n'a pas choisi de sortie pour les repères, ses repères sont donc désactivés"
+  "{0} has no cue output chosen, so their cues are off": "{0} n'a pas choisi de sortie pour les repères, ses repères sont donc désactivés",
+  "Play Style, this run": "Style de jeu, cette partie",
+  "only with audio cues": "uniquement avec des repères sonores"
 }

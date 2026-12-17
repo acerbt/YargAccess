@@ -1869,10 +1869,11 @@
   "Using a preset": "프리셋 사용하기",
   "preset name": "프리셋 이름",
   "{0} to rename": "{0}: 이름 바꾸기",
-  "Play Mode, this run": "플레이 모드, 이번 플레이만",
   "The preset's own, {0}": "프리셋 설정, {0}",
   "Cue Output": "단서 출력",
   "Main output": "기본 출력",
   "Please select a device, or use Visible Cues": "장치를 선택하거나 시각 단서를 사용하세요",
-  "{0} has no cue output chosen, so their cues are off": "{0}님이 단서 출력을 선택하지 않아 단서가 꺼져 있습니다"
+  "{0} has no cue output chosen, so their cues are off": "{0}님이 단서 출력을 선택하지 않아 단서가 꺼져 있습니다",
+  "Play Style, this run": "플레이 방식, 이번 플레이만",
+  "only with audio cues": "소리 단서 전용"
 }

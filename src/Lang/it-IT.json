@@ -1869,10 +1869,11 @@
   "Using a preset": "Usare un preset",
   "preset name": "nome del preset",
   "{0} to rename": "{0} per rinominare",
-  "Play Mode, this run": "Modalità di gioco, questa partita",
   "The preset's own, {0}": "Quello del preset, {0}",
   "Cue Output": "Uscita dei segnali",
   "Main output": "Uscita principale",
   "Please select a device, or use Visible Cues": "Scegli un dispositivo o usa i Segnali visivi",
-  "{0} has no cue output chosen, so their cues are off": "{0} non ha scelto un'uscita per i segnali, quindi i suoi segnali sono disattivati"
+  "{0} has no cue output chosen, so their cues are off": "{0} non ha scelto un'uscita per i segnali, quindi i suoi segnali sono disattivati",
+  "Play Style, this run": "Stile di gioco, questa partita",
+  "only with audio cues": "solo con i segnali sonori"
 }

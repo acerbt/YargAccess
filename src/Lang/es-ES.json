@@ -1869,10 +1869,11 @@
   "Using a preset": "Usar un preajuste",
   "preset name": "nombre del preajuste",
   "{0} to rename": "{0} para renombrar",
-  "Play Mode, this run": "Modo de juego, esta partida",
   "The preset's own, {0}": "El del preajuste, {0}",
   "Cue Output": "Salida de las señales",
   "Main output": "Salida principal",
   "Please select a device, or use Visible Cues": "Elige un dispositivo o usa Señales visibles",
-  "{0} has no cue output chosen, so their cues are off": "{0} no ha elegido una salida para las señales, así que sus señales están desactivadas"
+  "{0} has no cue output chosen, so their cues are off": "{0} no ha elegido una salida para las señales, así que sus señales están desactivadas",
+  "Play Style, this run": "Estilo de juego, esta partida",
+  "only with audio cues": "solo con señales sonoras"
 }

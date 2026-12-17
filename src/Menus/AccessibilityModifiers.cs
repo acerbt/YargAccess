@@ -30,10 +30,10 @@ namespace YargAccess
 
         public static void Reset() { _level = Level.None; _from = Level.None; }
 
-        // Runs after YARG has built the main list: Cue Output (needed to play with others), then Accessibility Modifiers.
+        // Runs after YARG has built the main list: Play Style and Cue Output (both needed to play with others), then Accessibility Modifiers.
         public static void AfterMainMenu(DifficultySelectMenu menu)
         {
-            if (_level == Level.Call || _level == Level.Key || _level == Level.Mode)
+            if (_level == Level.Call || _level == Level.Key)
             {
                 // Back from a list of choices: to the Accessibility Modifiers list.
                 _from = _level;
@@ -42,16 +42,30 @@ namespace YargAccess
             }
             bool back = _level == Level.List;
             bool backOutput = _level == Level.Output;
+            bool backMode = _level == Level.Mode;
             _level = Level.None;
             if (!Offered(menu)) return;
 
             var group = Group(menu);
+            var here = Here(menu);
+            int modeIndex = AddMainItem(menu, Loc.T("Play Style, this run"), ModeText(here), () => ShowChoices(menu, Level.Mode));
             int outIndex = -1;
-            if (OutputOffered(menu))
-                outIndex = AddMainItem(menu, Loc.T("Cue Output"), AudioDevices(Here(menu)), () => ShowChoices(menu, Level.Output));
+            if (OutputShown(menu))
+            {
+                if (AccessSettings.For(here.Profile).AudioOn)
+                    outIndex = AddMainItem(menu, Loc.T("Cue Output"), AudioDevices(here), () => ShowChoices(menu, Level.Output));
+                else
+                {
+                    // Visible Cues has no cues to send anywhere: the row stays, disabled with its reason, as Call Length does.
+                    string why = Loc.T("only with audio cues");
+                    outIndex = AddMainItem(menu, Loc.F("{0}, disabled, {1}", Loc.T("Cue Output"), why), ModeText(here),
+                        () => MenuAnnouncer.SayShown(Loc.F("Disabled, {0}", why)));
+                }
+            }
             int index = AddMainItem(menu, Loc.T("Accessibility Modifiers"), Summary(menu), () => { _from = Level.None; ShowList(menu); });
             if (index < 0) return;
-            if (backOutput && outIndex >= 0) group.SelectAt(outIndex, SelectionOrigin.Programmatically);
+            if (backMode && modeIndex >= 0) group.SelectAt(modeIndex, SelectionOrigin.Programmatically);
+            else if (backOutput && outIndex >= 0) group.SelectAt(outIndex, SelectionOrigin.Programmatically);
             else if (back) group.SelectAt(index, SelectionOrigin.Programmatically);
         }
 
@@ -104,11 +118,11 @@ namespace YargAccess
             return p != null && ListenRepeat.IsPlayerOne(p.Profile);
         }
 
-        // The Cue Output row: for a player in an audio cue mode, player one too, when more than one person is playing.
-        static bool OutputOffered(DifficultySelectMenu menu)
+        // The Cue Output row is on the list when more than one person is playing; it is disabled for a player on Visible Cues.
+        static bool OutputShown(DifficultySelectMenu menu)
         {
             var p = Here(menu);
-            if (p == null || p.Profile == null || !AccessSettings.For(p.Profile).AudioOn) return false;
+            if (p == null || p.Profile == null) return false;
             int humans = 0;
             foreach (var q in YARG.Player.PlayerContainer.Players) if (q != null && q.Profile != null && !q.Profile.IsBot) humans++;
             return humans > 1;
@@ -139,7 +153,6 @@ namespace YargAccess
             string hash = SongModifiers.CurrentHash;
             var lines = new List<string>();
             var here = Here(menu);
-            if (here != null) lines.Add(Loc.T("Play Mode, this run") + ": " + ModeText(here));
             if (IsOne(menu))
             {
                 if (AccessSettings.ForPlayerOne().ListenAndRepeat) lines.Add(Loc.T("Call Length") + ": " + CallText(SongModifiers.CallLength(hash)));
@@ -156,9 +169,6 @@ namespace YargAccess
                 _level = Level.List;
                 Clear(menu);
                 string hash = SongModifiers.CurrentHash;
-                var here = Here(menu);
-                if (here != null)
-                    Create(menu, Loc.T("Play Mode, this run"), ModeText(here), _from == Level.Mode, () => ShowChoices(menu, Level.Mode));
                 if (IsOne(menu))
                 {
                     // Call Length stays in the list with Play What You Hear, disabled, as on the YargAccess tab.
@@ -212,7 +222,7 @@ namespace YargAccess
                         bool on = choice == now;
                         any |= on;
                         string text = choice == null ? Loc.F("The preset's own, {0}", ModeName(AccessSettings.For(here.Profile).PlayStyle)) : ModeName(choice);
-                        Create(menu, null, text, on, () => { AccessSettings.SetRunStyle(here.Profile, choice); Picked(menu, level); });
+                        Create(menu, null, text, on, () => { AccessSettings.SetRunStyle(here.Profile, choice); ToMain(menu); });
                     }
                 }
                 else if (level == Level.Call)

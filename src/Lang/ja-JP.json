@@ -1869,10 +1869,11 @@
   "Using a preset": "プリセットを使う",
   "preset name": "プリセット名",
   "{0} to rename": "{0}で名前を変更",
-  "Play Mode, this run": "プレイモード、今回のみ",
   "The preset's own, {0}": "プリセットの設定、{0}",
   "Cue Output": "キューの出力先",
   "Main output": "メイン出力",
   "Please select a device, or use Visible Cues": "出力先を選ぶか、視覚で遊ぶを使ってください",
-  "{0} has no cue output chosen, so their cues are off": "{0}はキューの出力先を選んでいないため、キューはオフです"
+  "{0} has no cue output chosen, so their cues are off": "{0}はキューの出力先を選んでいないため、キューはオフです",
+  "Play Style, this run": "プレイスタイル、今回のみ",
+  "only with audio cues": "音のキュー専用"
 }
