@@ -23,6 +23,8 @@ namespace YargAccess.Audio
         static string _failedFor;
         static int _fileChecked = -100000;
         static string _fileName = "";
+        static double _delayMs;
+        static int _frameBytes = 8;
         static string _loggedList;
         static int _bytesPerMs;
         static int _lastLog = -100000;
@@ -49,8 +51,18 @@ namespace YargAccess.Audio
                 _fileName = "";
                 if (File.Exists(FilePath))
                 {
+                    // The first line names the device; the next is how many milliseconds to delay the copy (a number, may have decimals).
+                    _delayMs = 0;
+                    bool first = true;
                     foreach (var line in File.ReadAllLines(FilePath))
-                        if (line.Trim().Length > 0) { _fileName = line.Trim(); break; }
+                    {
+                        string t = line.Trim();
+                        if (t.Length == 0) continue;
+                        if (first) { _fileName = t; first = false; continue; }
+                        double ms;
+                        if (double.TryParse(t, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out ms) && ms >= 0 && ms <= 500) _delayMs = ms;
+                        break;
+                    }
                     // An empty file still counts as asking: it only lists the devices.
                     if (_fileName == "") _fileName = "?";
                 }
@@ -172,6 +184,7 @@ namespace YargAccess.Audio
                 if (push == 0) { MelonLogger.Msg("MusicCopy: could not make the copy: " + Bass.LastError); return; }
 
                 _bytesPerMs = Math.Max(1, ci.Frequency * ci.Channels * (isFloat ? 4 : 2) / 1000);
+                _frameBytes = ci.Channels * (isFloat ? 4 : 2);
                 _push = push;
                 _tempo = tempo;
                 _name = name;
@@ -187,15 +200,25 @@ namespace YargAccess.Audio
                 if (_dsp == 0) { MelonLogger.Msg("MusicCopy: could not hook the song stream: " + Bass.LastError); Stop(); return; }
 
                 Bass.CurrentDevice = dev;
+                Prefill();
                 Bass.ChannelPlay(push, false);
                 var bi = Bass.Info;
                 MelonLogger.Msg("MusicCopy: copying the song to device " + dev + ", " + ci.Frequency + " Hz, " + ci.Channels + " ch, "
-                    + (isFloat ? "float" : "16 bit") + "; that device's latency is " + bi.Latency + " ms, its minimum buffer " + bi.MinBufferLength + " ms");
+                    + (isFloat ? "float" : "16 bit") + "; delayed by " + _delayMs + " ms; that device's latency is " + bi.Latency + " ms, its minimum buffer " + bi.MinBufferLength + " ms");
             }
             finally
             {
                 if (previous > 0) Bass.CurrentDevice = previous;
             }
+        }
+
+        // Puts the delay from the file into the copy as silence ahead of the song, so it plays that much later than it would.
+        static void Prefill()
+        {
+            if (_delayMs <= 0 || _push == 0) return;
+            long frames = (long) Math.Round(_delayMs / 1000.0 * (_bytesPerMs * 1000.0 / _frameBytes));
+            int bytes = (int) (frames * _frameBytes);
+            if (bytes > 0) Bass.StreamPutData(_push, new byte[bytes], bytes);
         }
 
         // While copying: keeps the copy's volume with the song's, restarts it when the song jumps back, and logs.
@@ -209,6 +232,7 @@ namespace YargAccess.Audio
             {
                 // A restart or a seek back: what is waiting in the copy is from the wrong place.
                 Bass.ChannelSetPosition(_push, 0);
+                Prefill();
                 Bass.ChannelPlay(_push, false);
                 MelonLogger.Msg("MusicCopy: the song jumped back to " + Math.Round(pos, 1) + " s, the copy was cleared");
             }
