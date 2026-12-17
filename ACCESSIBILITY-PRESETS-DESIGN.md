@@ -308,3 +308,40 @@ preset (needs the cue layers).
 
 Built: `AccPreset`, `PresetStore`, `ProfileBindings`, `PresetDefaults`, `AccessSettings`, `PresetView` in `src/Presets`, and start-up
 self-tests in the log ("PresetStore: self-test ok", "PresetDefaults: N settings checked, 0 problems").
+
+## Instancing the cue handlers (plan, 2026-12-16)
+
+**Why.** Local multiplayer with a cue layer and speech voice per player, each possibly on its own output device, needs the sound and speech
+code to be objects that belong to one player. Today it is static: `HighwaySound`, `DrumSound`, `ProKeysSound`, `VocalSound`,
+`BeatTicks`, `TimeSignatureSpeech`, `StarPowerSpeech` hold one song's state in static fields (about 80 between them), `CueBank` holds the
+samples, the key and the scale (`Mirror` and `MasterVolume` too), and `SoundOwner.Skip` keeps everyone but player one out. Reads of
+settings already go through `AccessSettings`, so the settings side is done.
+
+**Shape.**
+- `CueDevice`: one BASS output. The main one is the device YARG opened (the mod never calls `Bass.Init` for it). Any other is opened by the
+  mod with `Bass.Init(id)` and freed when no layer uses it. `Bass.CurrentDevice` belongs to the calling thread, so every call that loads or
+  plays brackets `device.Use()`. Samples and the channels made from them live on the device that loaded them, so a sample set cannot move.
+- `CueBank` becomes an instance: one per (device, sound design). The sound design is the part of `AccessSettings` that changes the samples
+  (waves, note decay, glide, shimmer, loudness balance, mono, key mode, lead-in shapes). Layers with the same design on the same device
+  share a bank, so a table of four players on Main output with the same preset costs one bank.
+- `CueLayer`: one player's cues. It holds that player's `AccessSettings` (`For(profile)`), a bank, and one instance of each handler it needs
+  for the player's instrument: the five-fret, drum, pro keys or vocal handler, beat ticks and the speech helpers. The handlers' static fields
+  become instance fields; their engine event handlers (`OnHit`, `OnMiss`, ...) subscribe per layer.
+- `SpeechVoice` per player (separate: SAPI, a device each); the first version keeps speech on the screen reader, which has one voice.
+- Not per layer: `SongKey` (one song), `ListenRepeat`'s chart cut (already per profile), `GuidedPractice` and the menus (player one or Global).
+
+**Order.** Each step keeps one-player behaviour identical, builds on its own, and is tested by playing a song as before.
+1. Branch `cue-layers` from `preset-registry`. Add `CueLayer` holding player one's handlers, with the static classes kept as thin
+   forwarders (`HighwaySound.Tick()` calls the layer) so callers do not move yet.
+2. Convert the small handlers: `StarPowerSpeech`, `TimeSignatureSpeech`, `BeatTicks`. Then `VocalSound`, `ProKeysSound`, `HighwaySound`,
+   `DrumSound`, smallest first.
+3. `CueBank` to an instance; the 69 `CueBank.Play` calls take the layer's bank.
+4. Create a layer for every human player (not just player one) when the song starts; `SoundOwner.Skip` goes away. All layers on Main
+   output first: this proves two layers mix and keep separate state, and gives players their own preset and pan.
+5. `CueDevice` and a second device: a spike on Acer's machine (open a second BASS device, load a bank on it, play a cue on each), then the
+   per-player Cue output row, the claim rules and pause on device loss as designed above.
+
+**Risks.** Event subscription per layer must be undone per layer (the handlers' `Detach`). Two layers must not share a hold's channel or
+a last-cue time. A bank per device multiplies sample memory (measure before sharing rules are final). BASS calls from the game's audio
+thread versus Unity's main thread need the per-thread device bracket. `AccessSettings.Current` ("player one in a song") stays for the
+menus and for code that has no layer.
