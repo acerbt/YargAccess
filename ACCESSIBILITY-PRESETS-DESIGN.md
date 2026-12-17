@@ -479,3 +479,10 @@ Decided with Acer, 2026-12-17:
 - Song-wide lines (time signature, key change) are said once by the menu mode, then once more with a player for each SAPI player whose
   own Speech During Songs and Announce Time Signatures settings allow it. The main copy is skipped when every player is on SAPI.
 - A missing `prism.dll` logs a warning and falls back to Auto, so packaging can be decided later.
+- Visible Cues players get no in-game speech. They have no cue layer, so no device, and nothing for SAPI to route to. That covers their
+  per-player events and the song-wide lines.
+- Planned preset toggle for single player only: "Speak in song with Visible Cues", for someone who watches the notes but still wants
+  spoken status messages. It is disabled with the reason "only with one player" when more than one human plays. With one player there is
+  only the main output, so the lines go to the screen reader (Auto) or to SAPI on the main output, by that profile's in-game speech mode.
+  Default off. Open: today player one's speech is independent of the play style, so turning this default on would keep that behaviour
+  for existing profiles; off silences them. Decide before building.
