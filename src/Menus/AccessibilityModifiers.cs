@@ -404,6 +404,17 @@ namespace YargAccess.Patches
     {
         static bool Prepare() => PatchGuard.Has(typeof(DifficultySelectMenu), "OnEnable");
 
-        static void Prefix() { AccessibilityModifiers.Reset(); }
+        // A song was chosen and its setup begins: nobody holds a device, nobody has a run style from before.
+        static void Prefix() { AccessibilityModifiers.Reset(); RunSetup.Forget(); }
+    }
+
+    // Back in the song library (after a song, the score screen, a pause and exit, or backing out of the ready menu): the setup of the
+    // last run is forgotten.
+    [HarmonyPatch(typeof(YARG.Menu.MusicLibrary.MusicLibraryMenu), "OnEnable")]
+    static class RunSetupLibraryPatch
+    {
+        static bool Prepare() => PatchGuard.Has(typeof(YARG.Menu.MusicLibrary.MusicLibraryMenu), "OnEnable");
+
+        static void Prefix() { RunSetup.Forget(); }
     }
 }
