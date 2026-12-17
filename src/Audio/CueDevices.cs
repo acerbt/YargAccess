@@ -50,6 +50,23 @@ namespace YargAccess.Audio
             return list;
         }
 
+        // The name of the Windows output the main output really is: YARG's device, or when that is BASS's "Default", the one Windows
+        // has as its default. Null when it cannot be told. That endpoint is the main output, so it is never offered as a device of its own.
+        static string MainName()
+        {
+            try
+            {
+                int dev = Bass.CurrentDevice;
+                DeviceInfo info;
+                if (dev < 0 || !Bass.GetDeviceInfo(dev, out info)) return null;
+                if (!string.Equals(info.Name, "Default", StringComparison.OrdinalIgnoreCase)) return info.Name;
+                for (int i = 1; Bass.GetDeviceInfo(i, out info); i++)
+                    if (info.IsDefault && !string.Equals(info.Name, "Default", StringComparison.OrdinalIgnoreCase)) return info.Name;
+            }
+            catch (Exception ex) { ModLog.Warn("CueDevices.MainName", ex); }
+            return null;
+        }
+
         static bool Exists(string name)
         {
             foreach (var e in All()) if (string.Equals(e.Name, name, StringComparison.OrdinalIgnoreCase)) return true;
@@ -68,12 +85,15 @@ namespace YargAccess.Audio
 
                 var held = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 bool mainHeld = false;
+                string mainName = MainName();
 
                 // Their own picks first: a device that is not there, or is already held, leaves the player with none.
                 foreach (var pr in players)
                 {
                     string pick;
                     if (!_choice.TryGetValue(pr.Id, out pick)) continue;
+                    // The endpoint the main output is on is the main output.
+                    if (pick != "" && mainName != null && string.Equals(pick, mainName, StringComparison.OrdinalIgnoreCase)) pick = "";
                     if (pick == "")
                     {
                         if (mainHeld) { result[pr.Id] = new Assignment { Kind = Kind.Unset }; continue; }
@@ -122,7 +142,14 @@ namespace YargAccess.Audio
                 else if (kv.Value.Kind == Kind.Device) held.Add(kv.Value.Name);
             }
             if (!mainHeld) result.Add(new Entry { Id = 0, Name = null });
-            foreach (var e in All()) if (!held.Contains(e.Name)) result.Add(e);
+            // The endpoint Main is on is Main's: it is not listed again as a device (whether or not somebody holds Main).
+            string mainName = MainName();
+            foreach (var e in All())
+            {
+                if (held.Contains(e.Name)) continue;
+                if (mainName != null && string.Equals(e.Name, mainName, StringComparison.OrdinalIgnoreCase)) continue;
+                result.Add(e);
+            }
             return result;
         }
 
