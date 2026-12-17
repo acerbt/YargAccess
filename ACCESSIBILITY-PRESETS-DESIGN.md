@@ -484,5 +484,5 @@ Decided with Acer, 2026-12-17:
 - Planned preset toggle for single player only: "Speak in song with Visible Cues", for someone who watches the notes but still wants
   spoken status messages. It is disabled with the reason "only with one player" when more than one human plays. With one player there is
   only the main output, so the lines go to the screen reader (Auto) or to SAPI on the main output, by that profile's in-game speech mode.
-  Default off. Open: today player one's speech is independent of the play style, so turning this default on would keep that behaviour
-  for existing profiles; off silences them. Decide before building.
+  Default off, because the common case is someone playing entirely visually. Turning it on only makes the profile honor its own speech
+  settings in song. Decided 2026-12-17: an existing Visible Cues profile goes silent in song until the toggle is turned on.
