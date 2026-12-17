@@ -1067,7 +1067,7 @@ namespace YargAccess
             var d = new NamedDropdown(cats.Count > 0 ? cats[SettingsGroups.IndexOf(cats)].Id : "", v =>
             {
                 SettingsGroups.CurrentId = v;
-                RebuildTab(false);
+                RebuildTab();   // stays on the Category row, so the next category is one press away
             });
             foreach (var c in cats) d.Add(c.Id, c.Title);
             _options[CategoryKey] = new Option { Name = Loc.T("Category"), Description = Loc.T("Choose which settings are listed below."), Setting = d };
@@ -1077,7 +1077,7 @@ namespace YargAccess
         // rebuild selects the first row, which would be read out as well as the new value the caller says: the selection is held
         // back while it rebuilds, so the one thing heard is the new value. With keepPosition, the row that was selected is selected
         // again when it is still listed (a changed preset, or a setting that shows or hides other rows), and the list scrolls to it.
-        // A different category starts at the top.
+        // A different category keeps the Category row selected.
         public static void RebuildTab(bool keepPosition = true)
         {
             try
