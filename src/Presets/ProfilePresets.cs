@@ -14,7 +14,7 @@ namespace YargAccess
     // A profile is found by its id (YARG's profile Id); its name is kept to read the file by and to tell profiles apart if an id is lost.
     // The preset is an id from PresetStore: Global, a stock preset (stock:plain) or a custom preset's file name. A profile not in the
     // file uses Global, so every profile that exists before this file does keeps working as it did.
-    public static class ProfileBindings
+    public static class ProfilePresets
     {
         public const string FileName = "YargAccessProfiles.txt";
 
@@ -56,7 +56,7 @@ namespace YargAccess
                     else if (word == "preset" && cur != null && rest.Length > 0) cur.Preset = rest;
                 }
             }
-            catch (Exception ex) { ModLog.Warn("ProfileBindings.Entries", ex); }
+            catch (Exception ex) { ModLog.Warn("ProfilePresets.Entries", ex); }
             return _entries;
         }
 
@@ -118,7 +118,7 @@ namespace YargAccess
                 File.Move(temp, path);
                 AccessSettings.Invalidate();
             }
-            catch (Exception ex) { ModLog.Warn("ProfileBindings.Save", ex); }
+            catch (Exception ex) { ModLog.Warn("ProfilePresets.Save", ex); }
         }
     }
 }

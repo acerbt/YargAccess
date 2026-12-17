@@ -290,7 +290,7 @@ change and says to copy it. A row's "disabled" reason (it looks at Global) is no
 **Reading settings (`AccessSettings`).** Code that plays or speaks does not read the live settings. It reads an `AccessSettings`: an
 immutable snapshot with typed members (`PlayStyle`, `LookAhead(drums)`, `Volume(cue)`, `WaveFor(group)` and so on).
 `AccessSettings.Global` reads the live settings; `ForId(presetId)` and `For(YargProfile)` read a preset (a profile's binding is looked up
-in `ProfileBindings`); a setting a preset lacks takes its own default (`PresetDefaults`), never Global's. `Current` is player one's in a
+in `ProfilePresets`); a setting a preset lacks takes its own default (`PresetDefaults`), never Global's. `Current` is player one's in a
 song and Global elsewhere; `ForPlayerOne()` is player one's from the profile list, which works in menus. Chart-time code (the Listen and
 Repeat cut, barrier removal) is given the profile being made ready and reads `For(profile)`. Nothing is swapped into the live settings, so
 there is nothing to restore, and editing Global during a song cannot disturb the song.
@@ -306,7 +306,7 @@ cue layer its own `AccessSettings.For(profile)`; the 130 reads already take one.
 row), previews of a preset's sounds while editing it (they play with the live values), profiles other than player one reading their own
 preset (needs the cue layers).
 
-Built: `AccPreset`, `PresetStore`, `ProfileBindings`, `PresetDefaults`, `AccessSettings`, `PresetView` in `src/Presets`, and start-up
+Built: `AccPreset`, `PresetStore`, `ProfilePresets`, `PresetDefaults`, `AccessSettings`, `PresetView` in `src/Presets`, and start-up
 self-tests in the log ("PresetStore: self-test ok", "PresetDefaults: N settings checked, 0 problems").
 
 ## Instancing the cue handlers (plan, 2026-12-16)

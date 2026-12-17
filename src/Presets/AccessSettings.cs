@@ -99,7 +99,7 @@ namespace YargAccess
             if (profile == null) return Global;
             AccessSettings s;
             if (_byProfile.TryGetValue(profile.Id, out s)) return s;
-            s = ForId(ProfileBindings.PresetIdFor(profile.Id));
+            s = ForId(ProfilePresets.PresetIdFor(profile.Id));
             _byProfile[profile.Id] = s;
             return s;
         }

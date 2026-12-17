@@ -224,7 +224,7 @@ namespace YargAccess
             {
                 string path = PathFor(p.Id);
                 if (File.Exists(path)) File.Delete(path);
-                ProfileBindings.PresetDeleted(p.Id);
+                ProfilePresets.PresetDeleted(p.Id);
                 AccessSettings.Invalidate();
                 return true;
             }
@@ -232,7 +232,7 @@ namespace YargAccess
         }
 
         // Renames a custom preset: its file is written under the new name and the old one removed. The new preset is returned,
-        // and ProfileBindings follows the rename.
+        // and ProfilePresets follows the rename.
         public static AccPreset Rename(AccPreset p, string newName)
         {
             string why;
@@ -241,7 +241,7 @@ namespace YargAccess
             var renamed = p.CopyAs(file, file);
             if (!Save(renamed)) return null;
             // The bindings move to the new name first: deleting the old file would send them back to Global.
-            ProfileBindings.PresetRenamed(p.Id, file);
+            ProfilePresets.PresetRenamed(p.Id, file);
             if (!string.Equals(file, p.Id, StringComparison.OrdinalIgnoreCase)) Delete(p);
             return renamed;
         }

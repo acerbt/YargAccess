@@ -13,7 +13,7 @@ namespace YargAccess
     // Choosing Global shows the live settings. Choosing a preset shows a second set of settings for it (a "shadow" of each live
     // setting, the same kind with the same choices) that hold the preset's values and write to its file when changed; the live
     // settings are not touched, so editing a preset never changes how Global sounds. A built-in preset shows its values and refuses
-    // changes. Which preset a profile plays with is a separate choice (ProfileBindings): choosing a preset here does not bind it.
+    // changes. Which preset a profile plays with is a separate choice (ProfilePresets): choosing a preset here does not bind it.
     public static class PresetView
     {
         public const string PresetId = "Preset";
@@ -120,7 +120,7 @@ namespace YargAccess
         static void ShowBinding()
         {
             if (_bound == null) return;
-            string id = _profileId == Guid.Empty ? AccPreset.GlobalId : ProfileBindings.PresetIdFor(_profileId);
+            string id = _profileId == Guid.Empty ? AccPreset.GlobalId : ProfilePresets.PresetIdFor(_profileId);
             _bound.SetValueWithoutNotify(id);
         }
 
@@ -129,7 +129,7 @@ namespace YargAccess
             if (_profileId == Guid.Empty) { MenuAnnouncer.SayShown(Loc.T("No profiles")); return; }
             string name = "";
             foreach (var pr in PlayerContainer.Profiles) if (pr != null && pr.Id == _profileId) { name = pr.Name; break; }
-            ProfileBindings.Set(_profileId, name, presetId);
+            ProfilePresets.Set(_profileId, name, presetId);
         }
 
         // Chooses what the rows below edit. Nothing is swapped into the live settings: a preset in effect in a song is read from its
