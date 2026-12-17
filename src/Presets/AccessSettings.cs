@@ -460,7 +460,24 @@ namespace YargAccess
         public bool PitchGuide { get { return AudioOn && Bool("PitchGuide"); } }
         public bool PitchFeedback { get { return AudioOn && Bool("PitchFeedback"); } }
         // Speech During Songs: "all", "important" or "off".
-        public string InSongSpeech { get { return AudioOn ? Str("InSongSpeech") : "off"; } }
-        public bool TimeSignatureSpeech { get { return AudioOn && Bool("TimeSignatureSpeech"); } }
+        public string InSongSpeech { get { return SpeaksInSong ? Str("InSongSpeech") : "off"; } }
+        public bool TimeSignatureSpeech { get { return SpeaksInSong && Bool("TimeSignatureSpeech"); } }
+
+        // Visible Cues has no speech in a song, unless the profile asks for it and it is the only player.
+        public bool VisibleSpeechOn { get { return !AudioOn && Bool("VisibleCuesSpeech") && YARG.Player.PlayerContainer.Players.Count <= 1; } }
+        public bool SpeaksInSong { get { return AudioOn || VisibleSpeechOn; } }
+
+        // How this profile's speech in a song is spoken: "auto" (the screen reader) or "sapi" (Audio\Sapi.cs, on the player's own output).
+        // With "uses menu settings" the profile follows the menu's mode and voice.
+        public bool VoiceFollowsMenu { get { return Bool("InGameVoiceFollowsMenu"); } }
+        public string SpeechMode { get { return VoiceFollowsMenu ? ModSettings.MenuMode() : Str("InGameSpeechMode"); } }
+        public YargAccess.Audio.SapiConfig SapiVoice
+        {
+            get
+            {
+                if (VoiceFollowsMenu) return ModSettings.MenuVoice();
+                return new YargAccess.Audio.SapiConfig(Str("SapiVoice"), Float("SapiRate") / 100f, Float("SapiPitch") / 100f, Float("SapiVolume") / 100f);
+            }
+        }
     }
 }

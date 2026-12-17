@@ -76,26 +76,30 @@ namespace YargAccess
             _thenUntil = UnityEngine.Time.unscaledTime + 2f;
         }
 
-        public static void Say(string text, bool interrupt = true)
+        // layer: the player's cue layer for a line that is about one player (star power, a streak). It decides where the line goes: the
+        // screen reader, or SAPI on that player's own output (see Route). With no layer the line is a menu's, or the whole song's, and
+        // the menu speech mode decides.
+        public static void Say(string text, bool interrupt = true, CueLayer layer = null)
         {
             if (string.IsNullOrWhiteSpace(text)) return;
-            SayOne(text, interrupt);
+            SayOne(text, interrupt, true, layer);
             if (_then == null) return;
             if (UnityEngine.Time.unscaledTime > _thenUntil) { _then = null; return; }
             if (_thenKey == null || !text.Contains(_thenKey)) return;
             var rest = _then;
             _then = null;
-            foreach (var line in rest) SayOne(line, false, false);
+            foreach (var line in rest) SayOne(line, false, false, layer);
             TextReview.Spoken(text + " " + string.Join(" ", rest.ToArray()));
         }
 
-        static void SayOne(string text, bool interrupt, bool review = true)
+        static void SayOne(string text, bool interrupt, bool review = true, CueLayer layer = null)
         {
             if (string.IsNullOrWhiteSpace(text)) return;
 
             Record(text);
             MelonLogger.Msg("Said: " + text);
-            if (review) TextReview.Spoken(text);
+            if (review && (layer == null || layer.Speaks)) TextReview.Spoken(text);
+            if (!Quiet && ViaSapi(text, interrupt, layer)) return;
             float now = UnityEngine.Time.unscaledTime;
             float estimate = 0.3f + text.Length / 18f;
             _quietAt = (interrupt ? now : Math.Max(now, _quietAt)) + estimate;
@@ -124,8 +128,37 @@ namespace YargAccess
             }
         }
 
+        // Speaks the line with SAPI when that is where it goes: false when it goes to the screen reader. Never throws.
+        //  - A line with no layer is a menu's (or the song's): the Menu Speech Mode decides, and SAPI speaks on the main output.
+        //  - A line for a player: the profile's In-game Speech Mode (or the menu's, with "uses menu settings"), on that player's own
+        //    output. On the main output only when Allow SAPI Speech in Songs on the Main Output is on: a screen reader may be saying
+        //    the same line there, and nothing can tell which output a screen reader uses.
+        //  - Without prism.dll, or when SAPI will not start, the line goes to the screen reader.
+        static bool ViaSapi(string text, bool interrupt, CueLayer layer)
+        {
+            try
+            {
+                string mode;
+                YargAccess.Audio.SapiConfig voice;
+                int device = 0;
+                if (layer == null) { mode = ModSettings.MenuMode(); voice = ModSettings.MenuVoice(); }
+                else
+                {
+                    var s = layer.Settings;
+                    mode = s.SpeechMode;
+                    voice = s.SapiVoice;
+                    device = layer.Device;
+                    if (device <= 0 && !ModSettings.SapiOnMainAllowed) return false;
+                }
+                if (mode != "sapi") return false;
+                return YargAccess.Audio.Sapi.Say(text, interrupt, device, voice);
+            }
+            catch (Exception ex) { ModLog.Warn("Speech.ViaSapi", ex); return false; }
+        }
+
         public static void Stop()
         {
+            try { YargAccess.Audio.Sapi.StopAll(); } catch { }
             NvdaSpeech.Stop();
             try { speechStop(); } catch { }
         }

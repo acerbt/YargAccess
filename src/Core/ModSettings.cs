@@ -41,6 +41,21 @@ namespace YargAccess
         public static ToggleSetting ReadPosition { get; private set; }
         public static ToggleSetting ReadRoles { get; private set; }
         public static NamedDropdown InSongSpeech { get; private set; }
+        // Speech: the menus, and in songs for each profile (SAPI through Prism, see Audio\Sapi.cs). The menu rows are for the whole machine;
+        // the in-game rows are in a preset. Modes are "auto" (the screen reader) or "sapi".
+        public static NamedDropdown MenuSpeechMode { get; private set; }
+        public static NamedDropdown MenuSapiVoice { get; private set; }
+        public static SliderSetting MenuSapiRate { get; private set; }
+        public static SliderSetting MenuSapiPitch { get; private set; }
+        public static SliderSetting MenuSapiVolume { get; private set; }
+        public static ToggleSetting SapiOnMain { get; private set; }
+        public static NamedDropdown InGameSpeechMode { get; private set; }
+        public static ToggleSetting InGameVoiceFollowsMenu { get; private set; }
+        public static NamedDropdown SapiVoice { get; private set; }
+        public static SliderSetting SapiRate { get; private set; }
+        public static SliderSetting SapiPitch { get; private set; }
+        public static SliderSetting SapiVolume { get; private set; }
+        public static ToggleSetting VisibleCuesSpeech { get; private set; }
         public static ToggleSetting NoteSounds { get; private set; }
         public static NamedDropdown SoundPreview { get; private set; }
         public static NamedDropdown PlayStyle { get; private set; }
@@ -537,6 +552,7 @@ namespace YargAccess
             InSongSpeech.Add("off", Loc.T("Off"));
             Register("InSongSpeech", Loc.T("Speech During Songs"),
                 Loc.T("YARG's pop-ups during a song. All: note streaks, Hot Start and the rest. Important only: Star Power Ready, Full Combo and New High Score, and when star power turns on and runs out; vocals still reads them all, since the phrase ratings are how a singer hears how a phrase went. Off: nothing."), InSongSpeech);
+            RegisterSpeech();
 
             Register("ReadPosition", Loc.T("Read Position In Lists"), Loc.T("Say where you are in a menu or list, such as 3 of 10."), ReadPosition);
             Register("ReadRoles", Loc.T("Read Control Types"), Loc.T("Say what kind of control each item is, such as button, slider, dropdown, checkbox or heading. Values such as checked or 75% are always read."), ReadRoles);
@@ -879,6 +895,91 @@ namespace YargAccess
             if (AccessSettings.Current.FollowSongKey) return;
             SongKey.Reset();
             CueLayer.One.Bank.SetKey(9, true);
+        }
+
+        // The menu's speech mode ("auto" or "sapi") and voice, for the menus and for every profile that uses the menu settings.
+        public static string MenuMode() { return MenuSpeechMode != null ? MenuSpeechMode.Value : "auto"; }
+
+        public static Audio.SapiConfig MenuVoice()
+        {
+            if (MenuSapiVoice == null) return new Audio.SapiConfig("default", 0.5f, 0.5f, 1f);
+            return new Audio.SapiConfig(MenuSapiVoice.Value, MenuSapiRate.Value / 100f, MenuSapiPitch.Value / 100f, MenuSapiVolume.Value / 100f);
+        }
+
+        public static bool SapiOnMainAllowed { get { return SapiOnMain != null && SapiOnMain.Value; } }
+
+        // A voice row: "default" (the system's voice) and every voice Prism finds. A stored name that is not installed here is kept.
+        static NamedDropdown VoiceDropdown(string id)
+        {
+            var pref = _category.CreateEntry(id, "default");
+            var d = new NamedDropdown(pref.Value, v => { pref.Value = v; Save(); });
+            d.Add("default", Loc.T("Default voice"));
+            var seen = new HashSet<string> { "default" };
+            foreach (var name in Audio.Sapi.Voices()) if (name.Length > 0 && seen.Add(name)) d.Add(name, name);
+            return d;
+        }
+
+        static NamedDropdown ModeDropdown(string id)
+        {
+            var pref = _category.CreateEntry(id, "auto");
+            if (pref.Value != "auto" && pref.Value != "sapi") pref.Value = "auto";
+            var d = new NamedDropdown(pref.Value, v => { pref.Value = v; Save(); });
+            d.Add("auto", Loc.T("Auto"));
+            d.Add("sapi", Loc.T("SAPI"));
+            return d;
+        }
+
+        static SliderSetting PercentSlider(string id, float defaultValue)
+        {
+            var pref = _category.CreateEntry(id, defaultValue);
+            return new SliderSetting(Clamp100(pref.Value), 0f, 100f, v => { pref.Value = v; Save(); });
+        }
+
+        // The speech rows. Menu Speech Mode is how the menus are spoken, for the whole machine. A profile's In-game Speech Mode decides
+        // how its speech during songs is spoken; "Uses Menu Settings" makes it follow the menu's mode and voice instead.
+        static void RegisterSpeech()
+        {
+            MenuSpeechMode = ModeDropdown("MenuSpeechMode");
+            Register("MenuSpeechMode", Loc.T("Menu Speech Mode"),
+                Loc.T("How the menus are spoken. Auto: through your screen reader, or the Windows voice when none is running. SAPI: YargAccess speaks with the Menu Voice settings below, on the main output, and does not use the screen reader."), MenuSpeechMode);
+            MenuSapiVoice = VoiceDropdown("MenuSapiVoice");
+            Register("MenuSapiVoice", Loc.T("Menu Voice"),
+                Loc.T("The Windows (SAPI) voice for the menus when Menu Speech Mode is SAPI, and for every profile that uses the menu settings."), MenuSapiVoice);
+            MenuSapiRate = PercentSlider("MenuSapiRate", 50f);
+            Register("MenuSapiRate", Loc.T("Menu Voice Rate"), Loc.T("How fast the menu voice speaks. 50 is normal."), MenuSapiRate);
+            MenuSapiPitch = PercentSlider("MenuSapiPitch", 50f);
+            Register("MenuSapiPitch", Loc.T("Menu Voice Pitch"), Loc.T("The pitch of the menu voice. 50 is normal."), MenuSapiPitch);
+            MenuSapiVolume = PercentSlider("MenuSapiVolume", 100f);
+            Register("MenuSapiVolume", Loc.T("Menu Voice Volume"), Loc.T("How loud the menu voice is."), MenuSapiVolume);
+            SapiOnMain = Toggle("SapiOnMain", false);
+            Register("SapiOnMain", Loc.T("Allow SAPI Speech in Songs on the Main Output"),
+                Loc.T("Off: speech in songs through SAPI never plays on the main output, because a screen reader may already be saying the same line there and nothing can tell where it plays. A profile on SAPI whose cues are on the main output is then spoken by the screen reader. On: SAPI speaks it on the main output."), SapiOnMain);
+
+            InGameSpeechMode = ModeDropdown("InGameSpeechMode");
+            Register("InGameSpeechMode", Loc.T("In-game Speech Mode"),
+                Loc.T("How this profile's speech during songs is spoken. Auto: through the screen reader. SAPI: YargAccess speaks with the voice below, on this player's own cue output."), InGameSpeechMode);
+            InGameVoiceFollowsMenu = Toggle("InGameVoiceFollowsMenu", false);
+            Register("InGameVoiceFollowsMenu", Loc.T("In-game Voice Uses Menu Settings"),
+                Loc.T("On: this profile follows the menu's speech mode and its voice, rate, pitch and volume, and the rows for them below are off. Off: this profile has its own."), InGameVoiceFollowsMenu);
+            SapiVoice = VoiceDropdown("SapiVoice");
+            Register("SapiVoice", Loc.T("In-game Voice"), Loc.T("The Windows (SAPI) voice for this profile's speech during songs."), SapiVoice);
+            SapiRate = PercentSlider("SapiRate", 50f);
+            Register("SapiRate", Loc.T("In-game Voice Rate"), Loc.T("How fast this profile's voice speaks. 50 is normal."), SapiRate);
+            SapiPitch = PercentSlider("SapiPitch", 50f);
+            Register("SapiPitch", Loc.T("In-game Voice Pitch"), Loc.T("The pitch of this profile's voice. 50 is normal."), SapiPitch);
+            SapiVolume = PercentSlider("SapiVolume", 100f);
+            Register("SapiVolume", Loc.T("In-game Voice Volume"), Loc.T("How loud this profile's voice is."), SapiVolume);
+            VisibleCuesSpeech = Toggle("VisibleCuesSpeech", false);
+            Register("VisibleCuesSpeech", Loc.T("Speak in Songs with Visible Cues"),
+                Loc.T("Visible Cues has no speech during songs. On, with one player only, this profile's speech settings apply in a song even with Visible Cues."), VisibleCuesSpeech);
+
+            Func<string> follows = () => InGameVoiceFollowsMenu.Value ? Loc.T("follows the menu setting") : null;
+            Func<string> voiceOff = () => follows() ?? (InGameSpeechMode.Value == "sapi" ? null : Loc.T("In-game Speech Mode is not SAPI"));
+            Disable("InGameSpeechMode", follows);
+            Disable("SapiVoice", voiceOff);
+            Disable("SapiRate", voiceOff);
+            Disable("SapiPitch", voiceOff);
+            Disable("SapiVolume", voiceOff);
         }
 
         static NamedDropdown Count(string id)

@@ -10,9 +10,9 @@ namespace YargAccess
         static string _last;
         static float _lastAt;
 
-        public static void Say(string text, bool interrupt = true)
+        public static void Say(string text, bool interrupt = true, CueLayer layer = null)
         {
-            Speech.Say(text, interrupt);
+            Speech.Say(text, interrupt, layer);
             Toast(text);
         }
 

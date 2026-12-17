@@ -28,7 +28,7 @@ namespace YargAccess.Patches
                 if (text == _last && now - _lastAt < 1f) return;
                 _last = text;
                 _lastAt = now;
-                Speech.Say(text, false);
+                Speech.Say(text, false, CueLayer.One);
             }
             catch (Exception ex) { ModLog.Warn("NotificationPatch", ex); }
         }

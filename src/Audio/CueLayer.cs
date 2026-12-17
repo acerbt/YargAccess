@@ -115,7 +115,12 @@ namespace YargAccess
         public void Tick()
         {
             if (Settings.AudioOn) { Highway.Tick(); Drums.Tick(); ProKeys.Tick(); Vocals.Tick(); BeatTicks.Tick(); TimeSignature.Tick(); }
-            else Silence();
+            else
+            {
+                Silence();
+                // Visible Cues speaks in a song only when the profile asks for it (and it is the only player).
+                if (Settings.SpeaksInSong) TimeSignature.Tick();
+            }
         }
 
         public void Silence() { Highway.Silence(); Drums.Silence(); ProKeys.Silence(); }

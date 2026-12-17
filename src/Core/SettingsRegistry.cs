@@ -84,7 +84,10 @@ namespace YargAccess
 
             // Speech: the in-song announcements are in a preset but a player's own values apply only with SAPI
             // multi-out speech; reading and announcing in menus is machine-wide.
-            P(SettingGroup.Speech, "InSongSpeech", "TimeSignatureSpeech");
+            P(SettingGroup.Speech, "InSongSpeech", "TimeSignatureSpeech", "InGameSpeechMode", "InGameVoiceFollowsMenu", "SapiVoice", "SapiRate",
+                "SapiPitch", "SapiVolume", "VisibleCuesSpeech");
+            // How the menus are spoken, and whether SAPI may speak in songs on the main output: for the whole machine, not a preset.
+            M(SettingGroup.Speech, "MenuSpeechMode", "MenuSapiVoice", "MenuSapiRate", "MenuSapiPitch", "MenuSapiVolume", "SapiOnMain");
             M(SettingGroup.Machine, "ReadPosition", "ReadRoles", "AnnounceMusic");
             foreach (var id in new[] { "ReadDescriptions", "AnnounceSections", "BumpersSwitchTabs" })
                 Add(new SettingDef(id, SettingGroup.Machine, false, SettingKind.Setting, false));

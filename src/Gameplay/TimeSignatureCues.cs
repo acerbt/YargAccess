@@ -62,7 +62,7 @@ namespace YargAccess
                     var c = _changes[_ci];
                     if (c.At > now - 0.25)
                         Captions.Say(c.Bars <= 1 ? Loc.F("{0} {1} time next bar", c.Numerator, c.Denominator)
-                            : Loc.F("{0} {1} time in {2} bars", c.Numerator, c.Denominator, c.Bars), false);
+                            : Loc.F("{0} {1} time in {2} bars", c.Numerator, c.Denominator, c.Bars), false, _layer);
                     _ci++;
                 }
             }

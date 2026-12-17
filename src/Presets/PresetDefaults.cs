@@ -29,6 +29,8 @@ namespace YargAccess
             { "TapGap", "50" }, { "DrumDecay", "70" }, { "CymbalShimmer", "100" },
             { "PitchGuide", "true" }, { "PitchFeedback", "true" },
             { "InSongSpeech", "important" }, { "TimeSignatureSpeech", "true" },
+            { "InGameSpeechMode", "auto" }, { "InGameVoiceFollowsMenu", "false" }, { "SapiVoice", "default" }, { "SapiRate", "50" },
+            { "SapiPitch", "50" }, { "SapiVolume", "100" }, { "VisibleCuesSpeech", "false" },
         };
 
         // The default of a setting by its registry id (without the "YargAccess" prefix), or null when there is none written down.
