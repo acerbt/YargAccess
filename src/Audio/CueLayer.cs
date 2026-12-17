@@ -15,18 +15,27 @@ namespace YargAccess
         public readonly StarPowerCues StarPower;
         public readonly TimeSignatureCues TimeSignature;
         public readonly BeatTickCues BeatTicks;
+        public readonly VocalCues Vocals;
 
         public CueLayer()
         {
             StarPower = new StarPowerCues(this);
             TimeSignature = new TimeSignatureCues(this);
             BeatTicks = new BeatTickCues(this);
+            Vocals = new VocalCues(this);
         }
 
         // The settings this layer's cues and speech read. For player one's layer that is the settings in force
         // now: player one's in a song, Global anywhere else.
         public AccessSettings Settings { get { return AccessSettings.Current; } }
 
+        public bool NoteSoundsOn { get { return AccessSettings.NoteSoundsOn; } }
+
+        // Playing and loading, all through the shared CueBank for now.
         public int Play(string id, float volume = 1f) { return CueBank.Play(id, volume); }
+        public int PlayGuide(int midi, float volume) { return CueBank.PlayGuide(midi, volume); }
+        public int PlayLevel(int quarters, float volume) { return CueBank.PlayLevel(quarters, volume); }
+        public void PrepareGuides(System.Collections.Generic.IEnumerable<int> midis) { CueBank.PrepareGuides(midis); }
+        public bool EnsureLoaded() { return CueBank.EnsureLoaded(); }
     }
 }
