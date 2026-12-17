@@ -402,3 +402,18 @@ Open, to ask before building:
   preset that profile uses. The override is not saved to the profile or the preset.
 - This answers the open question about a free device: a second audio-cue player with no free device is not refused a layer, they are
   told to switch to Visible Cues for the run (the override row), since devices are never shared.
+
+
+### What each device plays (decided 2026-12-17, later)
+
+- The song's own audio (YARG's music and game sounds, not the mod's) goes to every device in the session. Main always gets it.
+- Cues go only to the device their player chose. Main gets cues only when a player has chosen Main.
+- So with one audio-cue player there are at most two devices: their cue device, and Main for everyone else (music only). Or that
+  player's cues can play out of Main too, which is the one-device case.
+- Plan for the second device, not yet researched or built: copy YARG's final mix to each extra device (a DSP on the game's output
+  channel feeding a push stream on that device, or a mixer split), keeping each device's own latency in step so music and cues line up
+  there, and following pause, seek, speed and song end. The spike on Acer's machine comes first: does a copy of the music on a second
+  device stay in sync, and what does it cost in latency? YARG's source is not in the workspace, so which BASS channel carries the
+  final mix has to be found on his machine.
+- Cue layers have no such problem: a layer's samples live on its device (`Bass.CurrentDevice` is per thread), so each layer is
+  loaded and played on the device it was given.
