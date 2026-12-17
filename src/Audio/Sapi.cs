@@ -371,6 +371,7 @@ namespace YargAccess.Audio
                 if (_setVolume != null) _setVolume(_backend, Clamp(c.Volume));
                 _applied = c;
                 _haveApplied = true;
+                MelonLogger.Msg("Sapi: output " + _device + " now speaks with voice " + (string.IsNullOrEmpty(c.Voice) ? "default" : c.Voice) + ", rate " + c.Rate.ToString("0.00") + ", pitch " + c.Pitch.ToString("0.00") + ", volume " + c.Volume.ToString("0.00"));
             }
 
             static float Clamp(float v) { return v < 0f ? 0f : (v > 1f ? 1f : v); }
