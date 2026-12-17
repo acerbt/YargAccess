@@ -410,10 +410,15 @@ Open, to ask before building:
 - Cues go only to the device their player chose. Main gets cues only when a player has chosen Main.
 - So with one audio-cue player there are at most two devices: their cue device, and Main for everyone else (music only). Or that
   player's cues can play out of Main too, which is the one-device case.
-- Plan for the second device, not yet researched or built: copy YARG's final mix to each extra device (a DSP on the game's output
-  channel feeding a push stream on that device, or a mixer split), keeping each device's own latency in step so music and cues line up
-  there, and following pause, seek, speed and song end. The spike on Acer's machine comes first: does a copy of the music on a second
-  device stay in sync, and what does it cost in latency? YARG's source is not in the workspace, so which BASS channel carries the
-  final mix has to be found on his machine.
+- How YARG's music is built (read from the YARG source, 2026-12-17; YARG f5bfbe6, YARG.Core 143cf57): the stems go into a decode
+  mixer (`BassMix.CreateMixerStream`, with a compressor), and `BassStemMixer` wraps it in a tempo stream (`BassFx.TempoCreate`, kept in the
+  private field `_tempoStreamHandle`). That tempo stream is the one that plays, on one device (`BassOutputDevice`, set with
+  `Bass.ChannelSetDevice`); speed, pause, volume and position are all set on it. The song's own `StemMixer` is
+  `GameManager._mixer`.
+- Plan for each extra device: a DSP on the tempo stream (`Bass.ChannelSetDSP`) copies what it plays into a push stream on that
+  device (`StreamPutData`), which is cleared on pause and seek and follows speed because it copies the already-stretched output. The mod
+  calls `Bass.Init` for each extra device (`Already` is harmless). Open: how far behind the copy runs per device (a push stream needs
+  a small buffer, and each device has its own latency, `BassInfo.Latency`), so the cues of a layer on that device can be moved to
+  match; and drift between two sound cards' clocks over a long song. This is what the spike on Acer's machine measures.
 - Cue layers have no such problem: a layer's samples live on its device (`Bass.CurrentDevice` is per thread), so each layer is
   loaded and played on the device it was given.
