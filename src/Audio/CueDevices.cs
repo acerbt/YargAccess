@@ -55,7 +55,9 @@ namespace YargAccess.Audio
         {
             var result = new List<Entry>();
             var taken = TakenByOthers(profile);
-            if (!MainTaken(profile)) result.Add(new Entry { Id = 0, Name = null });
+            // A player always has the device they are on now in their list, the main output included; otherwise Main only when
+            // nobody else is on it.
+            if (ChoiceOf(profile) == null || !MainTaken(profile)) result.Add(new Entry { Id = 0, Name = null });
             foreach (var e in All()) if (!taken.Contains(e.Name)) result.Add(e);
             return result;
         }
