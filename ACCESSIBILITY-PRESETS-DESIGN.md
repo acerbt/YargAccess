@@ -460,3 +460,20 @@ Decided with Acer, 2026-12-17:
 - Open: Prism's audio callback thread, how fast the first sound comes, loading Prism's Windows DLL inside MelonLoader, and getting that
   DLL. A small test file (render one line with SAPI and play it on a chosen device, log the time) answers these before any settings are
   built.
+
+#### Speech modes and routing (decided 2026-12-17, after the Prism test worked)
+
+- The Prism test worked on Acer's machine: SAPI audio was ready in about 23 ms and played on the chosen device.
+- Two mode settings, each Auto or SAPI. Auto is what the mod does today (the running screen reader, or the Windows voice when there is
+  none). SAPI means the mod speaks itself through Prism.
+  - Menu speech mode: global only, not in presets. SAPI speaks on the main output.
+  - In-game speech mode: per profile, in the preset. SAPI speaks on that player's cue device.
+- Voice, rate, pitch and volume exist twice: one global menu SAPI config, and one per profile. The menu config rows are shown even when
+  the menu mode is Auto, because profiles can use them.
+- Per profile toggle "In-game voice uses menu settings". On: the player's lines still go to the player's device, but with the menu
+  voice, rate, pitch and volume. The profile's own voice rows are disabled with that reason. Useful for managing one voice.
+- Routing stays inside `Speech.Say`: one optional player argument. No player means the menu mode decides. A player in SAPI mode with a
+  cue device gets Prism on that device. Everything else takes the existing path. Menus, `Captions.Say` and `MenuAnnouncer` need no change.
+- Song-wide lines (time signature, key change) are said once by the menu mode, then once more with a player for each SAPI player whose
+  own Speech During Songs and Announce Time Signatures settings allow it. The main copy is skipped when every player is on SAPI.
+- A missing `prism.dll` logs a warning and falls back to Auto, so packaging can be decided later.
