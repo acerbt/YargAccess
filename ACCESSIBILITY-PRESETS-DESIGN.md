@@ -337,7 +337,11 @@ settings already go through `AccessSettings`, so the settings side is done.
 - `CueLayer`: one player's cues. It holds that player's `AccessSettings` (`For(profile)`), a bank, and one instance of each handler it needs
   for the player's instrument: the five-fret, drum, pro keys or vocal handler, beat ticks and the speech helpers. The handlers' static fields
   become instance fields; their engine event handlers (`OnHit`, `OnMiss`, ...) subscribe per layer.
-- `SpeechVoice` per player (separate: SAPI, a device each); the first version keeps speech on the screen reader, which has one voice.
+- Speech keeps one entry point (Acer, 2026-12-16). The rule that all speech goes through the one speech handler stays as this fork's own
+  design rule (it is where ordering, interruption, de-duplication, logging, Loc keys and the in-song speech levels live), not as a
+  condition of an upstream pull request, which is not planned. `Speech.Say` and `Captions.SayIn` gain a target: a player or the screen
+  reader. A SAPI voice is a backend behind that entry, owned by a player's `CueLayer` and bound to that player's device; the screen reader is
+  the default backend. Menu and navigation speech stays on the screen reader. The first version keeps all speech on the screen reader.
 - Not per layer: `SongKey` (one song), `ListenRepeat`'s chart cut (already per profile), `GuidedPractice` and the menus (player one or Global).
 
 **Order.** Each step keeps one-player behaviour identical, builds on its own, and is tested by playing a song as before.
