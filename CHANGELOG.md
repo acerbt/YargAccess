@@ -1,5 +1,12 @@
 # Changelog
 
+12/17/2026 (0.1.10.5, the build from the acerbt/YargAccess fork):
+
+- Fixed: choosing a SAPI voice and then Default Voice again, as when trying the first voice in the list, could leave SAPI silent until the game was restarted. Default Voice is now the voice the system had when the game started, and the mod no longer remakes its speech engine.
+- Fixed: in SAPI mode, menu lines were sometimes cut off at the start or the end. The main output is now spoken by Prism directly. Lines for a player on another device are played from audio, and stay up until the voice has gone quiet.
+- Fixed: changing the Category on the YargAccess tab no longer jumps to the top; the Category row stays selected.
+- New: a Playing Together tutorial and a Speech modes page in the Settings tutorial. The Playing with others and Using a preset pages now describe several players correctly.
+
 12/17/2026 (0.1.10.4, the build from the acerbt/YargAccess fork):
 
 - New: several players with audio cues can each have their own output device. Every player in an audio cue mode gets a cue layer with their own settings and their own device (Cue Output on the ready menu); the song and everything else YARG plays go to every device, and a player's cues go only to their own. No two audio players share a device, and player one is not special. Players other than player one start on Visible Cues until they pick a device. Picks and "Play Style, this run" are kept through Restart, the score screen and the next songs of a show or setlist, and forgotten when the song library or a new ready menu opens. Tested with two guitar players on two devices; three or more, and a drum pad's own headphone output, are not tested yet.
