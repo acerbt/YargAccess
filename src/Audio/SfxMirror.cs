@@ -25,6 +25,7 @@ namespace YargAccess.Audio
         static readonly Dictionary<string, long> _last = new Dictionary<string, long>();
         static readonly HashSet<int> _preloaded = new HashSet<int>();
         static int _generation;
+        static int _failuresLogged;
         static readonly Stopwatch _clock = Stopwatch.StartNew();
 
         const BindingFlags Inst = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
@@ -65,12 +66,14 @@ namespace YargAccess.Audio
             {
                 var sw = Stopwatch.StartNew();
                 int count = 0;
-                foreach (var path in AllPaths())
+                var paths = AllPaths();
+                if (paths.Count == 0) MelonLogger.Msg("SfxMirror: YARG's audio manager listed no sample files, so nothing to load on device " + device);
+                foreach (var path in paths)
                 {
-                    if (gen != _generation) return;
+                    if (gen != _generation) { MelonLogger.Msg("SfxMirror: preload for device " + device + " cancelled"); return; }
                     if (Handle(device, path, gen) > 0) count++;
                 }
-                MelonLogger.Msg("SfxMirror: " + count + " sounds ready on device " + device + " in " + sw.ElapsedMilliseconds + " ms");
+                MelonLogger.Msg("SfxMirror: " + count + " of " + paths.Count + " sounds ready on device " + device + " in " + sw.ElapsedMilliseconds + " ms");
             }
             catch (Exception ex) { ModLog.Warn("SfxMirror.Preload", ex); }
         }
@@ -115,12 +118,19 @@ namespace YargAccess.Audio
             }
             int handle = 0;
             int previous = Bass.CurrentDevice;
+            string failure = null;
             try
             {
                 Bass.CurrentDevice = device;
-                handle = Bass.SampleLoad(path, 0, 0, 2, BassFlags.Default);
+                if (Bass.CurrentDevice != device) failure = "could not switch to the device (on " + Bass.CurrentDevice + "): " + Bass.LastError;
+                else
+                {
+                    handle = Bass.SampleLoad(path, 0, 0, 2, BassFlags.Default);
+                    if (handle == 0) failure = "load failed: " + Bass.LastError;
+                }
             }
             finally { if (previous > 0) Bass.CurrentDevice = previous; }
+            if (failure != null && _failuresLogged++ < 5) MelonLogger.Msg("SfxMirror: " + System.IO.Path.GetFileName(path) + " on device " + device + ": " + failure);
             lock (_lock)
             {
                 if (gen != _generation)
