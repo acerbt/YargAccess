@@ -344,6 +344,19 @@ namespace YargAccess.Audio
             void Apply(SapiConfig c)
             {
                 if (_haveApplied && _applied.Same(c)) return;
+                bool toDefault = string.IsNullOrEmpty(c.Voice) || c.Voice == "default";
+                bool wasNamed = _haveApplied && !(string.IsNullOrEmpty(_applied.Voice) || _applied.Voice == "default");
+                if (toDefault && wasNamed)
+                {
+                    // There is no call for "the system's voice", so going back to it takes a fresh backend (a named voice would stay).
+                    var fresh = MakeBackend();
+                    if (fresh != IntPtr.Zero)
+                    {
+                        try { if (_free != null) _free(_backend); } catch { }
+                        _backend = fresh;
+                        _haveApplied = false;
+                    }
+                }
                 if (!_haveApplied || _applied.Voice != c.Voice)
                 {
                     int at = string.IsNullOrEmpty(c.Voice) || c.Voice == "default" ? -1 : _names.IndexOf(c.Voice);
