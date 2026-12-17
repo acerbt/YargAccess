@@ -287,6 +287,7 @@ namespace YargAccess.Audio
             long _pushed;
             int _currentGeneration;
             bool _started;
+            readonly System.Diagnostics.Stopwatch _sincePush = new System.Diagnostics.Stopwatch();
 
             public Speaker(int device, int id)
             {
@@ -399,7 +400,9 @@ namespace YargAccess.Audio
                         if (s != 0 && _started)
                         {
                             long played = Bass.ChannelGetPosition(s);
-                            if (played >= _pushed && clock.ElapsedMilliseconds > 150) break;
+                            // Done when everything pushed has played and nothing more has come for a moment: the voice may deliver the
+                            // audio in pieces, and freeing the stream between two of them would cut the rest of the line off.
+                            if (played >= _pushed && clock.ElapsedMilliseconds > 150 && _sincePush.ElapsedMilliseconds > 300) break;
                             if (Bass.ChannelIsActive(s) == PlaybackState.Stopped) break;
                         }
                         else if (clock.ElapsedMilliseconds > 1500) break;
@@ -427,10 +430,15 @@ namespace YargAccess.Audio
                         int s = Bass.CreateStream(rate, channels, BassFlags.Float, StreamProcedureType.Push);
                         if (s == 0) { MelonLogger.Msg("Sapi: could not make the stream on device " + _device + ": " + Bass.LastError); return; }
                         _stream = s;
+                        // A little silence first: an output that has been idle takes a moment to wake, and that moment would
+                        // otherwise eat the start of the line.
+                        int pre = (int) (rate * 0.06) * channels * 4;
+                        if (pre > 0) { Bass.StreamPutData(s, new byte[pre], pre); _pushed += pre; }
                     }
                     int bytes = (int) (count * 4);
                     Bass.StreamPutData(_stream, samples, bytes);
                     _pushed += bytes;
+                    _sincePush.Restart();
                     if (!_started) { _started = true; Bass.ChannelPlay(_stream); }
                 }
                 catch (Exception ex) { ModLog.Warn("Sapi.Audio", ex); }
