@@ -84,7 +84,7 @@ namespace YargAccess
             // Speech: the in-song announcements are in a preset but a player's own values apply only with SAPI
             // multi-out speech; reading and announcing in menus is machine-wide.
             P(SettingGroup.Speech, "InSongSpeech", "TimeSignatureSpeech");
-            M(SettingGroup.Machine, "ReadPosition", "ReadRoles", "AnnounceMusic");
+            M(SettingGroup.Machine, "ReadPosition", "ReadRoles", "AnnounceMusic", "SpeechEngine");
             foreach (var id in new[] { "ReadDescriptions", "AnnounceSections", "BumpersSwitchTabs" })
                 Add(new SettingDef(id, SettingGroup.Machine, false, SettingKind.Setting, false));
         }

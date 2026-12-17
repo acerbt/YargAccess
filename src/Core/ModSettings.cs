@@ -36,6 +36,7 @@ namespace YargAccess
 
         public static ToggleSetting ReadDescriptions { get; private set; }
         public static ToggleSetting AnnounceMusic { get; private set; }
+        public static NamedDropdown SpeechEngine { get; private set; }
         public static ToggleSetting AnnounceSections { get; private set; }
         public static ToggleSetting BumpersSwitchTabs { get; private set; }
         public static ToggleSetting ReadPosition { get; private set; }
@@ -209,6 +210,27 @@ namespace YargAccess
             ReadPosition = Toggle("ReadPosition", true);
             ReadRoles = Toggle("ReadRoles", true);
             AnnounceMusic = Toggle("AnnounceMusic", true);
+
+            // The engine that says the lines. UniversalSpeech stays the default until Prism has been tried on the machine.
+            var engine = _category.CreateEntry("SpeechEngine", SpeechEngines.Universal);
+            if (engine.Value != SpeechEngines.Universal && engine.Value != SpeechEngines.PrismAuto && engine.Value != SpeechEngines.PrismSapi) engine.Value = SpeechEngines.Universal;
+            SpeechEngine = new NamedDropdown(engine.Value, v =>
+            {
+                if (!Speech.UseEngine(v))
+                {
+                    engine.Value = SpeechEngines.Universal;
+                    Speech.UseEngine(SpeechEngines.Universal);
+                    SpeechEngine.SetValueWithoutNotify(SpeechEngines.Universal);
+                    Speech.Say(Loc.T("That speech engine could not be loaded, so speech stays as it was."));
+                    return;
+                }
+                engine.Value = v;
+                Save();
+            });
+            SpeechEngine.Add(SpeechEngines.Universal, Loc.T("UniversalSpeech, as before"));
+            SpeechEngine.Add(SpeechEngines.PrismAuto, Loc.T("Prism, best available"));
+            SpeechEngine.Add(SpeechEngines.PrismSapi, Loc.T("Prism, SAPI voice"));
+            if (engine.Value != SpeechEngines.Universal && !Speech.UseEngine(engine.Value)) { engine.Value = SpeechEngines.Universal; SpeechEngine.SetValueWithoutNotify(SpeechEngines.Universal); }
             AnnounceSections = Toggle("AnnounceSections", true);
             BumpersSwitchTabs = Toggle("BumpersSwitchTabs", true);
 
@@ -540,6 +562,9 @@ namespace YargAccess
 
             Register("ReadPosition", Loc.T("Read Position In Lists"), Loc.T("Say where you are in a menu or list, such as 3 of 10."), ReadPosition);
             Register("ReadRoles", Loc.T("Read Control Types"), Loc.T("Say what kind of control each item is, such as button, slider, dropdown, checkbox or heading. Values such as checked or 75% are always read."), ReadRoles);
+            Register("SpeechEngine", Loc.T("Speech Engine"),
+                Loc.T("What says the mod's lines. UniversalSpeech: your screen reader, as the mod has always done. Prism, best available: the screen reader found by Prism. Prism, SAPI voice: a Windows SAPI voice, whatever screen reader is running. Prism needs prism.dll in the game folder; if it cannot be loaded, the setting goes back to UniversalSpeech."),
+                SpeechEngine);
             Register("AnnounceMusic", Loc.T("Announce Menu Music"), Loc.T("Say the name of each song the menu music player starts."), AnnounceMusic);
 
             var all = _category.CreateEntry("CueVolume", 100f);

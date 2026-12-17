@@ -360,13 +360,27 @@ a last-cue time. Memory is the bytes once plus BASS's copy on each device that p
 thread versus Unity's main thread need the per-thread device bracket. `AccessSettings.Current` ("player one in a song") stays for the
 menus and for code that has no layer.
 
-## Speech backends and Prism (decided 2026-12-16)
+## Speech backends and Prism (built in part, 2026-12-16)
 
-The speech layer (`Speech`) is rebuilt around Prism (ethindp/prism, MPL-2.0) in place of UniversalSpeech, and the mod wraps the library
-itself: the .NET binding (Prismatoid) lists net8.0 and net10.0, not net472, so `PrismNative` P/Invokes the native DLL as `Speech` does
-UniversalSpeech now. A backend is chosen by id (Sapi, NVDA, ...) or "best available". `Speech` keeps its public surface (`Say`,
-`Stop`, `Busy`, `History`) and gains a backend interface: `ISpeechBackend` with a Prism implementation (and the UniversalSpeech one while
-the wrapper is built). New machine setting, Menu Text Output: Automatic (best available, as now) or SAPI. In-song per-player speech is a
-separate backend: SAPI rendered to bytes, played through BASS on the player's device (see the cue layers), behind the same `Speech`
-entry. Open: the Prism C header and Windows DLL (the repo shows no release; the header is under `include/`), whether any backend can render
-to audio or choose a device (the wiki does not say), and the exact bundling terms of MPL-2.0 with the mod.
+Decision: the speech layer is rebuilt around Prism (ethindp/prism, MPL-2.0) in place of UniversalSpeech, and the mod wraps the library
+itself, since the .NET binding (Prismatoid) lists net8.0 and net10.0, not net472. Built on branch `speech-prism`: `PrismNative`
+(the C API of `prism.h`, by P/Invoke), `PrismEngine` (one backend: speak, stop, is-speaking, voices, rate, volume, and `Render`), the
+`ISpeechBackend` interface behind `Speech`, with `UniversalSpeechBackend` as the old engine, and the Speech Engine setting (Machine
+group): UniversalSpeech, Prism best available, Prism SAPI. UniversalSpeech stays the default until Prism has been tried.
+
+What `prism.h` shows (the wiki did not say): a backend can render speech to memory (`prism_backend_speak_to_memory`, 32-bit float samples
+with channels and rate through a callback, when the backend has the SpeakToMemory feature), so prerendered SAPI for per-player voices is
+supported by the library. `prism_registry_create` makes a private backend instance (its own voice, rate and volume) where `acquire`
+shares one, which is what a player's own voice will be. There is no output-device choice in the C API, so the rendered audio is played
+through BASS on the player's device. Strings are UTF-8, bool is one byte, the calling convention is cdecl.
+
+Unknowns the first run answers (logged as "Prism probe:"): the DLL's name (assumed `prism.dll`), whether SAPI offers SpeakToMemory, whether
+the callback's sample count is frames or all samples, whether it is called once or in chunks and on which thread, how long a short phrase
+takes to render, and whether `Speaking` is reported. `PrismEngine.Render` copies the count as reported and logs both.
+
+Licensing: `NOTICE`, `LICENSE` and `prism.h` read: MPL-2.0 with no "Incompatible With Secondary Licenses" notice, the third-party code in
+a Windows build is Apache-2.0, MIT, BSD, zlib-style or (relicensed) LGPL-2.1, all fine to carry in a GPL v3 mod. The release zip carries
+Prism's `LICENSE` and `NOTICE`, and `THIRD-PARTY-LICENSES.md` lists it.
+
+Next: per-player SAPI voices as `PrismEngine.Create(Sapi)` per layer, prerendered clips as part of a `SoundSet`, played on the player's
+device; a Menu Text Output setting once Prism is the default.

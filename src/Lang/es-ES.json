@@ -1853,5 +1853,11 @@
   "{0} to use as Global": "{0} para usar como Global",
   "Visible Cues": "Señales visibles",
   "Visible Cues is for playing by sight: no note sounds, hit bar, lead-ins, beat ticks, pitch guide or speech during the song. The chart is played as charted, except for the chart changes such as Reduced Note Frequency and No Holds.": "Señales visibles es para jugar mirando la pantalla: sin sonidos de notas, barra de golpeo, entradas, tics de pulso, guía de tono ni voz durante la canción. El chart se juega tal como está, salvo los cambios de chart como Frecuencia de notas reducida y Sin sostenidos.",
-  "not used with Visible Cues": "no se usa con Señales visibles"
+  "not used with Visible Cues": "no se usa con Señales visibles",
+  "Prism, SAPI voice": "Prism, voz SAPI",
+  "Prism, best available": "Prism, el mejor disponible",
+  "Speech Engine": "Motor de voz",
+  "That speech engine could not be loaded, so speech stays as it was.": "No se pudo cargar ese motor de voz, así que la voz sigue como estaba.",
+  "UniversalSpeech, as before": "UniversalSpeech, como antes",
+  "What says the mod's lines. UniversalSpeech: your screen reader, as the mod has always done. Prism, best available: the screen reader found by Prism. Prism, SAPI voice: a Windows SAPI voice, whatever screen reader is running. Prism needs prism.dll in the game folder; if it cannot be loaded, the setting goes back to UniversalSpeech.": "Qué dice las líneas del mod. UniversalSpeech: tu lector de pantalla, como siempre. Prism, el mejor disponible: el lector de pantalla que encuentre Prism. Prism, voz SAPI: una voz SAPI de Windows, sea cual sea el lector de pantalla en ejecución. Prism necesita prism.dll en la carpeta del juego; si no se puede cargar, el ajuste vuelve a UniversalSpeech."
 }

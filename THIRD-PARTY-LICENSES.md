@@ -42,6 +42,18 @@ libraries, which the release zip carries.
 | `nvdaControllerClient.dll` | NVDA Controller Client, by NV Access | GNU LGPL v2.1, https://github.com/nvaccess/nvda |
 | `nvdaControllerClient64.dll` | NVDA Controller Client, by NV Access (the newer client; YargAccess speaks through it, so its lines appear in NVDA's speech history) | GNU LGPL v2.1, https://github.com/nvaccess/nvda |
 | `ZDSRAPI.dll` | Zhengdu (ZDSR) screen reader API | The vendor's terms, https://www.zdsr.com |
+| `prism.dll` | Prism, the Platform-agnostic Reader Interface for Speech and Messages, by ethindp and contributors: speaks through a screen reader or a SAPI voice, and can render speech to audio | Mozilla Public License 2.0, https://github.com/ethindp/prism (unmodified; its source is at that address, and its `LICENSE` and `NOTICE` are in `licenses\prism\` in the release zip) |
 
 YARG and its name and logos belong to their owners. YargAccess is an independent accessibility mod
 for YARG and is not made or endorsed by YARC.
+
+## Prism and what it contains
+
+`prism.dll` is used through its C interface (`include/prism.h`, MPL-2.0), declared in `src/Speech/PrismNative.cs`. The Mozilla Public
+License 2.0 allows its code to be combined into a larger work under the GNU GPL (it names the GPL as a Secondary License), and
+neither `prism.h` nor the project's `LICENSE` carries the "Incompatible With Secondary Licenses" notice. Prism's own `NOTICE` lists the
+third-party code in it. The parts that go into a Windows build are: simdutf (Apache-2.0), Moderncom (MIT), `{fmt}` (MIT), concurrentqueue
+(BSD-2-Clause, with a zlib-style licence for part of its semaphore code), Google Highway (Apache-2.0 or BSD-3-Clause, one file CC0), a few
+maths functions from the NonVisual Gaming Toolkit (zlib-style), and the NVDA Controller Client RPC interface definitions (LGPL-2.1,
+relicensed to MPL-2.0 by their copyright holder's permission). Its Android, Linux, Godot and Gradle parts are not in the Windows DLL.
+The full texts are in Prism's `LICENSE`, `LICENSES` and `NOTICE`, which the release zip carries unchanged next to the DLL.

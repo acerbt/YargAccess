@@ -1853,5 +1853,11 @@
   "{0} to use as Global": "{0}でグローバルとして使う",
   "Visible Cues": "視覚で遊ぶ",
   "Visible Cues is for playing by sight: no note sounds, hit bar, lead-ins, beat ticks, pitch guide or speech during the song. The chart is played as charted, except for the chart changes such as Reduced Note Frequency and No Holds.": "「視覚で遊ぶ」は目で見て遊ぶためのモードです。曲中、ノート音、ヒットバー、リードイン、ビートのティック、音程ガイド、音声は出ません。譜面は、音符の頻度を減らす、ホールドなしなどの譜面の変更を除き、そのまま演奏します。",
-  "not used with Visible Cues": "「視覚で遊ぶ」では使いません"
+  "not used with Visible Cues": "「視覚で遊ぶ」では使いません",
+  "Prism, SAPI voice": "Prism(SAPI音声)",
+  "Prism, best available": "Prism(利用可能な最適なもの)",
+  "Speech Engine": "音声エンジン",
+  "That speech engine could not be loaded, so speech stays as it was.": "その音声エンジンを読み込めなかったため、音声はそのままです。",
+  "UniversalSpeech, as before": "UniversalSpeech(従来どおり)",
+  "What says the mod's lines. UniversalSpeech: your screen reader, as the mod has always done. Prism, best available: the screen reader found by Prism. Prism, SAPI voice: a Windows SAPI voice, whatever screen reader is running. Prism needs prism.dll in the game folder; if it cannot be loaded, the setting goes back to UniversalSpeech.": "モッドの発話を行うもの。UniversalSpeech:従来どおりスクリーンリーダーを使います。Prism(利用可能な最適なもの):Prismが見つけたスクリーンリーダーを使います。Prism(SAPI音声):動作中のスクリーンリーダーに関係なく、WindowsのSAPI音声を使います。Prismにはゲームフォルダーのprism.dllが必要です。読み込めない場合、設定はUniversalSpeechに戻ります。"
 }

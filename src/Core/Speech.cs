@@ -7,18 +7,29 @@ namespace YargAccess
 {
     public static class Speech
     {
-        const string Dll = "UniversalSpeech.dll";
-
-        [DllImport(Dll, CharSet = CharSet.Unicode, EntryPoint = "speechSay")]
-        static extern int speechSay([MarshalAs(UnmanagedType.LPWStr)] string text, int interrupt);
-
-        [DllImport(Dll, EntryPoint = "speechStop")]
-        static extern int speechStop();
-
-        [DllImport(Dll, EntryPoint = "speechSetValue")]
-        static extern int speechSetValue(int what, int value);
-
         const int SP_ENABLE_NATIVE_SPEECH = 0xFFFF;
+
+        // The engine that says the lines (UniversalSpeech unless the Speech Engine setting says Prism).
+        static ISpeechBackend _engine = new UniversalSpeechBackend();
+        static string _engineId = SpeechEngines.Universal;
+        public static string EngineName { get { return _engine.Name; } }
+
+        // Switches the engine. false, with the old engine kept, when the new one cannot be started.
+        internal static bool UseEngine(string id)
+        {
+            if (id == _engineId) return true;
+            ISpeechBackend next = null;
+            try { next = SpeechEngines.Make(id); }
+            catch (Exception ex) { ModLog.Warn("Speech.UseEngine", ex); }
+            if (next == null) return false;
+            try { _engine.Stop(); } catch { }
+            _engine = next;
+            _engineId = id;
+            var prism = next as PrismEngine;
+            if (prism != null) prism.Probe();
+            MelonLogger.Msg("Speech engine: " + next.Name);
+            return true;
+        }
 
         static bool _initialized;
 
@@ -33,7 +44,7 @@ namespace YargAccess
         // and Mod mutes all game audio.
         public static readonly bool Quiet = Environment.GetEnvironmentVariable("YARGACCESS_QUIET") == "1";
 
-        static float _quietAt, _nvdaCapAt;
+        static float _quietAt, _nvdaCapAt, _sentAt;
         static bool _viaNvda;
 
         // With NVDA, the end of each line is heard from NVDA's own audio (NvdaSpeech). Other screen readers,
@@ -45,6 +56,13 @@ namespace YargAccess
             {
                 float now = UnityEngine.Time.unscaledTime;
                 if (_viaNvda && NvdaSpeech.Known) return NvdaSpeech.Waiting && now < _nvdaCapAt;
+                // A Prism backend that can say whether it is speaking is asked; a line only just sent may not show yet.
+                var prism = _engine as PrismEngine;
+                if (prism != null && now >= _sentAt + 0.15f)
+                {
+                    var speaking = prism.Speaking;
+                    if (speaking.HasValue) return speaking.Value;
+                }
                 return now < _quietAt;
             }
         }
@@ -57,7 +75,7 @@ namespace YargAccess
             _initialized = true;
             if (enableSapiFallback)
             {
-                try { speechSetValue(SP_ENABLE_NATIVE_SPEECH, 1); }
+                try { UniversalSpeechBackend.speechSetValue(SP_ENABLE_NATIVE_SPEECH, 1); }
                 catch (Exception ex) { ModLog.Warn("Speech.Initialize SAPI toggle failed", ex); }
             }
         }
@@ -99,24 +117,25 @@ namespace YargAccess
             float now = UnityEngine.Time.unscaledTime;
             float estimate = 0.3f + text.Length / 18f;
             _quietAt = (interrupt ? now : Math.Max(now, _quietAt)) + estimate;
+            _sentAt = now;
             if (Quiet) { _viaNvda = false; return; }
 
             try
             {
-                if (NvdaSpeech.TrySay(text, interrupt))
+                if (_engineId == SpeechEngines.Universal && NvdaSpeech.TrySay(text, interrupt))
                 {
                     _nvdaCapAt = (interrupt || !_viaNvda ? now : Math.Max(now, _nvdaCapAt)) + estimate * 2f + 2f;
                     _viaNvda = true;
                     return;
                 }
                 _viaNvda = false;
-                speechSay(text, interrupt ? 1 : 0);
+                _engine.Say(text, interrupt);
             }
             catch (DllNotFoundException)
             {
                 MelonLogger.Error(
-                    "UniversalSpeech.dll not found. Copy it (plus nvdaControllerClient.dll and ZDSRAPI.dll) "
-                    + "to the GAME ROOT (not Mods\\).");
+                    _engine.Name + " could not be loaded. UniversalSpeech needs UniversalSpeech.dll (plus nvdaControllerClient.dll and ZDSRAPI.dll) "
+                    + "and Prism needs prism.dll, in the GAME ROOT (not Mods\\).");
             }
             catch (Exception ex)
             {
@@ -127,7 +146,7 @@ namespace YargAccess
         public static void Stop()
         {
             NvdaSpeech.Stop();
-            try { speechStop(); } catch { }
+            try { _engine.Stop(); } catch { }
         }
 
         static void Record(string text)
