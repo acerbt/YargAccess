@@ -77,12 +77,12 @@ namespace YargAccess
                 _title = null;
                 _trail.Clear();
                 SetKeys(TopList());
-                if (_keys == null || _keys.Count <= 1) return;
+                if (_keys == null || _keys.Count <= Head) return;
                 _idx = 0;
                 IsOpen = true;
                 HoldMenuInput();
                 _openedFrame = Time.frameCount;
-                Say(Loc.F("{0}, {1} settings.", Title, _keys.Count - 1) + " " + Row(_idx));
+                Say(Loc.F("{0}, {1} settings.", Title, _keys.Count - Head) + " " + Row(_idx));
             }
             catch (Exception ex) { ModLog.Warn("SettingsPanel.Open", ex); IsOpen = false; }
         }
@@ -100,11 +100,15 @@ namespace YargAccess
 
         static bool Visible(string key) { return key == CategoryRow || SettingsGroups.Visible(key); }
 
-        // The top list: the Category dropdown, then the rows of the category it is set to.
+        // The rows above the category's: the preset editor's (the Preset dropdown, Copy Preset, Delete Preset), then the Category row.
+        static int Head { get { return PresetView.TopKeys.Length + 1; } }
+
+        // The top list: the preset editor's rows, the Category dropdown, then the rows of the category it is set to.
         static IReadOnlyList<string> TopList()
         {
+            PresetView.RefreshRows();
             var cats = SettingsGroups.VisibleCategories();
-            var list = new List<string> { CategoryRow };
+            var list = new List<string>(PresetView.TopKeys) { CategoryRow };
             if (cats.Count == 0) return list;
             list.AddRange(cats[SettingsGroups.IndexOf(cats)].Keys);
             return list;
@@ -127,8 +131,8 @@ namespace YargAccess
             if (to == at) { Say(CategoryTitle()); return; }
             SettingsGroups.CurrentId = cats[to].Id;
             SetKeys(TopList());
-            _idx = 0;
-            Say(Loc.F("{0}, {1} settings.", cats[to].Title, _keys.Count - 1));
+            _idx = PresetView.TopKeys.Length;
+            Say(Loc.F("{0}, {1} settings.", cats[to].Title, _keys.Count - Head));
         }
 
         // Fret 4 (Blue): show or hide the advanced rows, staying on the same row when it is still listed.
@@ -160,7 +164,7 @@ namespace YargAccess
             ModSettings.TryDisplayName(key, out name);
             ModSettings.TryGetRow(key, out desc, out s);
             string text = name ?? key;
-            if (_page == null && ModSettings.PageForRow(key) != null) text += Keys.Role("button");
+            if ((_page == null && ModSettings.PageForRow(key) != null) || ModSettings.IsAction(key)) text += Keys.Role("button");
             else
             {
                 var rv = RoleAndValue(s);
@@ -233,6 +237,7 @@ namespace YargAccess
             if (key == CategoryRow) { Say(Row(_idx)); return; }
             var page = _page == null ? ModSettings.PageForRow(key) : null;
             if (page != null) { Enter(page.Title, page, page.Keys); return; }
+            if (ModSettings.IsAction(key)) { ModSettings.RunAction(key); return; }
             if (Setting(key) is ToggleSetting t)
             {
                 if (!Allowed(key)) return;

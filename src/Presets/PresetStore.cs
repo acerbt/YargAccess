@@ -201,6 +201,7 @@ namespace YargAccess
             {
                 string path = PathFor(p.Id);
                 if (File.Exists(path)) File.Delete(path);
+                ProfileBindings.PresetDeleted(p.Id);
                 return true;
             }
             catch (Exception ex) { ModLog.Warn("PresetStore.Delete", ex); return false; }
@@ -215,8 +216,9 @@ namespace YargAccess
             string file = FileNameFor(newName);
             var renamed = p.CopyAs(file, file);
             if (!Save(renamed)) return null;
-            if (!string.Equals(file, p.Id, StringComparison.OrdinalIgnoreCase)) Delete(p);
+            // The bindings move to the new name first: deleting the old file would send them back to Global.
             ProfileBindings.PresetRenamed(p.Id, file);
+            if (!string.Equals(file, p.Id, StringComparison.OrdinalIgnoreCase)) Delete(p);
             return renamed;
         }
 
@@ -247,19 +249,33 @@ namespace YargAccess
             catch (Exception ex) { ModLog.Warn("PresetStore.Import", ex); return null; }
         }
 
-        // A preset made of the live Global settings as they are now: the value of every setting a preset holds.
-        public static AccPreset SnapshotGlobal()
+        // One setting a preset holds: its row key ("YargAccess" prefix), its registry id, and the live setting object.
+        public sealed class PresetSetting { public string Key, Id; public ISettingType Setting; }
+
+        // Every setting a preset holds, as the live settings (not the ones the editor shows for a chosen preset).
+        public static List<PresetSetting> PresetSettings()
         {
-            var snap = new AccPreset { Id = AccPreset.GlobalId, Name = Loc.T("Global"), ReadOnly = false };
+            var list = new List<PresetSetting>();
             foreach (var key in ModSettings.RegisteredKeys())
             {
                 string id = key.StartsWith("YargAccess", StringComparison.Ordinal) ? key.Substring("YargAccess".Length) : key;
                 var def = SettingsRegistry.Find(id);
                 if (def == null || !def.InPreset || def.Kind != SettingKind.Setting) continue;
-                string desc; ISettingType setting;
-                if (!ModSettings.TryGetRow(key, out desc, out setting) || setting == null) continue;
-                string text = AccPreset.ToText(setting.ValueAsObject);
-                if (text != null) snap.Values[id] = text;
+                ISettingType setting;
+                if (!ModSettings.TryGetLive(key, out setting) || setting == null) continue;
+                list.Add(new PresetSetting { Key = key, Id = id, Setting = setting });
+            }
+            return list;
+        }
+
+        // A preset made of the live Global settings as they are now: the value of every setting a preset holds.
+        public static AccPreset SnapshotGlobal()
+        {
+            var snap = new AccPreset { Id = AccPreset.GlobalId, Name = Loc.T("Global"), ReadOnly = false };
+            foreach (var e in PresetSettings())
+            {
+                string text = AccPreset.ToText(e.Setting.ValueAsObject);
+                if (text != null) snap.Values[e.Id] = text;
             }
             return snap;
         }

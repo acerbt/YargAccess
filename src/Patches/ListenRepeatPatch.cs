@@ -32,6 +32,9 @@ namespace YargAccess.Patches
             try
             {
                 if (__instance == null || track == null) return; // bots too
+                // Player one's accessibility preset is in effect before the chart is cut, so Play Style and the chart-changing
+                // settings read it.
+                PresetRuntime.EnsureFor(__instance);
                 object seen;
                 if (_done.TryGetValue(track, out seen)) return;
                 _done.Add(track, track);
@@ -65,6 +68,7 @@ namespace YargAccess.Patches
             try
             {
                 if (__instance == null || vocalsPart == null) return; // bots too
+                PresetRuntime.EnsureFor(__instance);
                 object seen;
                 if (_done.TryGetValue(vocalsPart, out seen)) return;
                 _done.Add(vocalsPart, vocalsPart);

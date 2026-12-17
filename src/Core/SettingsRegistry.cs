@@ -15,6 +15,8 @@ namespace YargAccess
         Speech,
         Vocals,
         Output,
+        // Which accessibility preset each profile plays with.
+        Profiles,
         Help,
         // Not a per player accessibility setting: menu reading and navigation options.
         Machine
@@ -66,6 +68,11 @@ namespace YargAccess
             Add(new SettingDef("NoteSounds", SettingGroup.CueSounds, true, SettingKind.Setting, false));
             // The tab's Category dropdown: a setting the tab resolves by name, not a row of the list.
             Add(new SettingDef("Category", SettingGroup.Machine, false, SettingKind.Setting, false));
+            // The preset editor's rows above the Category row (PresetView), and the Profiles category.
+            Add(new SettingDef("Preset", SettingGroup.Machine, false, SettingKind.Setting, false));
+            Add(new SettingDef("PresetCopy", SettingGroup.Machine, false, SettingKind.Action, false));
+            Add(new SettingDef("PresetDelete", SettingGroup.Machine, false, SettingKind.Action, false));
+            M(SettingGroup.Profiles, "ProfileChoice", "ProfilePreset");
             foreach (var page in new[] { "FiveFretVolumes", "DrumVolumes", "VocalVolumes", "SharedVolumes", "SoundDesign" })
                 Add(new SettingDef(page, SettingGroup.CueSounds, false, SettingKind.Page));
             Add(new SettingDef("SoundDesignRestore", SettingGroup.CueSounds, false, SettingKind.Action));
@@ -92,6 +99,7 @@ namespace YargAccess
                 case SettingGroup.Speech: return Loc.T("Speech");
                 case SettingGroup.Vocals: return Loc.T("Vocals");
                 case SettingGroup.Output: return Loc.T("Output");
+                case SettingGroup.Profiles: return Loc.T("Profiles");
                 case SettingGroup.Help: return Loc.T("Help");
                 default: return Loc.T("Menus and announcements");
             }

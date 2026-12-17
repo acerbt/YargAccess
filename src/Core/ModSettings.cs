@@ -214,7 +214,18 @@ namespace YargAccess
             description = null; setting = null;
             Option o;
             if (key == null || !_options.TryGetValue(key, out o)) return false;
-            description = o.Description; setting = o.Setting;
+            // The setting of the preset the editor is on, when it is not Global (PresetView).
+            description = o.Description; setting = PresetView.Shown(key, o.Setting);
+            return true;
+        }
+
+        // A row's live setting, the one the game reads, whatever preset the editor is on.
+        internal static bool TryGetLive(string key, out ISettingType setting)
+        {
+            setting = null;
+            Option o;
+            if (key == null || !_options.TryGetValue(key, out o)) return false;
+            setting = o.Setting;
             return true;
         }
         public static int RowIndex(string row) => _order.IndexOf(row);
@@ -227,6 +238,28 @@ namespace YargAccess
             public NamedDropdown(string value, Action<string> onChange) : base(value, onChange, localizable: false) { }
             public void Add(string id, string name) { _names[id] = name; Add(id); }
             public void Add(string id, Func<string> name) { _live[id] = name; Add(id); }
+
+            // Another dropdown with the same choices and names, set to a value, with its own change handler.
+            public NamedDropdown CloneWith(string value, Action<string> onChange)
+            {
+                var c = new NamedDropdown(value, onChange);
+                foreach (var v in _possibleValues)
+                {
+                    string n; Func<string> f;
+                    if (_live.TryGetValue(v, out f)) c.Add(v, f);
+                    else if (_names.TryGetValue(v, out n)) c.Add(v, n);
+                    else c.Add(v);
+                }
+                return c;
+            }
+
+            // Replaces the choices (an id and its name each) and sets the value, without calling the change handler.
+            public void ReplaceOptions(List<KeyValuePair<string, string>> items, string value)
+            {
+                _possibleValues.Clear(); _names.Clear(); _live.Clear();
+                foreach (var kv in items) Add(kv.Key, kv.Value);
+                SetValueWithoutNotify(value);
+            }
             public override string ValueToString(string value)
             {
                 string n;
@@ -610,8 +643,75 @@ namespace YargAccess
                 var page = cue.Group == "vocals" ? vocalPage : cue.Group == "prokeys" ? fiveFret : cue.Group != "fivefret" ? drumPage : (SharedCues.Contains(cue.Id) ? shared : fiveFret);
                 RegisterIn(page, "Volume_" + cue.Id, Loc.F("{0} Volume", cue.Name), "", slider);
             }
+            // The preset editor: the rows above the Category row, and the Profiles category.
+            PresetView.CreateSettings();
+            AddTopRow(PresetView.PresetId, Loc.T("Preset"),
+                Loc.T("Choose the settings the rows below show and change: Global, a built-in preset, or a preset you made. Global is what every profile plays with unless it is given a preset. Choosing a preset here does not give it to a profile: that is the Accessibility Preset row under Profiles. A built-in preset cannot be changed: copy it, and change the copy."),
+                PresetView.PresetSetting);
+            AddTopAction(PresetView.CopyId, Loc.T("Copy Preset"),
+                Loc.T("Makes a new preset from the one chosen, called Copy of and its name, and chooses it. Global can be copied too: the copy holds your settings as they are now."),
+                () => Loc.F("{0} to copy", Keys.Ok), PresetView.Copy);
+            AddTopAction(PresetView.DeleteId, Loc.T("Delete Preset"),
+                Loc.T("Deletes the chosen preset for good: press it twice. Profiles that used it play with Global. Global and the built-in presets cannot be deleted."),
+                () => Loc.F("{0} to delete", Keys.Ok), PresetView.Delete);
+            Register(PresetView.ProfileChoiceId, Loc.T("Profile"), Loc.T("Which profile the Accessibility Preset row below is for."), PresetView.ProfileSetting);
+            Register(PresetView.ProfilePresetId, Loc.T("Accessibility Preset"),
+                Loc.T("The preset this profile plays with: Global, a built-in preset or one you made. A profile that is not given one plays with Global. It takes effect from the next song, and for now only player one's preset is used."),
+                PresetView.BoundSetting);
             SettingsRegistry.Validate();
             PresetStore.SelfTest();
+            PresetDefaults.SelfTest();
+        }
+
+        // A row above the Category row, not one of the category lists (the preset editor's).
+        static void AddTopRow(string id, string name, string description, ISettingType setting)
+        {
+            _options[Prefix + id] = new Option { Name = name, Description = description, Setting = setting };
+        }
+
+        // An action row above the Category row: chosen with Ok like the pages' rows.
+        static void AddTopAction(string id, string name, string description, Func<string> label, Action run)
+        {
+            var d = new NamedDropdown("go", v => { });
+            d.Add("go", label);
+            AddTopRow(id, name, description, d);
+            _actions[Prefix + id] = run;
+        }
+
+        // The sound rebuilds and caches a changed value needs, for values put into the live settings without their change handlers
+        // (a preset taking effect or being lifted: PresetRuntime). The handlers do the same for a change made by hand.
+        static readonly HashSet<string> _rebuildIds = new HashSet<string>
+        {
+            "HoldSound", "LoudnessBalance", "DefaultWave", "WaveFiveFret", "WaveProKeys", "WaveDrums", "WaveVocals", "WaveHit",
+            "NoteDecay", "GlideDistance", "GlideTime", "PreemptiveTaps", "TapGap", "DrumDecay", "CymbalShimmer"
+        };
+
+        internal static void ApplyEffects(ICollection<string> changed)
+        {
+            if (changed == null || changed.Count == 0) return;
+            try
+            {
+                bool rebuild = false, leadIns = false;
+                foreach (var id in changed)
+                {
+                    if (id == "CueVolume") Audio.CueBank.MasterVolume = CueVolume.Value / 100f;
+                    else if (id == "CueKey") ApplyKeyMode();
+                    else if (id.StartsWith("Volume_", StringComparison.Ordinal))
+                    {
+                        string cueId = id.Substring("Volume_".Length);
+                        Option o;
+                        if (!_options.TryGetValue(Prefix + id, out o)) continue;
+                        var slider = o.Setting as SliderSetting;
+                        if (slider == null) continue;
+                        foreach (var c in Audio.CueBank.All) if (c.Id == cueId) c.Volume = slider.Value / 100f;
+                    }
+                    else if (_rebuildIds.Contains(id)) rebuild = true;
+                    else if (id.StartsWith("LeadIn", StringComparison.Ordinal) || id.StartsWith("DrumLeadIn", StringComparison.Ordinal)) leadIns = true;
+                }
+                if (rebuild) Audio.CueBank.Rebuild();
+                if (leadIns) Audio.CueBank.FreeLeadIns();
+            }
+            catch (Exception ex) { ModLog.Warn("ModSettings.ApplyEffects", ex); }
         }
 
         static readonly HashSet<string> SharedCues = new HashSet<string> { "sweep", "leadin", "click", "beat", "measure", "spstart", "spready", "spnote", "splevel", "splost", "hit", "miss", "overstrum", "listen", "yourturn" };
@@ -835,6 +935,8 @@ namespace YargAccess
         {
             Func<string> f;
             if (key == null || !_disabled.TryGetValue(key, out f)) return null;
+            // These reasons look at the live settings (Global): a preset's rows are all open to change.
+            if (!PresetView.EditingGlobal) return null;
             try { return f(); } catch { return null; }
         }
 
@@ -902,16 +1004,28 @@ namespace YargAccess
             var d = new NamedDropdown(cats.Count > 0 ? cats[SettingsGroups.IndexOf(cats)].Id : "", v =>
             {
                 SettingsGroups.CurrentId = v;
-                // The rebuild selects the first row, which would be read out as well as the new value the caller says: hold
-                // the selection back while it rebuilds, so the one thing heard is the new category.
-                MenuAnnouncer.MuteSelection(3);
-                MenuAnnouncer.BeginBatch();
-                try { YARG.Menu.Settings.SettingsMenu.Instance.Refresh(); }
-                catch (Exception ex) { ModLog.Warn("ModSettings.Category refresh", ex); }
-                finally { MenuAnnouncer.DiscardBatch(); MenuAnnouncer.DropSettle(); }
+                RebuildTab();
             });
             foreach (var c in cats) d.Add(c.Id, c.Title);
             _options[CategoryKey] = new Option { Name = Loc.T("Category"), Description = Loc.T("Choose which settings are listed below."), Setting = d };
+        }
+
+        // Builds the YargAccess tab again when it is on screen (a different category, or a different preset, has other rows). The
+        // rebuild selects the first row, which would be read out as well as the new value the caller says: the selection is held
+        // back while it rebuilds, so the one thing heard is the new value.
+        public static void RebuildTab()
+        {
+            try
+            {
+                var menu = YARG.Menu.Settings.SettingsMenu.Instance;
+                if (menu == null || !menu.gameObject.activeInHierarchy) return;
+                MenuAnnouncer.MuteSelection(3);
+                MenuAnnouncer.BeginBatch();
+                try { menu.Refresh(); }
+                catch (Exception ex) { ModLog.Warn("ModSettings.RebuildTab", ex); }
+                finally { MenuAnnouncer.DiscardBatch(); MenuAnnouncer.DropSettle(); }
+            }
+            catch (Exception ex) { ModLog.Warn("ModSettings.RebuildTab", ex); }
         }
 
         public static void InstallTab()
@@ -945,7 +1059,7 @@ namespace YargAccess
             if (name == null || !name.StartsWith(Prefix, StringComparison.Ordinal)) return false;
             Option o;
             if (!_options.TryGetValue(name, out o)) return false;
-            setting = o.Setting;
+            setting = PresetView.Shown(name, o.Setting);
             return true;
         }
 

@@ -263,7 +263,28 @@ A profile is found by its id (YARG's profile `Id`); its name is only to read the
 file name. A profile not in the file uses Global, so every profile that exists before the file does keeps working as it did, and a preset
 that no longer exists reads as Global. Renaming or deleting a preset updates the bindings that name it.
 
-Built so far: `AccPreset`, `PresetStore` (list, read, write whole-file, copy as "Copy of <name>", rename, delete, export, import, snapshot of
-the live Global settings) and `ProfileBindings`, in `src/Presets`, and a one-line start-up self-test in the log
-("PresetStore: self-test ok"). Nothing in the game reads a preset yet. Still to do before that: a table of each preset
-setting's own default (YARG's settings do not keep one), the settings read through a preset, and the editor rows.
+## The editor and player one (built, 2026-12-16)
+
+**Rows.** Above the Category row, in the panel and the YargAccess tab alike: Preset (Global, built-in presets, then yours), Copy Preset,
+Delete Preset (press twice). A Profiles category holds Profile (which profile) and Accessibility Preset (the preset it plays with).
+The Preset dropdown only chooses what the rows below edit; it does not bind anything. Rename, Import and Export are not built yet: they
+need a text entry and a file chooser the panel does not have (PresetStore already has Rename, Export and Import).
+
+**Editing.** Global shows the live settings. A preset shows a shadow of each setting (`PresetView`): the same kind and choices, holding the
+preset's value, writing to its file when changed. The live settings are never touched while editing a preset. A built-in preset refuses a
+change and says to copy it. A row's "disabled" reason (it looks at Global) is not shown while a preset is edited.
+
+**Player one in a song (`PresetRuntime`).** The game still reads the live settings. When player one's chart is made ready (the chart
+patches call `EnsureFor`; `Tick` is the fallback) the profile's preset is put into the live settings without calling their change
+handlers, so nothing is saved and Global on disk never changes; a setting the preset does not list gets its own default
+(`PresetDefaults`). The sound rebuilds a changed value needs are done once (`ModSettings.ApplyEffects`). When the song ends, or the scene
+changes, Global's values are put back. While the editor shows Global during a song the overlay is lifted, and put back when the editor
+closes or a preset is chosen. This is a stage: it gives player one a preset with no change to the 150 places that read settings, and it
+goes away when each player reads a preset of their own (the cue layers). Profiles other than player one read Global, as before.
+
+**Not yet:** the Visible cues play style (Plain's Play Style is refused until the value exists, so it plays with the default), Beat Tick
+Sound in the registry (`beat-tick-sound` is not merged), Note Sounds (no row), previews of a preset's sounds while editing it (they play
+with the live values).
+
+Built: `AccPreset`, `PresetStore`, `ProfileBindings`, `PresetDefaults`, `PresetRuntime`, `PresetView` in `src/Presets`, and start-up
+self-tests in the log ("PresetStore: self-test ok", "PresetDefaults: N settings checked, 0 problems").
