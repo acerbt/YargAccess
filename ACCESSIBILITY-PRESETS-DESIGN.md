@@ -370,3 +370,20 @@ the wrapper is built). New machine setting, Menu Text Output: Automatic (best av
 separate backend: SAPI rendered to bytes, played through BASS on the player's device (see the cue layers), behind the same `Speech`
 entry. Open: the Prism C header and Windows DLL (the repo shows no release; the header is under `include/`), whether any backend can render
 to audio or choose a device (the wiki does not say), and the exact bundling terms of MPL-2.0 with the mod.
+
+## Output devices and claims (decided 2026-12-17)
+
+- Every player who plays in an audio cue mode (not Visible Cues) chooses an output device for the song. Player one is not special and
+  neither is the device YARG plays on: it is one choice among the others.
+- A device a player has chosen becomes unavailable to the other players once that player presses Ready, and is free again when the song
+  ends or the player leaves or un-readies. A claimed device is not in another player's list.
+- The choice is not part of a preset (a preset is a snapshot of settings that can be copied between computers, a device is hardware on one
+  computer). It belongs with the player's profile or a small machine table, to be decided; it may remember the last choice as the default.
+- A device that disappears mid-song pauses the song (as designed above).
+- The layer's device is therefore set per song when a layer is made, not fixed in advance, and "main output" is just the device YARG
+  opened (the mod never calls `Bass.Init` for it).
+
+Open, to ask before building:
+- With only one device and two players in audio cue modes: the second cannot claim one. Should they be refused, or share it?
+- The song's own audio plays on YARG's device. Should a player on another device hear only their cues there, or the song too?
+- Where in YARG's screens the Cue Output row goes, so that it comes before Ready (Profile Settings, or the difficulty select).
