@@ -20,8 +20,8 @@ namespace YargAccess.Audio
         }
 
         // Plays with this layer's settings (Mono Sound is one of them), not with player one's.
-        int PlayOn(int sample, float pan, float volume) { return CuePlayer.Play(sample, pan, volume, _layer.Settings); }
-        int FadeInOn(int sample, float pan, float volume, int milliseconds) { return CuePlayer.PlayFadeIn(sample, pan, volume, milliseconds, _layer.Settings); }
+        int PlayOn(int sample, float pan, float volume) { return CuePlayer.Play(sample, _layer.PanFor(pan), volume, _layer.Settings); }
+        int FadeInOn(int sample, float pan, float volume, int milliseconds) { return CuePlayer.PlayFadeIn(sample, _layer.PanFor(pan), volume, milliseconds, _layer.Settings); }
 
         public class Cue
         {

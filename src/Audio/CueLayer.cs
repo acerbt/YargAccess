@@ -63,6 +63,37 @@ namespace YargAccess
             get { return ModSettings.NoteSounds != null && ModSettings.NoteSounds.Value && Settings.AudioOn; }
         }
 
+        // A crude test for two players on one device: when the file UserData\YargAccessSplitTest.txt exists, player one's layer plays
+        // hard left and every other layer hard right, whatever the cue's own pan. Checked once a second at most.
+        static bool _split;
+        static int _splitChecked = -1000;
+
+        static bool SplitTest
+        {
+            get
+            {
+                int now = System.Environment.TickCount;
+                if (now - _splitChecked > 1000)
+                {
+                    _splitChecked = now;
+                    try
+                    {
+                        string root = System.IO.Path.GetDirectoryName(UnityEngine.Application.dataPath) ?? "";
+                        _split = System.IO.File.Exists(System.IO.Path.Combine(System.IO.Path.Combine(root, "UserData"), "YargAccessSplitTest.txt"));
+                    }
+                    catch { _split = false; }
+                }
+                return _split;
+            }
+        }
+
+        // The pan a cue plays at on this layer.
+        public float PanFor(float pan)
+        {
+            if (!SplitTest || _all.Count < 2) return pan;
+            return Owner == null ? -1f : 1f;
+        }
+
         // In-song speech comes from player one's layer only, until speech has a voice for each player.
         public bool Speaks { get { return Owner == null; } }
 
