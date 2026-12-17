@@ -23,9 +23,17 @@ namespace YargAccess
         // The player this layer plays for; null for player one's layer.
         public readonly YargPlayer Owner;
 
-        // The BASS device this layer's sounds play on, 0 for the one YARG plays on. Fixed when the layer is made: its sounds
-        // are loaded on that device.
-        public readonly int Device;
+        // The BASS device this layer's sounds play on, 0 for the one YARG plays on. Its sounds are loaded on that device, so
+        // a layer that changes device makes them again (MoveTo).
+        public int Device { get; private set; }
+
+        // Moves the layer to another device: what it has loaded is let go and made again there when it is next needed.
+        public void MoveTo(int device)
+        {
+            if (device == Device) return;
+            Device = device;   // first: Rebuild may load again at once
+            Bank.Rebuild();
+        }
 
         // This layer's sounds.
         public readonly CueBank Bank;
@@ -126,6 +134,16 @@ namespace YargAccess
                 var players = gm.Players;
                 if (players == null) return;
                 var one = SoundOwner.PlayerOne();
+                // Player one's layer plays on the device player one picked (the main output when none).
+                if (one != null && one.Profile != null)
+                {
+                    int want = CueDevices.DeviceFor(one.Profile);
+                    if (One.Device != want)
+                    {
+                        One.MoveTo(want);
+                        MelonLoader.MelonLogger.Msg("CueLayer: player one's cues now play on " + (want > 0 ? "device " + want : "the main output"));
+                    }
+                }
                 foreach (var bp in players)
                 {
                     var q = bp != null ? bp.Player : null;
@@ -152,6 +170,7 @@ namespace YargAccess
         {
             foreach (var l in _all) l.Reset();
             foreach (var l in _extra) l.Bank.Rebuild();
+            One.MoveTo(0);
             _extra.Clear();
             _all.Clear();
             _all.Add(One);

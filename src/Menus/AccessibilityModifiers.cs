@@ -90,12 +90,11 @@ namespace YargAccess
             return p != null && ListenRepeat.IsPlayerOne(p.Profile);
         }
 
-        // The Cue Output row: for a player in an audio cue mode other than player one, when more than one person is playing. Player one's
-        // cues stay on the main output for now.
+        // The Cue Output row: for a player in an audio cue mode, player one too, when more than one person is playing.
         static bool OutputOffered(DifficultySelectMenu menu)
         {
             var p = Here(menu);
-            if (p == null || p.Profile == null || IsOne(menu) || !AccessSettings.For(p.Profile).AudioOn) return false;
+            if (p == null || p.Profile == null || !AccessSettings.For(p.Profile).AudioOn) return false;
             int humans = 0;
             foreach (var q in YARG.Player.PlayerContainer.Players) if (q != null && q.Profile != null && !q.Profile.IsBot) humans++;
             return humans > 1;

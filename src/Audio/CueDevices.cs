@@ -60,15 +60,15 @@ namespace YargAccess.Audio
             return result;
         }
 
-        // The main output carries player one's cues when player one (the first human player) is in an audio cue mode, so it is theirs.
+        // The main output carries the cues of anybody in an audio cue mode who has not picked another device, so it is theirs.
         static bool MainTaken(YargProfile profile)
         {
             try
             {
                 foreach (var p in YARG.Player.PlayerContainer.Players)
                 {
-                    if (p == null || p.Profile == null || p.Profile.IsBot) continue;
-                    return p.Profile.Id != profile.Id && AccessSettings.For(p.Profile).AudioOn;
+                    if (p == null || p.Profile == null || p.Profile.IsBot || p.Profile.Id == profile.Id) continue;
+                    if (ChoiceOf(p.Profile) == null && AccessSettings.For(p.Profile).AudioOn) return true;
                 }
             }
             catch (Exception ex) { ModLog.Warn("CueDevices.MainTaken", ex); }
