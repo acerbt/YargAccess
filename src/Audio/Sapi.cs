@@ -61,6 +61,7 @@ namespace YargAccess.Audio
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate int CountFn(IntPtr backend, out UIntPtr count);
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate int NameFn(IntPtr backend, UIntPtr id, out IntPtr name);
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate int SetVoiceFn(IntPtr backend, UIntPtr id);
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate int GetVoiceFn(IntPtr backend, out UIntPtr id);
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate IntPtr ErrorFn(int error);
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate void AudioCallback(IntPtr userdata, IntPtr samples, UIntPtr count, UIntPtr channels, UIntPtr rate);
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate int SpeakFn(IntPtr backend, IntPtr utf8, [MarshalAs(UnmanagedType.I1)] bool interrupt);
@@ -78,6 +79,7 @@ namespace YargAccess.Audio
         static CountFn _countVoices;
         static NameFn _voiceName;
         static SetVoiceFn _setVoice;
+        static GetVoiceFn _getVoice;
         static ErrorFn _errorString;
         static SpeakToMemoryFn _speakToMemory;
         static SpeakFn _speak;       // Prism speaks the line itself, on the system's output: for the main output
@@ -134,6 +136,7 @@ namespace YargAccess.Audio
                     _countVoices = Get<CountFn>("prism_backend_count_voices", false);
                     _voiceName = Get<NameFn>("prism_backend_get_voice_name", false);
                     _setVoice = Get<SetVoiceFn>("prism_backend_set_voice", false);
+                    _getVoice = Get<GetVoiceFn>("prism_backend_get_voice", false);
                     _errorString = Get<ErrorFn>("prism_error_string", false);
                     _speakToMemory = Get<SpeakToMemoryFn>("prism_backend_speak_to_memory", true);
                     _speak = Get<SpeakFn>("prism_backend_speak", false);
@@ -174,6 +177,19 @@ namespace YargAccess.Audio
                 return IntPtr.Zero;
             }
             return backend;
+        }
+
+        // The number of the voice a fresh backend speaks with (the system's default), or -1 when Prism cannot say.
+        static int CurrentVoice(IntPtr backend)
+        {
+            try
+            {
+                if (_getVoice == null) return -1;
+                UIntPtr id;
+                if (_getVoice(backend, out id) != 0) return -1;
+                return (int) (ulong) id;
+            }
+            catch { return -1; }
         }
 
         static List<string> VoiceNamesOf(IntPtr backend)
@@ -289,6 +305,7 @@ namespace YargAccess.Audio
             int _generation;
             IntPtr _backend;
             List<string> _names;
+            int _defaultVoice = -1, _currentVoice = -1;
             bool _haveApplied;
             SapiConfig _applied;
 
@@ -343,6 +360,9 @@ namespace YargAccess.Audio
                     _backend = MakeBackend();
                     if (_backend == IntPtr.Zero) { Broken = true; return; }
                     _names = VoiceNamesOf(_backend);
+                    _defaultVoice = CurrentVoice(_backend);
+                    _currentVoice = _defaultVoice;
+                    MelonLogger.Msg("Sapi: the system voice is number " + _defaultVoice + (_defaultVoice >= 0 && _defaultVoice < _names.Count ? ", " + _names[_defaultVoice] : ""));
                 }
                 catch (Exception ex) { ModLog.Warn("Sapi.Speaker start", ex); Broken = true; return; }
                 while (true)
@@ -361,26 +381,17 @@ namespace YargAccess.Audio
             void Apply(SapiConfig c)
             {
                 if (_haveApplied && _applied.Same(c)) return;
-                bool toDefault = string.IsNullOrEmpty(c.Voice) || c.Voice == "default";
-                bool wasNamed = _haveApplied && !(string.IsNullOrEmpty(_applied.Voice) || _applied.Voice == "default");
-                if (toDefault && wasNamed)
-                {
-                    // There is no call for "the system's voice", so going back to it takes a fresh backend (a named voice would stay).
-                    var fresh = MakeBackend();
-                    if (fresh != IntPtr.Zero)
-                    {
-                        try { if (_free != null) _free(_backend); } catch { }
-                        _backend = fresh;
-                        _haveApplied = false;
-                    }
-                }
                 if (!_haveApplied || _applied.Voice != c.Voice)
                 {
-                    int at = string.IsNullOrEmpty(c.Voice) || c.Voice == "default" ? -1 : _names.IndexOf(c.Voice);
-                    if (at >= 0 && _setVoice != null)
+                    // "default" is the voice the system had when this backend started: set by its number, since Prism has no call
+                    // for "the default" and a backend made again would break speech.
+                    int at = string.IsNullOrEmpty(c.Voice) || c.Voice == "default" ? _defaultVoice : _names.IndexOf(c.Voice);
+                    // Not set again when it is the voice already speaking: a backend told to switch to the voice it has can stop speaking.
+                    if (at >= 0 && at != _currentVoice && _setVoice != null)
                     {
                         int e = _setVoice(_backend, (UIntPtr) (ulong) at);
                         if (e != 0) MelonLogger.Msg("Sapi: voice \"" + c.Voice + "\": " + Err(e));
+                        else _currentVoice = at;
                     }
                 }
                 if (_setRate != null) _setRate(_backend, Clamp(c.Rate));
