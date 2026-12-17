@@ -437,3 +437,25 @@ song stream. The mod patches the public Play, Stop, Pause and Resume of YARG's s
 DrumSampleChannel, VoxSampleChannel, MetronomeSampleChannel) and plays the same file on every device a layer uses. The files are
 loaded on those devices in the background when the first layer appears and are given back when the song ends. When the song hands
 off to another scene (the score screen, the menu, a restart), the music copy, the mirror and the cues stop at once.
+
+### In-game speech through SAPI (planned, after the multi-device work)
+
+Decided with Acer, 2026-12-17:
+
+- In-game speech mode is a per-profile setting that goes in the preset: "Screen reader" (as now) or "SAPI". Menu speech mode is not part
+  of presets and stays global.
+- SAPI mode adds a SAPI settings group in Accessibility settings, also in the preset: voice, rate, pitch and volume. Using that profile
+  (alone or in multiplayer) uses its own speech settings.
+- SAPI mode is what makes per-player routing possible: the line is rendered to audio (Prism's speak_to_memory, which its SAPI and
+  OneCore backends offer; screen readers cannot render to audio) and played on that player's cue device, the same way the cues are.
+  It also stops the screen reader's own habit of cutting an announcement short when a key is pressed.
+- Each line goes to the player it concerns. Player events (star power ready, on, off, full combo, new high score, streaks, hot start,
+  vocal phrase results) go to their player. Song events (time signature, key change) go to every player in SAPI mode, each on their
+  own device, and to the screen reader once for players on it.
+- Where it stands in the code: the mod's own speech (StarPowerCues, TimeSignatureCues) already lives in each CueLayer and is gated by
+  CueLayer.Speaks, so it only needs a per-layer speaker. YARG's pop-ups arrive through TextNotificationQueue.Enqueue, which does not
+  say which player it is for; each player's TextNotifications component owns its queue, so the owner has to be found from there
+  (to verify on the v0.15 build).
+- Open: Prism's audio callback thread, how fast the first sound comes, loading Prism's Windows DLL inside MelonLoader, and getting that
+  DLL. A small test file (render one line with SAPI and play it on a chosen device, log the time) answers these before any settings are
+  built.
