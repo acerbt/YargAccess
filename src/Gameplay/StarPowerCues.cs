@@ -17,7 +17,7 @@ namespace YargAccess
             float now = Time.unscaledTime;
             if (now - _readyAt < 1f) return;
             _readyAt = now;
-            if (_layer.Settings.AudioOn) _layer.Play("spready", 0.8f);
+            if (_layer.Settings.AudioOn) _layer.Bank.Play("spready", 0.8f);
         }
 
         public void OnStatus(bool active)

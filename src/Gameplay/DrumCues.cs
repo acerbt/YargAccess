@@ -150,7 +150,7 @@ namespace YargAccess
                     _pro = inst == Instrument.ProDrums;
                     _splitKick = p.Player.Profile.CurrentDifficulty == YARG.Core.Difficulty.ExpertPlus;
                     _lefty = p.Player.Profile.LeftyFlip;
-                    _keyName = HighwaySound.ApplyKey(_gm.Chart);
+                    _keyName = _layer.Highway.ApplyKey(_gm.Chart);
                     BuildLanePans();
                     Wire(notes);
                     _hits = _misses = _overhits = 0; _offsetSum = _absOffsetSum = 0;
@@ -403,7 +403,7 @@ namespace YargAccess
         public void Tick()
         {
             if (!_layer.NoteSoundsOn) return;
-            if (!CuePlayer.Ready || !_layer.EnsureLoaded()) return;
+            if (!CuePlayer.Ready || !_layer.Bank.EnsureLoaded()) return;
             if (!Attach()) return;
             try
             {
@@ -416,7 +416,7 @@ namespace YargAccess
                 if (_levelAt > 0 && real >= _levelAt)
                 {
                     _levelAt = -1;
-                    try { _layer.PlayLevel((int) Math.Round(_engine.GetStarPowerBarAmount() * 4), 0.8f); } catch { }
+                    try { _layer.Bank.PlayLevel((int) Math.Round(_engine.GetStarPowerBarAmount() * 4), 0.8f); } catch { }
                 }
 
                 for (int h = _holds.Count - 1; h >= 0; h--)
@@ -447,7 +447,7 @@ namespace YargAccess
                 while (_fi < _fills.Count && _fills[_fi].Cue <= now)
                 {
                     var f = _fills[_fi++];
-                    if (f.EndCue > now && CanActivate()) _layer.PlayFill((f.EndCue - now) / (_builtSpeed > 0 ? _builtSpeed : 1.0), 0.7f);
+                    if (f.EndCue > now && CanActivate()) _layer.Bank.PlayFill((f.EndCue - now) / (_builtSpeed > 0 ? _builtSpeed : 1.0), 0.7f);
                 }
 
             }
@@ -483,7 +483,7 @@ namespace YargAccess
         {
             for (int i = 0; i < l.Pads.Count; i++)
             {
-                int ch = _layer.StartRoll(SoundOf(l.Pads[i]), l.Swell, i == 1, PanOf(l.Pads[i]), 0.7f);
+                int ch = _layer.Bank.StartRoll(SoundOf(l.Pads[i]), l.Swell, i == 1, PanOf(l.Pads[i]), 0.7f);
                 if (ch != 0) _holds.Add(new Hold { Channel = ch, StopAt = l.End });
             }
         }
@@ -492,7 +492,7 @@ namespace YargAccess
         {
             bool active = false;
             try { active = _engine.EngineStats.IsStarPowerActive; } catch { }
-            if (e.Activator && CanActivate()) _layer.Play("drumactivator", 0.8f);
+            if (e.Activator && CanActivate()) _layer.Bank.Play("drumactivator", 0.8f);
             bool soon = e.Time - _lastCueTime < MinGap;
             if (!soon || (e.Mask & ~_lastCueMask) != 0)
             {
@@ -500,13 +500,13 @@ namespace YargAccess
                 for (int i = 0; i < e.Pads.Count; i++)
                 {
                     float pan = PanOf(e.Pads[i]);
-                    _layer.PlayDrum(SoundOf(e.Pads[i]), pan, e.Volumes[i]);
-                    if (e.Marks[i] != 0) _layer.PlayDrumMark(e.Marks[i] == 1, pan, 0.9f);
+                    _layer.Bank.PlayDrum(SoundOf(e.Pads[i]), pan, e.Volumes[i]);
+                    if (e.Marks[i] != 0) _layer.Bank.PlayDrumMark(e.Marks[i] == 1, pan, 0.9f);
                 }
                 _lastCueTime = e.Time;
             }
-            if (e.StarStart && HighwaySound.PhraseMakesReady(_engine, active)) { _lastSpark = e.Time; _layer.Play("spstart", 0.8f); }
-            else if (e.Star && e.Time - _lastSpark >= 0.15) { _lastSpark = e.Time; _layer.Play("spnote", 0.8f); }
+            if (e.StarStart && HighwaySound.PhraseMakesReady(_engine, active)) { _lastSpark = e.Time; _layer.Bank.Play("spstart", 0.8f); }
+            else if (e.Star && e.Time - _lastSpark >= 0.15) { _lastSpark = e.Time; _layer.Bank.Play("spnote", 0.8f); }
         }
 
         // How far to the side the kick sounds when Expert Plus splits it between the feet.
@@ -535,7 +535,7 @@ namespace YargAccess
             {
                 int pad = e.Pads[i];
                 float pan = pad == 0 ? KickPan(e.Second[i]) : PanOf(pad);
-                _layer.PlayDrumLeadIn(SoundOf(pad), pan, seconds, volume);
+                _layer.Bank.PlayDrumLeadIn(SoundOf(pad), pan, seconds, volume);
             }
         }
 
@@ -563,7 +563,7 @@ namespace YargAccess
                         float other = PanOf(e.Pads[j]);
                         if (other < pan || (other == pan && j < i)) rank++;
                     }
-                _layer.PlayDrumHitBar(SoundOf(pad), perPad, pan, volume, rank * PadStaggerMs);
+                _layer.Bank.PlayDrumHitBar(SoundOf(pad), perPad, pan, volume, rank * PadStaggerMs);
             }
         }
 
@@ -594,7 +594,7 @@ namespace YargAccess
             {
                 double off = GameplayContext.JudgeTime(_gm, _player) - note.Time;
                 _hits++; _offsetSum += off; _absOffsetSum += Math.Abs(off);
-                if (_layer.NoteSoundsOn) _layer.PlayDrumHit(SoundOf(note.Pad), PanOf(note.Pad), 0.9f);
+                if (_layer.NoteSoundsOn) _layer.Bank.PlayDrumHit(SoundOf(note.Pad), PanOf(note.Pad), 0.9f);
             }
             catch { }
         }
@@ -606,7 +606,7 @@ namespace YargAccess
             float now = Time.unscaledTime;
             if (now - _missAt < 0.06f) return;
             _missAt = now;
-            if (_layer.NoteSoundsOn) _layer.Play("miss", 0.9f);
+            if (_layer.NoteSoundsOn) _layer.Bank.Play("miss", 0.9f);
         }
 
         void OnPad(DrumsAction action, bool noteWasHit, bool bonus, bool overhitInLane, DrumNoteType type, float velocity)
@@ -636,8 +636,8 @@ namespace YargAccess
             }
             catch { }
             if (!_layer.NoteSoundsOn) return;
-            _layer.Play("overstrum", 0.5f);
-            _layer.PlayDrum(SoundOf(pad), PanOf(pad), 0.35f);
+            _layer.Bank.Play("overstrum", 0.5f);
+            _layer.Bank.PlayDrum(SoundOf(pad), PanOf(pad), 0.35f);
         }
 
         void OnOverhit()
@@ -656,7 +656,7 @@ namespace YargAccess
         void OnPhraseMissed(DrumNote note)
         {
             if (_gm == null || _gm.Paused) return;
-            if (_layer.Settings.AudioOn) _layer.Play("splost", 0.6f);
+            if (_layer.Settings.AudioOn) _layer.Bank.Play("splost", 0.6f);
         }
     }
 }

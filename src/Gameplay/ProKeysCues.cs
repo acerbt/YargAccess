@@ -143,7 +143,7 @@ namespace YargAccess
                     if (notes == null || notes.Count == 0) { humanLoading |= pass == 0; continue; }
                     _player = p;
                     _beginner = p.Player.Profile.CurrentDifficulty == YARG.Core.Difficulty.Beginner;
-                    _keyName = HighwaySound.ApplyKey(_gm.Chart);
+                    _keyName = _layer.Highway.ApplyKey(_gm.Chart);
                     Wire(notes);
                     _hits = _misses = _overhits = 0; _offsetSum = _absOffsetSum = 0;
                     try { _songName = YARG.GlobalVariables.State.CurrentSong.Name + " (" + p.Player.Profile.CurrentDifficulty + ")"; } catch { _songName = "?"; }
@@ -180,7 +180,7 @@ namespace YargAccess
             try
             {
                 var notes = NotesOf(_player);
-                if (notes == null || (ReferenceEquals(notes, _notesRef) && ReferenceEquals(_player.Engine, _engine) && _generation == CueBank.Generation)) return;
+                if (notes == null || (ReferenceEquals(notes, _notesRef) && ReferenceEquals(_player.Engine, _engine) && _generation == _layer.Bank.Generation)) return;
                 Silence();
                 Wire(notes);
                 MelonLogger.Msg("ProKeysSound: notes rebuilt, " + _events.Count + " notes");
@@ -190,7 +190,7 @@ namespace YargAccess
 
         void Build(List<ProKeysNote> notes)
         {
-            _layer.FreeGlisses();
+            _layer.Bank.FreeGlisses();
             _events.Clear(); _releases.Clear();
             var sync = _gm.Chart.SyncTrack;
             uint burst = sync.Resolution / 4;
@@ -218,7 +218,7 @@ namespace YargAccess
                 if (e.End - e.Time >= MinHold) _releases.Add(e.Safe);
             }
             _releases.Sort();
-            _layer.PrepareKeys(midis);
+            _layer.Bank.PrepareKeys(midis);
 
             for (int i = 0; i < _events.Count; i++)
             {
@@ -230,7 +230,7 @@ namespace YargAccess
                 head.GlissTo = MidiOf(_events[j].Keys[0]);
                 head.GlissEnd = _events[j].Time;
                 double len = Math.Max(0.15, Math.Min(1.0, head.GlissEnd - head.Time));
-                head.GlissSample = _layer.LoadGliss(head.GlissFrom, head.GlissTo, len);
+                head.GlissSample = _layer.Bank.LoadGliss(head.GlissFrom, head.GlissTo, len);
             }
 
             double prevEnd = double.NegativeInfinity;
@@ -249,7 +249,7 @@ namespace YargAccess
                 else runStart = i;
                 prevEnd = Math.Max(prevEnd, e.End);
             }
-            _generation = CueBank.Generation;
+            _generation = _layer.Bank.Generation;
             Schedule();
         }
 
@@ -278,7 +278,7 @@ namespace YargAccess
             _leadOrder.Clear();
             for (int i = 0; i < _events.Count; i++) if (_events[i].LeadLen > 0) _leadOrder.Add(i);
             _leadOrder.Sort((a, b) => { int c = _events[a].LeadAt.CompareTo(_events[b].LeadAt); return c != 0 ? c : a.CompareTo(b); });
-            _layer.EnsureRiser(_events.Count > 0 ? CueLead.RiserSeconds(_events[0].Lead, speed) : CueLead.NominalSeconds(false));
+            _layer.Bank.EnsureRiser(_events.Count > 0 ? CueLead.RiserSeconds(_events[0].Lead, speed) : CueLead.NominalSeconds(false));
             _builtLook = CueLead.Key(false) + "|" + _layer.Settings.LeadInKey;
             _builtSpeed = speed;
             _ei = _ci = _ri = _li = 0;
@@ -293,7 +293,7 @@ namespace YargAccess
         public void Tick()
         {
             if (!_layer.NoteSoundsOn) return;
-            if (!CuePlayer.Ready || !_layer.EnsureLoaded()) return;
+            if (!CuePlayer.Ready || !_layer.Bank.EnsureLoaded()) return;
             if (!Attach()) return;
             try
             {
@@ -306,9 +306,9 @@ namespace YargAccess
                 if (_levelAt > 0 && real >= _levelAt)
                 {
                     _levelAt = -1;
-                    try { _layer.PlayLevel((int) Math.Round(_engine.GetStarPowerBarAmount() * 4), 0.8f); } catch { }
+                    try { _layer.Bank.PlayLevel((int) Math.Round(_engine.GetStarPowerBarAmount() * 4), 0.8f); } catch { }
                 }
-                if (_dropAt > 0 && real >= _dropAt) { _dropAt = -1; _layer.Play("dropped", 0.6f); }
+                if (_dropAt > 0 && real >= _dropAt) { _dropAt = -1; _layer.Bank.Play("dropped", 0.6f); }
 
                 for (int h = _holds.Count - 1; h >= 0; h--)
                     if (_holds[h].StopAt <= now) { CuePlayer.FadeOut(_holds[h].Channel, 25); _holds.RemoveAt(h); }
@@ -319,10 +319,10 @@ namespace YargAccess
                     var e = _events[i];
                     if (e.Time > now)
                     {
-                        if (e.Gliss) { if (e.GlissSample != 0) _layer.PlayGliss(e.GlissSample, 0.8f); }
+                        if (e.Gliss) { if (e.GlissSample != 0) _layer.Bank.PlayGliss(e.GlissSample, 0.8f); }
                         else if (_layer.Settings.CueRepeats || !e.Repeat || e.HasCall) Fire(e);
                         if (e.Star) Sparkle(e);
-                        if (!e.Gliss && !e.HasCall && e.LeadLen == 0 && e.Gap >= e.Lead + 0.02) _layer.PlayRiser(CueLead.RiserSeconds(e.Lead, _builtSpeed), 0.8f);
+                        if (!e.Gliss && !e.HasCall && e.LeadLen == 0 && e.Gap >= e.Lead + 0.02) _layer.Bank.PlayRiser(CueLead.RiserSeconds(e.Lead, _builtSpeed), 0.8f);
                     }
                     _ei++;
                 }
@@ -342,16 +342,16 @@ namespace YargAccess
                         {
                             float sum = 0;
                             foreach (int key in e.Keys) sum += PanOf(key);
-                            _layer.PlayClick(_layer.Settings.LeadInClickInLane && e.Keys.Count > 0 ? sum / e.Keys.Count : 0f, 1f);
+                            _layer.Bank.PlayClick(_layer.Settings.LeadInClickInLane && e.Keys.Count > 0 ? sum / e.Keys.Count : 0f, 1f);
                         }
                     }
                     else if (!e.Gliss && e.Time > now - 0.05 && (e.HasCall || (e.Gap < e.Lead + 0.02 && e.Gap >= MinClickGap)))
-                        _layer.Play("click", 1f);
+                        _layer.Bank.Play("click", 1f);
                     _ci++;
                 }
                 while (_ri < _releases.Count && _releases[_ri] <= now)
                 {
-                    if (_releases[_ri] > now - 0.05) _layer.Play("release", 0.5f);
+                    if (_releases[_ri] > now - 0.05) _layer.Bank.Play("release", 0.5f);
                     _ri++;
                 }
             }
@@ -380,7 +380,7 @@ namespace YargAccess
             for (int k = 0; k < e.Keys.Count; k++)
             {
                 int key = e.Keys[k];
-                int ch = _layer.PlayKey(MidiOf(key), PanOf(key), 0.9f);
+                int ch = _layer.Bank.PlayKey(MidiOf(key), PanOf(key), 0.9f);
                 if (ch != 0) _lastCue.Add(ch);
                 double stop = runs && e.RunSafe > e.Safe ? e.RunSafe : e.KeySafe[k];
                 double end = runs ? e.RunEnd : e.End;
@@ -388,7 +388,7 @@ namespace YargAccess
                 // A call's tone stops before the note's own hit time, so compare with when the call plays.
                 if (end - e.Time >= MinHold && stop > (e.HasCall ? e.Call : e.Time))
                 {
-                    int hc = _layer.StartKeyHold(MidiOf(key), PanOf(key));
+                    int hc = _layer.Bank.StartKeyHold(MidiOf(key), PanOf(key));
                     // Hold Releases Follow Look-ahead: see HighwaySound.PlayEvent. A run held as one tone lasts to its last note.
                     if (hc != 0) _holds.Add(new Hold { Channel = hc, StopAt = !e.HasCall && _layer.Settings.HoldReleasesFollowLookAhead ? (runs ? Math.Max(stop - e.Lead, e.RunLast) : stop - e.Lead) : stop });
                 }
@@ -402,17 +402,17 @@ namespace YargAccess
             if (e.Keys.Count == 0) return;
             float volume = 0.8f / (float) Math.Sqrt(e.Keys.Count);
             double seconds = e.LeadLen / (_builtSpeed > 0 ? _builtSpeed : 1.0);
-            foreach (int key in e.Keys) _layer.PlayKeyLeadIn(MidiOf(key), PanOf(key), seconds, volume);
+            foreach (int key in e.Keys) _layer.Bank.PlayKeyLeadIn(MidiOf(key), PanOf(key), seconds, volume);
         }
 
         void Sparkle(Event e)
         {
             bool active = false;
             try { active = _engine.EngineStats.IsStarPowerActive; } catch { }
-            if (e.StarStart && HighwaySound.PhraseMakesReady(_engine, active)) { _lastSpark = e.Time; _layer.Play("spstart", 0.8f); return; }
+            if (e.StarStart && HighwaySound.PhraseMakesReady(_engine, active)) { _lastSpark = e.Time; _layer.Bank.Play("spstart", 0.8f); return; }
             if (e.Time - _lastSpark < 0.15) return;
             _lastSpark = e.Time;
-            _layer.Play("spnote", 0.8f);
+            _layer.Bank.Play("spnote", 0.8f);
         }
 
         void LogSummary()
@@ -435,7 +435,7 @@ namespace YargAccess
                 _dropAt = -1;
                 double off = GameplayContext.JudgeTime(_gm, _player) - note.Time;
                 _hits++; _offsetSum += off; _absOffsetSum += Math.Abs(off);
-                _layer.PlayKeyHit(MidiOf(note.Key), PanOf(note.Key), 0.8f);
+                _layer.Bank.PlayKeyHit(MidiOf(note.Key), PanOf(note.Key), 0.8f);
             }
             catch { }
         }
@@ -447,15 +447,15 @@ namespace YargAccess
             float now = Time.unscaledTime;
             if (now - _missAt < 0.06f) return;
             _missAt = now;
-            _layer.Play("miss", 0.9f);
+            _layer.Bank.Play("miss", 0.9f);
         }
 
         void OnOverhit(int key)
         {
             if (!_layer.NoteSoundsOn || _gm == null || _gm.Paused) return;
             _overhits++;
-            _layer.Play("overstrum", 0.5f);
-            if (key >= 0 && key <= 24) _layer.PlayKey(MidiOf(key), PanOf(key), 0.35f);
+            _layer.Bank.Play("overstrum", 0.5f);
+            if (key >= 0 && key <= 24) _layer.Bank.PlayKey(MidiOf(key), PanOf(key), 0.35f);
         }
 
         void OnPhraseHit(ProKeysNote note)
@@ -467,7 +467,7 @@ namespace YargAccess
         void OnPhraseMissed(ProKeysNote note)
         {
             if (_gm == null || _gm.Paused) return;
-            if (_layer.Settings.AudioOn) _layer.Play("splost", 0.6f);
+            if (_layer.Settings.AudioOn) _layer.Bank.Play("splost", 0.6f);
         }
 
         void OnSustainEnd(ProKeysNote note, double timeEnded, bool finished)

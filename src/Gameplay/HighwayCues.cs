@@ -83,7 +83,7 @@ namespace YargAccess
 
         public void Reset()
         {
-            CueBank.Mirror = false;
+            _layer.Bank.Mirror = false;
             LogSummary();
             Silence();
             Detach();
@@ -160,7 +160,7 @@ namespace YargAccess
                     if (notes == null || notes.Count == 0) { humanLoading |= pass == 0; continue; }
                     _player = p;
                     _beginner = p.Player.Profile.CurrentDifficulty == YARG.Core.Difficulty.Beginner;
-                    CueBank.Mirror = p.Player.Profile.LeftyFlip;
+                    _layer.Bank.Mirror = p.Player.Profile.LeftyFlip;
                     SetKey();
                     Wire(notes);
                     _hits = _misses = _overstrums = 0; _offsetSum = _absOffsetSum = 0;
@@ -242,12 +242,12 @@ namespace YargAccess
 
         // Note Sound Key: every song in A minor pentatonic (the default, a neutral key that is easy to follow),
         // or the song's own key and its key changes (SongKey).
-        internal static string ApplyKey(SongChart chart)
+        internal string ApplyKey(SongChart chart)
         {
-            if (AccessSettings.Current.FollowSongKey || SongKey.HasChoice()) return SongKey.Apply(chart);
+            if (_layer.Settings.FollowSongKey || SongKey.HasChoice()) return SongKey.Apply(chart);
             SongKey.Reset();
-            CueBank.SetKey(9, true);
-            CueBank.EnsureLoaded();
+            _layer.Bank.SetKey(9, true);
+            _layer.Bank.EnsureLoaded();
             return "A minor pentatonic, the same for every song";
         }
 
@@ -309,7 +309,7 @@ namespace YargAccess
             Schedule();
         }
 
-        string LookKey() => CueLead.Key(false) + "|" + _layer.Settings.LeadInKey + "|" + CueBank.TapPreRoll;
+        string LookKey() => CueLead.Key(false) + "|" + _layer.Settings.LeadInKey + "|" + _layer.Bank.TapPreRoll;
 
         void Schedule()
         {
@@ -322,7 +322,7 @@ namespace YargAccess
                 e.Lead = CueLead.Before(sync, false, e.Time, speed);
                 // The note's tone always lands on its cue time. A tap's first knock comes before it (Preemptive
                 // Taps), so that sound starts Pre earlier.
-                e.Pre = e.Kind == CueBank.Kind.Tap ? CueBank.TapPreRoll : 0;
+                e.Pre = e.Kind == CueBank.Kind.Tap ? _layer.Bank.TapPreRoll : 0;
                 e.Cue = (e.HasCall ? e.Call : e.Time - e.Lead) - e.Pre;
                 // Lane lead-in: as long as set (real time), shortened to fit after the previous note, with its
                 // peak on the hit. None where notes are too close for it to be heard.
@@ -348,7 +348,7 @@ namespace YargAccess
                 int c = _events[a].LeadAt.CompareTo(_events[b].LeadAt);
                 return c != 0 ? c : a.CompareTo(b);
             });
-            _layer.EnsureRiser(_events.Count > 0 ? CueLead.RiserSeconds(_events[0].Lead, speed) : CueLead.NominalSeconds(false));
+            _layer.Bank.EnsureRiser(_events.Count > 0 ? CueLead.RiserSeconds(_events[0].Lead, speed) : CueLead.NominalSeconds(false));
             _builtLook = LookKey();
             _builtSpeed = speed;
             _ei = _ci = _ri = _li = 0;
@@ -390,7 +390,7 @@ namespace YargAccess
         public void Tick()
         {
             if (!_layer.NoteSoundsOn) return;
-            if (!CuePlayer.Ready || !_layer.EnsureLoaded()) return;
+            if (!CuePlayer.Ready || !_layer.Bank.EnsureLoaded()) return;
             if (!Attach()) return;
             try
             {
@@ -404,15 +404,15 @@ namespace YargAccess
                 if (_levelAt > 0 && real >= _levelAt)
                 {
                     _levelAt = -1;
-                    try { _layer.PlayLevel((int) Math.Round(Engine.GetStarPowerBarAmount() * 4), 0.8f); } catch { }
+                    try { _layer.Bank.PlayLevel((int) Math.Round(Engine.GetStarPowerBarAmount() * 4), 0.8f); } catch { }
                 }
-                if (_dropAt > 0 && real >= _dropAt) { _dropAt = -1; _layer.Play("dropped", 0.6f); }
+                if (_dropAt > 0 && real >= _dropAt) { _dropAt = -1; _layer.Bank.Play("dropped", 0.6f); }
 
                 for (int h = _holds.Count - 1; h >= 0; h--)
                 {
                     var hold = _holds[h];
                     // A hold that waits for its note's tone (the tone is later than its tap's first knock).
-                    if (hold.Channel == 0 && hold.StartAt <= now && hold.StopAt > now) hold.Channel = _layer.StartHold(hold.Fret);
+                    if (hold.Channel == 0 && hold.StartAt <= now && hold.StopAt > now) hold.Channel = _layer.Bank.StartHold(hold.Fret);
                     if (hold.StopAt <= now) { if (hold.Channel != 0) CuePlayer.FadeOut(hold.Channel, 25); _holds.RemoveAt(h); }
                 }
 
@@ -424,7 +424,7 @@ namespace YargAccess
                     {
                         if (_layer.Settings.CueRepeats || !e.Repeat || e.HasCall) PlayEvent(i, e.Lead);
                         else if (e.Star) Sparkle(e);
-                        if (!e.HasCall && e.LeadLen == 0 && e.Gap >= e.Lead + 0.02) _layer.PlayRiser(CueLead.RiserSeconds(e.Lead, _builtSpeed), 0.8f);
+                        if (!e.HasCall && e.LeadLen == 0 && e.Gap >= e.Lead + 0.02) _layer.Bank.PlayRiser(CueLead.RiserSeconds(e.Lead, _builtSpeed), 0.8f);
                     }
                     _ei++;
                 }
@@ -440,15 +440,15 @@ namespace YargAccess
                     if (e.Time > now - 0.05 && e.LeadLen > 0)
                     {
                         // Lane lead-in: the fade is cut off by a click in the note's lane, at the hit point.
-                        if (e.Gap >= MinClickGap) _layer.PlayClick(_layer.Settings.LeadInClickInLane ? LanePan(e) : 0f, 1f);
+                        if (e.Gap >= MinClickGap) _layer.Bank.PlayClick(_layer.Settings.LeadInClickInLane ? LanePan(e) : 0f, 1f);
                     }
                     else if (e.Time > now - 0.05 && (e.HasCall || (e.Gap < e.Lead + 0.02 && e.Gap >= MinClickGap)))
-                        _layer.Play("click", 1f);
+                        _layer.Bank.Play("click", 1f);
                     _ci++;
                 }
                 while (_ri < _releases.Count && _releases[_ri] <= now)
                 {
-                    if (_releases[_ri] > now - 0.05) _layer.Play("release", 0.5f);
+                    if (_releases[_ri] > now - 0.05) _layer.Bank.Play("release", 0.5f);
                     _ri++;
                 }
             }
@@ -490,20 +490,20 @@ namespace YargAccess
             for (int f = 0; f <= 5; f++)
             {
                 if (f == 0 ? !e.Open : (e.Open || (e.Mask & (1 << f)) == 0)) continue;
-                int ch = _layer.PlayNote(f, e.Kind);
+                int ch = _layer.Bank.PlayNote(f, e.Kind);
                 if (ch != 0) _lastCue.Add(ch);
                 if (held)
                 {
                     if (e.Pre > 0) _holds.Add(new Hold { Fret = f, StartAt = e.Cue + e.Pre, StopAt = holdStop });
                     else
                     {
-                        int hc = _layer.StartHold(f);
+                        int hc = _layer.Bank.StartHold(f);
                         if (hc != 0) _holds.Add(new Hold { Channel = hc, StopAt = holdStop });
                     }
                 }
             }
             if (e.Star) Sparkle(e);
-            if (!e.Open && (e.Mask & (e.Mask - 1)) != 0) _layer.Play("chord", 0.8f);
+            if (!e.Open && (e.Mask & (e.Mask - 1)) != 0) _layer.Bank.Play("chord", 0.8f);
             _lastCueTime = e.Time;
         }
 
@@ -513,7 +513,7 @@ namespace YargAccess
             for (int f = 0; f <= 5; f++)
             {
                 if (f == 0 ? !e.Open : (e.Open || (e.Mask & (1 << f)) == 0)) continue;
-                sum += _layer.PanOfFret(f); n++;
+                sum += _layer.Bank.PanOfFret(f); n++;
             }
             return n > 0 ? sum / n : 0f;
         }
@@ -529,7 +529,7 @@ namespace YargAccess
             for (int f = 0; f <= 5; f++)
             {
                 if (f == 0 ? !e.Open : (e.Open || (e.Mask & (1 << f)) == 0)) continue;
-                _layer.PlayFretLeadIn(f, seconds, volume);
+                _layer.Bank.PlayFretLeadIn(f, seconds, volume);
             }
         }
 
@@ -537,10 +537,10 @@ namespace YargAccess
         {
             bool active = false;
             try { active = Engine.BaseStats.IsStarPowerActive; } catch { }
-            if (e.StarStart && PhraseMakesReady(Engine, active)) { _lastSpark = e.Time; _layer.Play("spstart", 0.8f); return; }
+            if (e.StarStart && PhraseMakesReady(Engine, active)) { _lastSpark = e.Time; _layer.Bank.Play("spstart", 0.8f); return; }
             if (e.Time - _lastSpark < 0.15) return;
             _lastSpark = e.Time;
-            _layer.Play("spnote", 0.8f);
+            _layer.Bank.Play("spnote", 0.8f);
         }
 
         internal static bool PhraseMakesReady(YARG.Core.Engine.BaseEngine engine, bool active)
@@ -575,9 +575,9 @@ namespace YargAccess
                 _hits++; _offsetSum += off; _absOffsetSum += Math.Abs(off);
                 foreach (var c in parent.AllNotes)
                 {
-                    if (c.Fret == (int) FiveFretGuitarFret.Open) _layer.PlayHit(0, 0.9f);
-                    else if (c.Fret >= 1 && c.Fret <= 5) _layer.PlayHit(c.Fret, 0.9f);
-                    else _layer.PlayHit(3, 0.9f);
+                    if (c.Fret == (int) FiveFretGuitarFret.Open) _layer.Bank.PlayHit(0, 0.9f);
+                    else if (c.Fret >= 1 && c.Fret <= 5) _layer.Bank.PlayHit(c.Fret, 0.9f);
+                    else _layer.Bank.PlayHit(3, 0.9f);
                 }
             }
             catch { }
@@ -587,7 +587,7 @@ namespace YargAccess
         {
             if (!_layer.NoteSoundsOn || _gm == null || _gm.Paused) return;
             _misses++;
-            _layer.Play("miss", 0.9f);
+            _layer.Bank.Play("miss", 0.9f);
         }
 
         void OnPhraseHit(GuitarNote note)
@@ -599,7 +599,7 @@ namespace YargAccess
         void OnPhraseMissed(GuitarNote note)
         {
             if (_gm == null || _gm.Paused) return;
-            if (_layer.Settings.AudioOn) _layer.Play("splost", 0.6f);
+            if (_layer.Settings.AudioOn) _layer.Bank.Play("splost", 0.6f);
         }
 
         void OnSustainEnd(GuitarNote note, double timeEnded, bool finished)
@@ -614,7 +614,7 @@ namespace YargAccess
         {
             if (!_layer.NoteSoundsOn || _gm == null || _gm.Paused) return;
             _overstrums++;
-            _layer.Play("overstrum", 0.5f);
+            _layer.Bank.Play("overstrum", 0.5f);
         }
     }
 }

@@ -405,7 +405,7 @@ namespace YargAccess
 
             var drumHitBar = _category.CreateEntry("DrumHitBar", "off");
             if (drumHitBar.Value != "off" && drumHitBar.Value != "click" && drumHitBar.Value != "pad") drumHitBar.Value = "off";
-            DrumHitBar = new NamedDropdown(drumHitBar.Value, v => { drumHitBar.Value = v; Save(); if (!Bulk) Audio.CueBank.PlayDrumHitBarPreview(v); });
+            DrumHitBar = new NamedDropdown(drumHitBar.Value, v => { drumHitBar.Value = v; Save(); if (!Bulk) CueLayer.One.Bank.PlayDrumHitBarPreview(v); });
             DrumHitBar.Add("off", Loc.T("Off"));
             DrumHitBar.Add("click", Loc.T("Click"));
             DrumHitBar.Add("pad", Loc.T("Per pad"));
@@ -423,7 +423,7 @@ namespace YargAccess
             var dStart = _category.CreateEntry("DrumLeadInStart", "20");
             int dStartPct;
             if (!int.TryParse(dStart.Value, out dStartPct) || dStartPct < 0 || dStartPct > 60 || dStartPct % 10 != 0) dStart.Value = "20";
-            DrumLeadInStart = new NamedDropdown(dStart.Value, v => { dStart.Value = v; Save(); Audio.CueBank.FreeLeadIns(); PlayPreview("drumleadin"); });
+            DrumLeadInStart = new NamedDropdown(dStart.Value, v => { dStart.Value = v; Save(); CueLayer.One.Bank.FreeLeadIns(); PlayPreview("drumleadin"); });
             for (int pct = 0; pct <= 60; pct += 10) DrumLeadInStart.Add(pct.ToString(), Loc.F("{0} percent", pct));
             RegisterAdvanced("DrumLeadInStart", Loc.T("Drum Lane Lead-in Start Volume"),
                 Loc.T("How loud the drum lane lead-in is when it starts, as a share of its loudest. It rises from here to the peak at the moment to hit. 0 starts from silence; higher starts louder, so it is easier to notice early but the rise is less marked. 20 percent is the default. Needs Drum Hit Bar Cue on Lane lead-in."), DrumLeadInStart);
@@ -441,7 +441,7 @@ namespace YargAccess
             var dNoise = _category.CreateEntry("DrumLeadInNoise", "0");
             int dNoisePct;
             if (!int.TryParse(dNoise.Value, out dNoisePct) || dNoisePct < 0 || dNoisePct > 50 || dNoisePct % 10 != 0) dNoise.Value = "0";
-            DrumLeadInNoise = new NamedDropdown(dNoise.Value, v => { dNoise.Value = v; Save(); Audio.CueBank.FreeLeadIns(); PlayPreview("drumleadin"); });
+            DrumLeadInNoise = new NamedDropdown(dNoise.Value, v => { dNoise.Value = v; Save(); CueLayer.One.Bank.FreeLeadIns(); PlayPreview("drumleadin"); });
             for (int pct = 0; pct <= 50; pct += 10) DrumLeadInNoise.Add(pct.ToString(), pct == 0 ? Loc.T("Off") : Loc.F("{0} percent", pct));
             RegisterAdvanced("DrumLeadInNoise", Loc.T("Drum Lane Lead-in Noise"),
                 Loc.T("Adds a band of high-frequency noise to the drum lane lead-in, rising and dropping off with it, for players who need more high-frequency energy to hear it. Off is the pure tone. Higher is more noise: it is easier to hear but less musical. Needs Drum Hit Bar Cue on Lane lead-in."), DrumLeadInNoise);
@@ -459,7 +459,7 @@ namespace YargAccess
             // The sound of a held note: the upstream hiss, or the fret's own pitch held.
             var holdSound = _category.CreateEntry("HoldSound", "noise");
             if (holdSound.Value != "noise" && holdSound.Value != "tone") holdSound.Value = "noise";
-            HoldSound = new NamedDropdown(holdSound.Value, v => { holdSound.Value = v; Save(); Audio.CueBank.Rebuild(); });
+            HoldSound = new NamedDropdown(holdSound.Value, v => { holdSound.Value = v; Save(); CueLayer.One.Bank.Rebuild(); });
             HoldSound.Add("noise", Loc.T("Noise, recommended for consistency"));
             HoldSound.Add("tone", Loc.T("Tone, recommended for musicians"));
             Register("HoldSound", Loc.T("Held Note Sound"),
@@ -467,7 +467,7 @@ namespace YargAccess
 
             var balance = _category.CreateEntry("LoudnessBalance", "off");
             if (balance.Value != "off" && balance.Value != "gentle" && balance.Value != "strong") balance.Value = "off";
-            LoudnessBalance = new NamedDropdown(balance.Value, v => { balance.Value = v; Save(); Audio.CueBank.Rebuild(); });
+            LoudnessBalance = new NamedDropdown(balance.Value, v => { balance.Value = v; Save(); CueLayer.One.Bank.Rebuild(); });
             LoudnessBalance.Add("off", Loc.T("Off"));
             LoudnessBalance.Add("gentle", Loc.T("Gentle"));
             LoudnessBalance.Add("strong", Loc.T("Strong"));
@@ -480,7 +480,7 @@ namespace YargAccess
                 Loc.T("On: every accessibility cue plays in the centre, the same in both ears, for players who hear with one ear or play on one speaker. Lanes are still told apart by pitch, which rises from left to right. YARG's own sounds and the song are not changed."), MonoCues);
 
             // Note sounds are in A minor until a song with Note Sound Key on Follow the song's key sets one.
-            Audio.CueBank.SetKey(9, true);
+            CueLayer.One.Bank.SetKey(9, true);
 
             _glossaryPage = new Page { TabName = GlossaryTabName, Title = Loc.T("Sound Glossary") };
             _pages.Add(_glossaryPage);
@@ -672,8 +672,8 @@ namespace YargAccess
                     else if (_rebuildIds.Contains(id)) rebuild = true;
                     else if (id.StartsWith("LeadIn", StringComparison.Ordinal) || id.StartsWith("DrumLeadIn", StringComparison.Ordinal)) leadIns = true;
                 }
-                if (rebuild) Audio.CueBank.Rebuild();
-                if (leadIns) Audio.CueBank.FreeLeadIns();
+                if (rebuild) CueLayer.One.Bank.Rebuild();
+                if (leadIns) CueLayer.One.Bank.FreeLeadIns();
             }
             catch (Exception ex) { ModLog.Warn("ModSettings.ApplyEffects", ex); }
         }
@@ -690,7 +690,7 @@ namespace YargAccess
         static void Redo(string preview)
         {
             if (_restoring || Bulk) return;
-            Audio.CueBank.Rebuild();
+            CueLayer.One.Bank.Rebuild();
             PlayPreview(preview);
         }
 
@@ -801,7 +801,7 @@ namespace YargAccess
             catch (Exception ex) { ModLog.Warn("ModSettings.RestoreSoundDesign", ex); }
             finally { _restoring = false; }
             Save();
-            Audio.CueBank.Rebuild();
+            CueLayer.One.Bank.Rebuild();
             SoundGlossaryPage.Refresh(page, page.Keys.Count - 1);
             Speech.Say(Loc.T("Sound Design restored to its defaults."));
         }
@@ -878,7 +878,7 @@ namespace YargAccess
         {
             if (AccessSettings.Current.FollowSongKey) return;
             SongKey.Reset();
-            Audio.CueBank.SetKey(9, true);
+            CueLayer.One.Bank.SetKey(9, true);
         }
 
         static NamedDropdown Count(string id)
@@ -945,7 +945,7 @@ namespace YargAccess
             if (Bulk) return;
             Audio.CuePlayer.Stop(_previewChannel);
             // "hb:" is one of the drum hit bar's own sounds (a pad, the kick or a cymbal), heard as Per pad plays it.
-            _previewChannel = id != null && id.StartsWith("hb:") ? Audio.CueBank.PlayDrumHitBarSound(id.Substring(3)) : Audio.CueBank.Play(id);
+            _previewChannel = id != null && id.StartsWith("hb:") ? CueLayer.One.Bank.PlayDrumHitBarSound(id.Substring(3)) : CueLayer.One.Bank.Play(id);
         }
 
         static void Register(string id, string name, string description, ISettingType setting)

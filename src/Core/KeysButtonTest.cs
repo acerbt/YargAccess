@@ -158,7 +158,7 @@ namespace YargAccess
         {
             string name = ProKeysSound.NameOf(key);
             if (GuidedPractice.Pressed("key:" + key, name)) return;
-            CueBank.PlayKey(ProKeysSound.MidiOf(key), ProKeysSound.PanOf(key), 0.9f);
+            CueLayer.One.Bank.PlayKey(ProKeysSound.MidiOf(key), ProKeysSound.PanOf(key), 0.9f);
             if (!_toldLayout)
             {
                 _toldLayout = true;

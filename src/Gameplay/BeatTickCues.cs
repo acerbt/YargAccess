@@ -31,7 +31,7 @@ namespace YargAccess
         public void Tick()
         {
             if (!_layer.Settings.BeatTicks) return;
-            if (!CuePlayer.Ready || !CueBank.EnsureLoaded()) return;
+            if (!CuePlayer.Ready || !_layer.Bank.EnsureLoaded()) return;
             try
             {
                 if (_gm == null)
@@ -59,7 +59,7 @@ namespace YargAccess
                 while (_bi < _ticks.Count && _ticks[_bi].Time <= now)
                 {
                     var b = _ticks[_bi];
-                    if (b.Time > now - 0.05) _layer.Play(b.Bar ? "measure" : "beat", 0.8f);
+                    if (b.Time > now - 0.05) _layer.Bank.Play(b.Bar ? "measure" : "beat", 0.8f);
                     _bi++;
                 }
             }

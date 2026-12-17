@@ -114,9 +114,9 @@ namespace YargAccess
             }
             var ids = new List<int>();
             foreach (var sg in _segments) ids.Add(sg.Bank);
-            CueBank.SetBank(_segments[0].Bank);
+            CueLayer.One.Bank.SetBank(_segments[0].Bank);
             var sw = System.Diagnostics.Stopwatch.StartNew();
-            CueBank.Prepare(ids);
+            CueLayer.One.Bank.Prepare(ids);
             YargAccess.Audio.CuePlayer.LogStats("song start, " + ids.Count + " key" + (ids.Count == 1 ? "" : "s") + " prepared in " + sw.ElapsedMilliseconds + " ms");
             _index = 0;
             return _name;
@@ -152,7 +152,7 @@ namespace YargAccess
                 while (i + 1 < _segments.Count && _segments[i + 1].Start <= now) i++;
                 if (i == _index) return;
                 _index = i;
-                CueBank.SetBank(_segments[i].Bank);
+                CueLayer.One.Bank.SetBank(_segments[i].Bank);
                 MelonLogger.Msg("SongKey: " + _segments[i].Name + " at " + Math.Round(gm.SongTime, 1) + " s");
             }
             catch (Exception ex) { ModLog.Warn("SongKey.Tick", ex); }

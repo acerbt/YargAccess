@@ -5,24 +5,50 @@ using YARG.Core.Audio;
 
 namespace YargAccess.Audio
 {
-    public static class CueBank
+    // One layer's sounds: its own sample handles for every cue, the banks made for the keys of a song and the
+    // sounds made on demand. The cue definitions (names, meanings, pans, volumes) and the scales are shared.
+    public sealed class CueBank
     {
+        readonly CueLayer _layer;
+        readonly List<CueSlot> _slots = new List<CueSlot>();
+
+        public CueBank(CueLayer layer)
+        {
+            _layer = layer;
+            foreach (var c in All) _slots.Add(new CueSlot(c));
+            Use(BankFor(KeyId(9, true)));
+        }
+
         public class Cue
         {
             public string Id;
             public string Name;
             public string Meaning;
             public float Pan;
-            public int Sample;
             public float Volume = 1f;
             public SfxSample? Yarg;
             public string Group = "fivefret";
         }
 
+        // One bank's view of a cue: the shared definition, and the sample handle this bank made for it.
+        public class CueSlot
+        {
+            readonly Cue _def;
+            public int Sample;
+            public CueSlot(Cue def) { _def = def; }
+            public string Id { get { return _def.Id; } }
+            public string Name { get { return _def.Name; } }
+            public string Meaning { get { return _def.Meaning; } }
+            public float Pan { get { return _def.Pan; } }
+            public float Volume { get { return _def.Volume; } }
+            public SfxSample? Yarg { get { return _def.Yarg; } }
+            public string Group { get { return _def.Group; } }
+        }
+
         public static float MasterVolume = 1f;
 
-        public static bool Mirror;
-        static float FretPan(int fret) => Mirror ? -Get(FretIds[fret]).Pan : Get(FretIds[fret]).Pan;
+        public bool Mirror;
+        float FretPan(int fret) => Mirror ? -Get(FretIds[fret]).Pan : Get(FretIds[fret]).Pan;
 
         public static readonly List<Cue> All = new List<Cue>
         {
@@ -149,19 +175,17 @@ namespace YargAccess.Audio
             public int[] CueSamples;
         }
 
-        static readonly Dictionary<int, Bank> _banks = new Dictionary<int, Bank>();
-        static Bank _bank;
+        readonly Dictionary<int, Bank> _banks = new Dictionary<int, Bank>();
+        Bank _bank;
 
-        static int[] _strike, _hammer, _pull, _tap, _hold, _hit, _level;
-        static Dictionary<int, int> _risers, _fillRises;
-        static Dictionary<string, int> _drumHits, _rolls;
-        static Dictionary<string, double> _padHz;
-
-        static CueBank() { Use(BankFor(KeyId(9, true))); }
+        int[] _strike, _hammer, _pull, _tap, _hold, _hit, _level;
+        Dictionary<int, int> _risers, _fillRises;
+        Dictionary<string, int> _drumHits, _rolls;
+        Dictionary<string, double> _padHz;
 
         public static int KeyId(int tonic, bool minor) => ((tonic % 12 + 12) % 12) * 2 + (minor ? 1 : 0);
 
-        static Bank BankFor(int id)
+        Bank BankFor(int id)
         {
             Bank b;
             if (!_banks.TryGetValue(id, out b)) _banks[id] = b = new Bank { Id = id };
@@ -169,20 +193,20 @@ namespace YargAccess.Audio
         }
 
         // Keeps the cue list's samples with the bank they were made for.
-        static void Stash()
+        void Stash()
         {
             if (_bank == null) return;
             _bank.Loaded = _loaded;
             if (_bank.CueSamples == null) _bank.CueSamples = new int[All.Count];
-            for (int i = 0; i < All.Count; i++) _bank.CueSamples[i] = All[i].Sample;
+            for (int i = 0; i < All.Count; i++) _bank.CueSamples[i] = _slots[i].Sample;
         }
 
-        static void Use(Bank b)
+        void Use(Bank b)
         {
             _bank = b;
             _strike = b.Strike; _hammer = b.Hammer; _pull = b.Pull; _tap = b.Tap; _hold = b.Hold; _hit = b.Hit; _level = b.Level;
             _risers = b.Risers; _fillRises = b.FillRises; _drumHits = b.DrumHits; _rolls = b.Rolls; _padHz = b.PadHz;
-            for (int i = 0; i < All.Count; i++) All[i].Sample = b.CueSamples != null ? b.CueSamples[i] : 0;
+            for (int i = 0; i < All.Count; i++) _slots[i].Sample = b.CueSamples != null ? b.CueSamples[i] : 0;
             _loaded = b.Loaded;
             _scale = ScaleOf(b.Id);
         }
@@ -235,22 +259,22 @@ namespace YargAccess.Audio
             return Scale.Named(id / 2, id % 2 == 1);
         }
 
-        static bool _loaded;
-        static Scale _scale = Scale.Named(9, true);
-        public static int Generation { get; private set; }
+        bool _loaded;
+        Scale _scale = Scale.Named(9, true);
+        public int Generation { get; private set; }
 
-        public static Cue Get(string id)
+        public CueSlot Get(string id)
         {
-            foreach (var c in All) if (c.Id == id) return c;
+            foreach (var c in _slots) if (c.Id == id) return c;
             return null;
         }
 
         // Note and pad sounds are always in the song key's pentatonic scale; with no key, A minor.
         // A key whose sounds are already made is switched to at once; a new one is made at the next EnsureLoaded.
-        public static void SetKey(int tonic, bool minor) { SetBank(KeyId(tonic, minor)); }
+        public void SetKey(int tonic, bool minor) { SetBank(KeyId(tonic, minor)); }
 
         // Switches to a bank by id (a named key's KeyId, or a custom scale's ScaleId).
-        public static void SetBank(int id)
+        public void SetBank(int id)
         {
             if (_bank.Id == id) return;
             Stash();
@@ -259,7 +283,7 @@ namespace YargAccess.Audio
 
         // A song's keys: makes the sounds of each one now (so a key change mid-song costs nothing) and
         // frees the banks of other keys. The current key is left as it was.
-        public static void Prepare(IEnumerable<int> keyIds)
+        public void Prepare(IEnumerable<int> keyIds)
         {
             var keep = new HashSet<int>(keyIds) { _bank.Id };
             Stash();
@@ -279,7 +303,7 @@ namespace YargAccess.Audio
             Use(back);
         }
 
-        public static bool EnsureLoaded()
+        public bool EnsureLoaded()
         {
             if (_loaded) return true;
             if (!CuePlayer.Ready) return false;
@@ -294,10 +318,10 @@ namespace YargAccess.Audio
                     int midi = f == 0 ? green - 12 : sc.Tones[f - 1];
                     double hz = Synth.MidiToHz(midi);
                     // Note Decay, Glide Distance, Glide Time and the tap clicks are set in Sound Design.
-                    double dec = AccessSettings.Current.NoteDecaySeconds, glide = AccessSettings.Current.GlideSeconds;
-                    double lowHz = hz * Math.Pow(2, -AccessSettings.Current.GlideSemitones / 12.0), highHz = hz * Math.Pow(2, AccessSettings.Current.GlideSemitones / 12.0);
-                    double gap = AccessSettings.Current.TapGapSeconds;
-                    bool pre = AccessSettings.Current.PreemptiveTaps;
+                    double dec = _layer.Settings.NoteDecaySeconds, glide = _layer.Settings.GlideSeconds;
+                    double lowHz = hz * Math.Pow(2, -_layer.Settings.GlideSemitones / 12.0), highHz = hz * Math.Pow(2, _layer.Settings.GlideSemitones / 12.0);
+                    double gap = _layer.Settings.TapGapSeconds;
+                    bool pre = _layer.Settings.PreemptiveTaps;
                     float[] tapKnock = TapKnock(f, gap), tapTone = null;
                     strike = Shaped("fivefret", () => Synth.Tone(hz, Math.Max(0.30, 3 * dec), 0.002, dec, 0.8, 0.5));
                     hammer = Shaped("fivefret", () => Synth.Slur(lowHz, hz, Math.Max(0.32, glide + 2.2 * dec), glide, 0.004, dec, 0.3, 0.5));
@@ -308,7 +332,7 @@ namespace YargAccess.Audio
                     // always with the note, so it is not heard first and taken for a strum note.
                     tap = Synth.Overlay(tapKnock, tapTone, pre ? gap : 0);
                     // Held Note Sound: a hiss with no pitch (the default), or the fret's pitch held.
-                    hold = AccessSettings.Current.NoiseHolds ? HoldHiss(f) : Shaped("fivefret", () => Synth.Loop(hz, 0.5, 0.2));
+                    hold = _layer.Settings.NoiseHolds ? HoldHiss(f) : Shaped("fivefret", () => Synth.Loop(hz, 0.5, 0.2));
                     var hit = Hit(midi, 45 + f);
                     _strike[f] = CuePlayer.Load(strike);
                     _hammer[f] = CuePlayer.Load(hammer);
@@ -386,7 +410,7 @@ namespace YargAccess.Audio
             return true;
         }
 
-        static void BuildDrums(Scale sc)
+        void BuildDrums(Scale sc)
         {
             int root = sc.Tones[0];
             Get("kick").Sample = CuePlayer.Load(Pad(root - 12, 0.9));
@@ -402,7 +426,7 @@ namespace YargAccess.Audio
             string[] cyms = { "cymyellow", "cymblue", "cymgreen" };
             for (int i = 0; i < cyms.Length; i++)
             {
-                double level = AccessSettings.Current.ShimmerLevel;
+                double level = _layer.Settings.ShimmerLevel;
                 int cym = i;
                 var body = Shaped("drums", () => Synth.Tone(Synth.MidiToHz(sc.Tones[cym + 1] + 12), 0.4, 0.002, 0.14, 0.4, 0.42));
                 // Cymbal Shimmer Level scales the noise: 1 is the original level, 0 leaves only the tone.
@@ -431,7 +455,7 @@ namespace YargAccess.Audio
 
         // How long before its cue time a tap's sound starts: its first knock comes that much before the note, whose
         // tone and second knock land on the cue time. 0 with Preemptive Taps off, where the sound starts on the note.
-        public static double TapPreRoll => AccessSettings.Current.PreemptiveTaps ? AccessSettings.Current.TapGapSeconds : 0;
+        public double TapPreRoll => _layer.Settings.PreemptiveTaps ? _layer.Settings.TapGapSeconds : 0;
 
         // A tap's two knocks: a low one, then a high one the gap later.
         static float[] TapKnock(int f, double gap)
@@ -443,31 +467,31 @@ namespace YargAccess.Audio
             return Synth.Overlay(low, high, gap);
         }
 
-        // Builds one sound in the waveform chosen for its group (see AccessSettings.Current.WaveFor).
-        static T Shaped<T>(string group, Func<T> make)
+        // Builds one sound in the waveform chosen for its group (see _layer.Settings.WaveFor).
+        T Shaped<T>(string group, Func<T> make)
         {
             var before = Synth.Shape;
-            Synth.Shape = AccessSettings.Current.WaveFor(group);
+            Synth.Shape = _layer.Settings.WaveFor(group);
             try { return make(); }
             finally { Synth.Shape = before; }
         }
 
-        static float[] Hit(int midi, int seed) => Shaped("hit", () =>
+        float[] Hit(int midi, int seed) => Shaped("hit", () =>
             Synth.Overlay(Synth.Tone(Synth.MidiToHz(midi) * 2, 0.22, 0.001, 0.07, 0.7, 0.62),
                           Synth.Noise(5000, 0.02, 0.0003, 0.004, 0.3, seed), 0));
 
-        static float[] Guide(int midi) => Shaped("vocals", () => Synth.Tone(Synth.MidiToHz(midi), 0.4, 0.015, 0.18, 0.2, 0.5));
+        float[] Guide(int midi) => Shaped("vocals", () => Synth.Tone(Synth.MidiToHz(midi), 0.4, 0.015, 0.18, 0.2, 0.5));
 
-        static readonly Dictionary<int, int> _guides = new Dictionary<int, int>();
+        readonly Dictionary<int, int> _guides = new Dictionary<int, int>();
 
-        public static void PrepareGuides(IEnumerable<int> midis)
+        public void PrepareGuides(IEnumerable<int> midis)
         {
             if (!EnsureLoaded()) return;
             foreach (int m in midis)
                 if (!_guides.ContainsKey(m)) _guides[m] = CuePlayer.Load(Guide(m));
         }
 
-        public static int PlayGuide(int midi, float volume)
+        public int PlayGuide(int midi, float volume)
         {
             if (!EnsureLoaded()) return 0;
             int sample;
@@ -475,7 +499,7 @@ namespace YargAccess.Audio
             return CuePlayer.Play(sample, 0f, volume * Get("vocalguide").Volume * MasterVolume);
         }
 
-        public static int PlayDrumHit(string padId, float pan, float volume)
+        public int PlayDrumHit(string padId, float pan, float volume)
         {
             int sample;
             if (!EnsureLoaded() || !_drumHits.TryGetValue(padId, out sample)) return 0;
@@ -487,13 +511,13 @@ namespace YargAccess.Audio
         static readonly double[] HissCentres = { 700, 1000, 1400, 1950, 2700, 3700 };
         static float[] HoldHiss(int fret) => Synth.NoiseLoop(HissCentres[fret], 0.14, 181 + fret);
 
-        static float[] KeyStrike(int midi)
+        float[] KeyStrike(int midi)
         {
-            double dec = AccessSettings.Current.NoteDecaySeconds * 1.1;
+            double dec = _layer.Settings.NoteDecaySeconds * 1.1;
             return Shaped("prokeys", () => Synth.Tone(Synth.MidiToHz(midi), Math.Max(0.32, 2.9 * dec), 0.002, dec, 0.7, 0.5));
         }
         // A held key hisses too (Held Note Sound on Noise), brighter for higher keys, or holds its pitch.
-        static float[] KeyHold(int midi) => AccessSettings.Current.NoiseHolds
+        float[] KeyHold(int midi) => _layer.Settings.NoiseHolds
             ? Synth.NoiseLoop(800 * Math.Pow(2, (midi - 60) / 16.0), 0.13, 200 + midi % 40)
             : Shaped("prokeys", () => Synth.Loop(Synth.MidiToHz(midi), 0.5, 0.18));
 
@@ -513,10 +537,10 @@ namespace YargAccess.Audio
         }
 
         class KeySamples { public int Strike, Hold, Hit; }
-        static readonly Dictionary<int, KeySamples> _keys = new Dictionary<int, KeySamples>();
-        static readonly List<int> _glisses = new List<int>();
+        readonly Dictionary<int, KeySamples> _keys = new Dictionary<int, KeySamples>();
+        readonly List<int> _glisses = new List<int>();
 
-        static KeySamples KeyOf(int midi)
+        KeySamples KeyOf(int midi)
         {
             KeySamples k;
             if (!_keys.TryGetValue(midi, out k))
@@ -524,37 +548,37 @@ namespace YargAccess.Audio
             return k;
         }
 
-        public static void PrepareKeys(IEnumerable<int> midis)
+        public void PrepareKeys(IEnumerable<int> midis)
         {
             if (!EnsureLoaded()) return;
             foreach (int m in midis) KeyOf(m);
         }
 
-        public static int PlayKey(int midi, float pan, float volume)
+        public int PlayKey(int midi, float pan, float volume)
         {
             if (!EnsureLoaded()) return 0;
             return CuePlayer.Play(KeyOf(midi).Strike, pan, volume * Get("keynote").Volume * MasterVolume);
         }
 
-        public static int StartKeyHold(int midi, float pan)
+        public int StartKeyHold(int midi, float pan)
         {
             if (!EnsureLoaded()) return 0;
             return CuePlayer.PlayFadeIn(KeyOf(midi).Hold, pan, Get("keynote").Volume * MasterVolume, 60);
         }
 
-        public static int PlayKeyHit(int midi, float pan, float volume)
+        public int PlayKeyHit(int midi, float pan, float volume)
         {
             if (!EnsureLoaded()) return 0;
             return CuePlayer.Play(KeyOf(midi).Hit, pan, volume * Get("hit").Volume * MasterVolume);
         }
 
-        public static void FreeGlisses()
+        public void FreeGlisses()
         {
             foreach (var g in _glisses) CuePlayer.Free(g);
             _glisses.Clear();
         }
 
-        public static int LoadGliss(int fromMidi, int toMidi, double seconds)
+        public int LoadGliss(int fromMidi, int toMidi, double seconds)
         {
             if (!EnsureLoaded()) return 0;
             int s = CuePlayer.Load(Gliss(fromMidi, toMidi, seconds));
@@ -562,14 +586,14 @@ namespace YargAccess.Audio
             return s;
         }
 
-        public static int PlayGliss(int sample, float volume)
+        public int PlayGliss(int sample, float volume)
         {
             if (sample == 0) return 0;
             return CuePlayer.Play(sample, 0f, volume * Get("keygliss").Volume * MasterVolume);
         }
 
 
-        static float[] RollLoop(string padId, bool late)
+        float[] RollLoop(string padId, bool late)
         {
             const double Period = 1.0 / 12;
             int n = CuePlayer.SampleRate / 2;
@@ -599,7 +623,7 @@ namespace YargAccess.Audio
             return r;
         }
 
-        public static int StartRoll(string padId, bool swell, bool late, float pan, float volume)
+        public int StartRoll(string padId, bool swell, bool late, float pan, float volume)
         {
             if (!EnsureLoaded()) return 0;
             string key = padId + (late ? "+" : "");
@@ -608,13 +632,13 @@ namespace YargAccess.Audio
             return CuePlayer.PlayFadeIn(sample, pan, volume * Get(swell ? "drumswell" : "drumroll").Volume * MasterVolume, 20);
         }
 
-        static float[] FillRise(double seconds)
+        float[] FillRise(double seconds)
         {
             double top = Synth.MidiToHz(_scale.SpRoot);
             return Synth.Overlay(Synth.Glide(top / 2, top, seconds, "rise", 0.25), Synth.NoiseRise(800, 3000, seconds, 0.08, 109), 0);
         }
 
-        public static int PlayFill(double seconds, float volume)
+        public int PlayFill(double seconds, float volume)
         {
             if (!EnsureLoaded()) return 0;
             // 50 ms steps: each length is made once, not once per fill.
@@ -624,9 +648,9 @@ namespace YargAccess.Audio
             return CuePlayer.Play(sample, 0f, volume * Get("drumfill").Volume * MasterVolume);
         }
 
-        static float[] Pad(int midi, double bright)
+        float[] Pad(int midi, double bright)
         {
-            double dec = AccessSettings.Current.DrumDecaySeconds;
+            double dec = _layer.Settings.DrumDecaySeconds;
             return Shaped("drums", () => Synth.Tone(Synth.MidiToHz(midi), Math.Max(0.22, 3.1 * dec), 0.002, dec, bright, 0.5));
         }
 
@@ -634,7 +658,7 @@ namespace YargAccess.Audio
         // They are made as loud as a sample can be (cymbals a little under), because a cue's channel volume
         // never goes above 1 at full music volume, so the level is in the sample, as with the guitar hit bar click.
         // They do not depend on the key, so they are made when first needed and kept until Rebuild.
-        static readonly Dictionary<string, int> _hitBar = new Dictionary<string, int>();
+        readonly Dictionary<string, int> _hitBar = new Dictionary<string, int>();
 
         // A noise burst with a short bright transient over it (2600 Hz, `bright` of the burst's level).
         static float[] PadBurst(double centre, double seconds, double attack, double decay, double peak, double bright, int seed)
@@ -696,7 +720,7 @@ namespace YargAccess.Audio
         // padId is the pad's sound id; with perPad off every pad gets the same click.
         // delayMs is a few milliseconds of silence before the sound, built into the sample so it is exact: pads
         // hit together are spread across it so their noise bursts do not add up in phase.
-        public static int PlayDrumHitBar(string padId, bool perPad, float pan, float volume, int delayMs = 0)
+        public int PlayDrumHitBar(string padId, bool perPad, float pan, float volume, int delayMs = 0)
         {
             if (!EnsureLoaded()) return 0;
             string id = perPad ? padId : "click";
@@ -713,17 +737,17 @@ namespace YargAccess.Audio
         }
 
         // Heard when Drum Hit Bar Sounds changes: the click, or the snare's own sound for Per pad.
-        public static void PlayDrumHitBarPreview(string mode)
+        public void PlayDrumHitBarPreview(string mode)
         {
             if (mode == "off") return;
             PlayDrumHitBar(mode == "pad" ? "padred" : "click", mode == "pad", 0f, 1f);
         }
 
         // One of the hit bar sounds on its own, for the Sound Glossary: "kick", "padred" ... "cymgreen".
-        public static int PlayDrumHitBarSound(string padId) => PlayDrumHitBar(padId, true, 0f, 1f);
+        public int PlayDrumHitBarSound(string padId) => PlayDrumHitBar(padId, true, 0f, 1f);
 
         // The ghost whisper or accent crack, in the pad's place.
-        public static int PlayDrumMark(bool ghost, float pan, float volume)
+        public int PlayDrumMark(bool ghost, float pan, float volume)
         {
             if (!EnsureLoaded()) return 0;
             var c = Get(ghost ? "drumghost" : "drumaccent");
@@ -731,7 +755,7 @@ namespace YargAccess.Audio
             return CuePlayer.Play(c.Sample, pan, volume * c.Volume * MasterVolume);
         }
 
-        public static int PlayDrum(string id, float pan, float volume)
+        public int PlayDrum(string id, float pan, float volume)
         {
             if (!EnsureLoaded()) return 0;
             var c = Get(id);
@@ -739,7 +763,7 @@ namespace YargAccess.Audio
             return CuePlayer.Play(c.Sample, pan, volume * c.Volume * MasterVolume);
         }
 
-        public static void EnsureRiser(double seconds)
+        public void EnsureRiser(double seconds)
         {
             if (!EnsureLoaded()) return;
             int ms = (int) Math.Round(seconds * 1000);
@@ -753,7 +777,7 @@ namespace YargAccess.Audio
             Get("sweep").Sample = sample;
         }
 
-        public static int PlayRiser(double seconds, float volume)
+        public int PlayRiser(double seconds, float volume)
         {
             EnsureRiser(seconds);
             int sample;
@@ -763,20 +787,20 @@ namespace YargAccess.Audio
 
         // Lane lead-ins: a note's hit sound swelling in, so its peak lands on the hit time. One sample per
         // pitch and setting, made when first needed and dropped when the length or start level changes.
-        static readonly Dictionary<string, int> _leadIns = new Dictionary<string, int>();
-        static string _leadInSig = "";
+        readonly Dictionary<string, int> _leadIns = new Dictionary<string, int>();
+        string _leadInSig = "";
 
-        static double FretHz(int fret)
+        double FretHz(int fret)
         {
             return Synth.MidiToHz(fret == 0 ? _scale.Tones[0] - 12 : _scale.Tones[fret - 1]);
         }
 
-        public static int PlayLeadIn(double hz, float pan, double seconds, float volume)
+        public int PlayLeadIn(double hz, float pan, double seconds, float volume)
         {
             if (!EnsureLoaded()) return 0;
-            int startPct = AccessSettings.Current.LeadInStartPercent;
-            int noisePct = AccessSettings.Current.LeadInNoisePercent;
-            string sig = startPct + ":" + noisePct + ":" + AccessSettings.Current.WaveFor("hit");
+            int startPct = _layer.Settings.LeadInStartPercent;
+            int noisePct = _layer.Settings.LeadInNoisePercent;
+            string sig = startPct + ":" + noisePct + ":" + _layer.Settings.WaveFor("hit");
             if (sig != _leadInSig)
             {
                 foreach (var h in _leadIns.Values) CuePlayer.Free(h);
@@ -793,17 +817,17 @@ namespace YargAccess.Audio
         }
 
         // The drum lane lead-in: a pad's sound, an octave up, swelling to the hit. Its own start level and noise.
-        static readonly Dictionary<string, int> _drumLeadIns = new Dictionary<string, int>();
-        static string _drumLeadInSig = "";
+        readonly Dictionary<string, int> _drumLeadIns = new Dictionary<string, int>();
+        string _drumLeadInSig = "";
 
-        public static int PlayDrumLeadIn(string padId, float pan, double seconds, float volume)
+        public int PlayDrumLeadIn(string padId, float pan, double seconds, float volume)
         {
             if (!EnsureLoaded()) return 0;
             double padHz;
             if (!_padHz.TryGetValue(padId, out padHz)) return 0;
-            int startPct = AccessSettings.Current.DrumLeadInStartPercent;
-            int noisePct = AccessSettings.Current.DrumLeadInNoisePercent;
-            string sig = startPct + ":" + noisePct + ":" + AccessSettings.Current.WaveFor("hit");
+            int startPct = _layer.Settings.DrumLeadInStartPercent;
+            int noisePct = _layer.Settings.DrumLeadInNoisePercent;
+            string sig = startPct + ":" + noisePct + ":" + _layer.Settings.WaveFor("hit");
             if (sig != _drumLeadInSig)
             {
                 foreach (var h in _drumLeadIns.Values) CuePlayer.Free(h);
@@ -819,20 +843,20 @@ namespace YargAccess.Audio
             return CuePlayer.Play(sample, pan, volume * Get("drumleadin").Volume * MasterVolume);
         }
 
-        public static float PanOfFret(int fret) => FretPan(fret);
+        public float PanOfFret(int fret) => FretPan(fret);
 
         // The click at a lane lead-in's hit point, in the note's lane (the middle of its lanes for a chord).
-        public static int PlayClick(float pan, float volume)
+        public int PlayClick(float pan, float volume)
         {
             if (!EnsureLoaded()) return 0;
             return CuePlayer.Play(Get("click").Sample, pan, volume * Get("click").Volume * MasterVolume);
         }
 
-        public static int PlayFretLeadIn(int fret, double seconds, float volume) => PlayLeadIn(FretHz(fret) * 2, FretPan(fret), seconds, volume);
+        public int PlayFretLeadIn(int fret, double seconds, float volume) => PlayLeadIn(FretHz(fret) * 2, FretPan(fret), seconds, volume);
 
-        public static int PlayKeyLeadIn(int midi, float pan, double seconds, float volume) => PlayLeadIn(Synth.MidiToHz(midi) * 2, pan, seconds, volume);
+        public int PlayKeyLeadIn(int midi, float pan, double seconds, float volume) => PlayLeadIn(Synth.MidiToHz(midi) * 2, pan, seconds, volume);
 
-        public static void FreeLeadIns()
+        public void FreeLeadIns()
         {
             foreach (var h in _leadIns.Values) CuePlayer.Free(h);
             _leadIns.Clear();
@@ -845,7 +869,7 @@ namespace YargAccess.Audio
 
         // Frees a bank that is not the current one. Pro keys, glissando and pitch guide sounds do not
         // depend on the key and are kept.
-        static void Free(Bank b)
+        void Free(Bank b)
         {
             foreach (var arr in new[] { b.Strike, b.Hammer, b.Pull, b.Tap, b.Hold, b.Hit, b.Level })
                 for (int i = 0; i < arr.Length; i++) { CuePlayer.Free(arr[i]); arr[i] = 0; }
@@ -858,7 +882,7 @@ namespace YargAccess.Audio
         }
 
         // Drops every sound made so far so the next use makes them again, after a Sound Design setting changed.
-        public static void Rebuild()
+        public void Rebuild()
         {
             try
             {
@@ -878,7 +902,7 @@ namespace YargAccess.Audio
             catch (Exception ex) { ModLog.Warn("CueBank.Rebuild", ex); }
         }
 
-        public static int Play(string id, float volume = 1f)
+        public int Play(string id, float volume = 1f)
         {
             var c = Get(id);
             if (c == null) return 0;
@@ -892,7 +916,7 @@ namespace YargAccess.Audio
             return CuePlayer.Play(c.Sample, c.Pan, volume * c.Volume * MasterVolume);
         }
 
-        public static int PlayNote(int fret, Kind kind)
+        public int PlayNote(int fret, Kind kind)
         {
             if (!EnsureLoaded()) return 0;
             var c = Get(FretIds[fret]);
@@ -907,20 +931,20 @@ namespace YargAccess.Audio
             return CuePlayer.Play(sample, FretPan(fret), c.Volume * kindVolume * MasterVolume);
         }
 
-        public static int StartHold(int fret)
+        public int StartHold(int fret)
         {
             if (!EnsureLoaded()) return 0;
             var c = Get(FretIds[fret]);
             return CuePlayer.PlayFadeIn(_hold[fret], FretPan(fret), c.Volume * MasterVolume, 60);
         }
 
-        public static int PlayHit(int fret, float volume)
+        public int PlayHit(int fret, float volume)
         {
             if (!EnsureLoaded()) return 0;
             return CuePlayer.Play(_hit[fret], FretPan(fret), volume * Get("hit").Volume * MasterVolume);
         }
 
-        public static int PlayLevel(int quarters, float volume)
+        public int PlayLevel(int quarters, float volume)
         {
             if (!EnsureLoaded()) return 0;
             quarters = Math.Max(1, Math.Min(4, quarters));

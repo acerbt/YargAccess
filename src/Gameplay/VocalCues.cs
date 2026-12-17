@@ -104,7 +104,7 @@ namespace YargAccess
                     int part = p.Player.Profile.HarmonyIndex;
                     if (track == null || part < 0 || part >= track.Parts.Count) continue;
                     _player = p;
-                    try { HighwaySound.ApplyKey(_gm.Chart); } catch { }
+                    try { _layer.Highway.ApplyKey(_gm.Chart); } catch { }
                     Build(track.Parts[part]);
                     Wire();
                     try { _songName = YARG.GlobalVariables.State.CurrentSong.Name + " (" + p.Player.Profile.CurrentInstrument + " part " + (part + 1) + ", " + p.Player.Profile.CurrentDifficulty + ")"; } catch { _songName = "?"; }
@@ -184,7 +184,7 @@ namespace YargAccess
                 lastPitch = n.Guide;
                 lastEnd = n.End;
             }
-            _layer.PrepareGuides(_notes.ConvertAll(n => n.Guide));
+            _layer.Bank.PrepareGuides(_notes.ConvertAll(n => n.Guide));
             _gi = _ni = _pi = _ti = 0;
             _lastTime = double.NaN;
         }
@@ -199,12 +199,12 @@ namespace YargAccess
                 if (double.IsNaN(_lastTime) || now < _lastTime - 0.05 || now > _lastTime + 0.5) Seek(now);
                 _lastTime = now;
 
-                if (!CuePlayer.Ready || !_layer.EnsureLoaded()) return;
+                if (!CuePlayer.Ready || !_layer.Bank.EnsureLoaded()) return;
                 float real = Time.unscaledTime;
                 if (_levelAt > 0 && real >= _levelAt)
                 {
                     _levelAt = -1;
-                    try { _layer.PlayLevel((int) Math.Round(_engine.GetStarPowerBarAmount() * 4), 0.8f); } catch { }
+                    try { _layer.Bank.PlayLevel((int) Math.Round(_engine.GetStarPowerBarAmount() * 4), 0.8f); } catch { }
                 }
                 double speed = SongSpeed();
                 while (_gi < _notes.Count && _notes[_gi].Time - GuideLead * speed <= now)
@@ -212,7 +212,7 @@ namespace YargAccess
                     var n = _notes[_gi];
                     if (n.Time > now - 0.05)
                     {
-                        if (n.Cued && _layer.Settings.PitchGuide) _layer.PlayGuide(n.Guide, 0.8f);
+                        if (n.Cued && _layer.Settings.PitchGuide) _layer.Bank.PlayGuide(n.Guide, 0.8f);
                         if (n.Star) Sparkle(n);
                     }
                     _gi++;
@@ -220,12 +220,12 @@ namespace YargAccess
 
                 while (_pi < _perc.Count && PercCue(_pi, speed) <= now)
                 {
-                    if (_perc[_pi].Key > now - 0.05) _layer.Play("vocalperc", 1f);
+                    if (_perc[_pi].Key > now - 0.05) _layer.Bank.Play("vocalperc", 1f);
                     _pi++;
                 }
                 while (_ti < _talk.Count && _talk[_ti] - GuideLead * speed <= now)
                 {
-                    if (_talk[_ti] > now - 0.05 && _layer.Settings.PitchGuide) _layer.Play("vocaltalk", 0.8f);
+                    if (_talk[_ti] > now - 0.05 && _layer.Settings.PitchGuide) _layer.Bank.Play("vocaltalk", 0.8f);
                     _ti++;
                 }
 
@@ -262,7 +262,7 @@ namespace YargAccess
             if (real - _offSince < OffDelay || real - _lastSweep < SweepEvery) return;
             _lastSweep = real;
             _sweeps++;
-            _layer.Play(d > 0 ? "pitchdown" : "pitchup", 0.7f);
+            _layer.Bank.Play(d > 0 ? "pitchdown" : "pitchup", 0.7f);
         }
 
         void OnSing(bool singing)
@@ -276,27 +276,27 @@ namespace YargAccess
             _phrases++;
             if (!fullPoints) return;
             _phrasesHit++;
-            if (_layer.NoteSoundsOn) _layer.Play("hit", 0.9f);
+            if (_layer.NoteSoundsOn) _layer.Bank.Play("hit", 0.9f);
         }
 
         void OnNoteHit(int index, VocalNote note)
         {
             if (_gm == null || _gm.Paused || note == null || !note.IsPercussion) return;
-            if (_layer.NoteSoundsOn) _layer.Play("hit", 0.9f);
+            if (_layer.NoteSoundsOn) _layer.Bank.Play("hit", 0.9f);
         }
 
         void OnNoteMissed(int index, VocalNote note)
         {
             if (_gm == null || _gm.Paused || note == null || !note.IsPercussion) return;
-            if (_layer.NoteSoundsOn) _layer.Play("miss", 0.9f);
+            if (_layer.NoteSoundsOn) _layer.Bank.Play("miss", 0.9f);
         }
 
         void Sparkle(Note n)
         {
             bool active = false;
             try { active = _engine.EngineStats.IsStarPowerActive; } catch { }
-            if (n.StarStart && HighwaySound.PhraseMakesReady(_engine, active)) { _lastSpark = n.Time; _layer.Play("spstart", 0.8f); }
-            else if (n.Time - _lastSpark >= 0.15) { _lastSpark = n.Time; _layer.Play("spnote", 0.8f); }
+            if (n.StarStart && HighwaySound.PhraseMakesReady(_engine, active)) { _lastSpark = n.Time; _layer.Bank.Play("spstart", 0.8f); }
+            else if (n.Time - _lastSpark >= 0.15) { _lastSpark = n.Time; _layer.Bank.Play("spnote", 0.8f); }
         }
 
         void OnStarPhraseHit(VocalNote note)
@@ -308,7 +308,7 @@ namespace YargAccess
         void OnStarPhraseMissed(VocalNote note)
         {
             if (_gm == null || _gm.Paused) return;
-            if (_layer.Settings.AudioOn) _layer.Play("splost", 0.6f);
+            if (_layer.Settings.AudioOn) _layer.Bank.Play("splost", 0.6f);
         }
 
         public bool Active => _player != null && _player && !_player.Player.Profile.IsBot;

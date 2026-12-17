@@ -744,12 +744,12 @@ namespace YargAccess
                 _lastTime = now;
                 while (_mi < _calls.Count && _calls[_mi].CallStart - lead <= now)
                 {
-                    if (_calls[_mi].CallStart > now) CueBank.Play("listen", 0.7f);
+                    if (_calls[_mi].CallStart > now) CueLayer.One.Bank.Play("listen", 0.7f);
                     _mi++;
                 }
                 while (_ti < _answers.Count && _answers[_ti].Start - lead <= now)
                 {
-                    if (_answers[_ti].Start > now) CueBank.Play("yourturn", 0.7f);
+                    if (_answers[_ti].Start > now) CueLayer.One.Bank.Play("yourturn", 0.7f);
                     _ti++;
                 }
                 Duck(gm, now, speed);

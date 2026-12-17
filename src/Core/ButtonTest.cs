@@ -135,7 +135,7 @@ namespace YargAccess
             _inputs.Clear();
             CuePlayer.Stop(_channel);
             _starPower = false;
-            CueBank.Mirror = false;
+            CueLayer.One.Bank.Mirror = false;
             Tutorials.TestClosed(Loc.T("Done trying the buttons."));
         }
 
@@ -151,7 +151,7 @@ namespace YargAccess
                     try
                     {
                         p.Bindings.SubscribeToGameplayInputs(GameMode.FiveFretGuitar, OnInput);
-                        if (p.Profile.LeftyFlip) CueBank.Mirror = true;
+                        if (p.Profile.LeftyFlip) CueLayer.One.Bank.Mirror = true;
                         _subscribed.Add(p);
                         foreach (var d in p.Bindings.InputDevices) if (d is Keyboard) _keyboardProfile = true;
                     }
@@ -248,7 +248,7 @@ namespace YargAccess
 
         static void Sparkle()
         {
-            if (_starPower) _chord.Add(CueBank.Play("spnote", 0.8f));
+            if (_starPower) _chord.Add(CueLayer.One.Bank.Play("spnote", 0.8f));
         }
 
         static void Fret(int f, bool down)
@@ -262,7 +262,7 @@ namespace YargAccess
                 {
                     _lastFret = to;
                     if (GuidedPractice.Pressed("lift:" + to, Loc.F("a pull-off to {0}", FretNames[to]))) return;
-                    Play(CueBank.PlayNote(to, CueBank.Kind.PullOff));
+                    Play(CueLayer.One.Bank.PlayNote(to, CueBank.Kind.PullOff));
                     Sparkle();
                     Tell("lift", Loc.F("Lifting {0} with {1} held, no strum: a pull-off. The note slides down to {2}.",
                         FretNames[f], FretNames[to], FretNames[to].ToLowerInvariant()), Loc.F("Pull-off to {0}", FretNames[to]));
@@ -275,7 +275,7 @@ namespace YargAccess
             bool pull = _lastFret > f;
             if (!GuidedPractice.Active)
             {
-                Play(CueBank.PlayNote(f, pull ? CueBank.Kind.PullOff : CueBank.Kind.HammerOn));
+                Play(CueLayer.One.Bank.PlayNote(f, pull ? CueBank.Kind.PullOff : CueBank.Kind.HammerOn));
                 Sparkle();
             }
             string kind = pull
@@ -298,7 +298,7 @@ namespace YargAccess
             {
                 _lastFret = 0;
                 if (GuidedPractice.Pressed("strum:", Loc.T("an open strum, with no fret held"))) return;
-                _channel = CueBank.PlayNote(0, CueBank.Kind.Strum);
+                _channel = CueLayer.One.Bank.PlayNote(0, CueBank.Kind.Strum);
                 Sparkle();
                 Tell("open", Loc.T("Strum with no fret held: an open note, the low sound in the centre."), Loc.T("Open note"));
                 return;
@@ -308,9 +308,9 @@ namespace YargAccess
             foreach (var f in frets) names.Add(FretNames[f]);
             if (!GuidedPractice.Active)
             {
-                foreach (var f in frets) _chord.Add(CueBank.PlayNote(f, CueBank.Kind.Strum));
+                foreach (var f in frets) _chord.Add(CueLayer.One.Bank.PlayNote(f, CueBank.Kind.Strum));
                 Sparkle();
-                if (frets.Count > 1) _chord.Add(CueBank.Play("chord"));
+                if (frets.Count > 1) _chord.Add(CueLayer.One.Bank.Play("chord"));
             }
             if (GuidedPractice.Pressed("strum:" + string.Join("+", frets.ConvertAll(x => x.ToString()).ToArray()), Loc.F("a strum with {0}", And(names)))) return;
             if (frets.Count > 1)
@@ -326,7 +326,7 @@ namespace YargAccess
         {
             if (GuidedPractice.Pressed("sp", Loc.T("star power"))) return;
             _starPower = !_starPower;
-            Play(CueBank.Play(_starPower ? "yarg_spdeploy" : "yarg_sprelease"));
+            Play(CueLayer.One.Bank.Play(_starPower ? "yarg_spdeploy" : "yarg_sprelease"));
             if (_starPower)
                 Tell("star", Loc.T("Star power notes on: every note now plays as a star power note. "
                     + "In a song, star power notes make a phrase; hit every one to fill a quarter of the bar. "

@@ -87,7 +87,7 @@ namespace YargAccess
             try
             {
                 device = PracticeDevices.Ensure(mode);
-                CueBank.SetKey(9, true);
+                CueLayer.One.Bank.SetKey(9, true);
                 switch (mode)
                 {
                     case "fivefret": ButtonTest.Open(); _close = ButtonTest.Close; FiveFret(); break;
@@ -190,7 +190,7 @@ namespace YargAccess
             if (s.Sings) { MelodyDemo(s, serial); return; }
             if (s.Call) { NoteCall(s, serial, true); return; }
             if (s.Sound != null) s.Sound();
-            if (s.Riser) CueBank.PlayRiser(s.Lead, 0.8f);
+            if (s.Riser) CueLayer.One.Bank.PlayRiser(s.Lead, 0.8f);
             if (ShowsHit(s)) Later((float) (s.Roll ? s.Lead + s.Length : s.Lead), () => { if (serial == _serial) s.Hit(); });
             float end = (float) (s.Lead + s.Length) + 0.5f;
             if (s.Listen) Later(end, () => { if (serial == _serial) Ask(_index + 1); });
@@ -206,7 +206,7 @@ namespace YargAccess
             _got.Clear();
             _voiced = 0;
             if (s.Sound != null) s.Sound();
-            if (s.Riser) CueBank.PlayRiser(s.Lead, 0.8f);
+            if (s.Riser) CueLayer.One.Bank.PlayRiser(s.Lead, 0.8f);
             _hitAt = Time.unscaledTime + (float) s.Lead;
             _armed = true;
             if (s.Presses) Later((float) (s.Lead + HitWindow) + 0.6f, () => { if (serial == _serial && _armed) Missed(s, double.NaN); });
@@ -318,7 +318,7 @@ namespace YargAccess
         {
             _armed = false;
             int serial = ++_serial;
-            CueBank.Play(_mode == "fivefret" ? "overstrum" : "miss", 0.7f);
+            CueLayer.One.Bank.Play(_mode == "fivefret" ? "overstrum" : "miss", 0.7f);
             bool demo = ++_fails >= 2;
             Later(0.25f, () => { if (serial == _serial) Say(Loc.F("That was {0}.", name) + " " + s.Prompt + (string.IsNullOrEmpty(s.Hint) ? "" : " " + s.Hint) + Again(demo)); });
             AfterSpeech(0.35f, () => { if (serial == _serial) Retry(s, serial, demo); }, SoundGap);
@@ -338,7 +338,7 @@ namespace YargAccess
         {
             _armed = false;
             int serial = ++_serial;
-            CueBank.Play("miss", 0.7f);
+            CueLayer.One.Bank.Play("miss", 0.7f);
             bool demo = ++_fails >= 2;
             bool part = double.IsNaN(off) && s.All != null && _got.Count > 0 && _got.Count < s.All.Length;
             string why = part ? Loc.T("only part of it was played. Play them all together.")
@@ -359,9 +359,9 @@ namespace YargAccess
             {
                 // Listen and Repeat: the roll plays as a call, then is played back.
                 float t0 = (float) Swell, answer = t0 + len + 0.3f + (float) Swell;
-                CueBank.Play("listen", 0.7f);
+                CueLayer.One.Bank.Play("listen", 0.7f);
                 Later(t0, () => { if (serial == _serial) s.Sound(); });
-                Later(answer - (float) Swell, () => { if (serial == _serial) CueBank.Play("yourturn", 0.7f); });
+                Later(answer - (float) Swell, () => { if (serial == _serial) CueLayer.One.Bank.Play("yourturn", 0.7f); });
                 Later(answer - 0.3f, () => { if (serial == _serial) _armed = true; });
                 Later(answer + len + 0.3f, () => { if (serial == _serial && _armed) RollJudge(s); });
                 return;
@@ -409,7 +409,7 @@ namespace YargAccess
                 AfterSpeech(0.25f, () => { if (serial == _serial) Ask(_index + 1); });
                 return;
             }
-            CueBank.Play("miss", 0.7f);
+            CueLayer.One.Bank.Play("miss", 0.7f);
             bool demo = ++_fails >= 2;
             string why = total == 0 ? Loc.T("you didn't play it.")
                 : total < need ? (total == 1 ? Loc.F("{0} hit is too few. Keep hitting fast until it stops.", total) : Loc.F("{0} hits are too few. Keep hitting fast until it stops.", total))
@@ -429,13 +429,13 @@ namespace YargAccess
                 StopHolds();
                 for (int i = 0; i < pads.Length; i++)
                 {
-                    int ch = CueBank.StartRoll(DrumSound.SoundOf(pads[i], five), swell, i == 1, DrumSound.PanOf(pads[i], five), 0.7f);
+                    int ch = CueLayer.One.Bank.StartRoll(DrumSound.SoundOf(pads[i], five), swell, i == 1, DrumSound.PanOf(pads[i], five), 0.7f);
                     if (ch != 0) _holds.Add(ch);
                 }
                 int serial = _serial;
                 Later((float) len, () => { if (serial == _serial) StopHolds(); });
             };
-            s.Hit = () => { foreach (var p in pads) CueBank.PlayDrumHit(DrumSound.SoundOf(p, five), DrumSound.PanOf(p, five), 0.9f); };
+            s.Hit = () => { foreach (var p in pads) CueLayer.One.Bank.PlayDrumHit(DrumSound.SoundOf(p, five), DrumSound.PanOf(p, five), 0.9f); };
             string back = _lr ? " " + Loc.T("With Listen and Repeat on it plays first; then play it back as fast for as long.") : "";
             if (swell)
             {
@@ -486,19 +486,19 @@ namespace YargAccess
         {
             float t0 = (float) Swell;
             double span = s.Offsets[s.Offsets.Length - 1];
-            CueBank.Play("listen", 0.7f);
+            CueLayer.One.Bank.Play("listen", 0.7f);
             for (int i = 0; i < s.Offsets.Length; i++)
             {
                 int n = i;
                 Later(t0 + (float) s.Offsets[i], () => { if (serial == _serial) s.NoteSound(n); });
             }
             float answer = t0 + (float) PatternShift;
-            Later(answer - (float) Swell, () => { if (serial == _serial) CueBank.Play("yourturn", 0.7f); });
+            Later(answer - (float) Swell, () => { if (serial == _serial) CueLayer.One.Bank.Play("yourturn", 0.7f); });
             if (s.Click)
                 for (int i = 0; i < s.Offsets.Length; i++)
                 {
                     int n = i;
-                    Later(answer + (float) s.Offsets[n], () => { if (serial == _serial) CueBank.Play("click", 1f); });
+                    Later(answer + (float) s.Offsets[n], () => { if (serial == _serial) CueLayer.One.Bank.Play("click", 1f); });
                 }
             if (demo)
             {
@@ -523,10 +523,10 @@ namespace YargAccess
         {
             float t0 = (float) Swell;
             float answer = t0 + (float) PatternShift;
-            CueBank.Play("listen", 0.7f);
+            CueLayer.One.Bank.Play("listen", 0.7f);
             Later(t0, () => { if (serial == _serial && s.Sound != null) s.Sound(); });
-            Later(answer - (float) Swell, () => { if (serial == _serial) CueBank.Play("yourturn", 0.7f); });
-            if (s.Click) Later(answer, () => { if (serial == _serial) CueBank.Play("click", 1f); });
+            Later(answer - (float) Swell, () => { if (serial == _serial) CueLayer.One.Bank.Play("yourturn", 0.7f); });
+            if (s.Click) Later(answer, () => { if (serial == _serial) CueLayer.One.Bank.Play("click", 1f); });
             if (demo)
             {
                 if (s.Hit != null) Later(answer, () => { if (serial == _serial) s.Hit(); });
@@ -559,7 +559,7 @@ namespace YargAccess
         {
             _armed = false;
             int serial = ++_serial;
-            CueBank.Play(wrong != null && _mode == "fivefret" ? "overstrum" : "miss", 0.7f);
+            CueLayer.One.Bank.Play(wrong != null && _mode == "fivefret" ? "overstrum" : "miss", 0.7f);
             bool demo = ++_fails >= 2;
             int k = Math.Min(_pk, s.Tokens.Length - 1);
             string why = wrong != null ? Loc.F("Note {0} was {1}, not {2}.", k + 1, wrong, s.Names[k])
@@ -614,7 +614,7 @@ namespace YargAccess
                 Starts = Array.ConvertAll(beats, b => b * 0.6),
                 Lens = Array.ConvertAll(lens, l => l * 0.6 - 0.05),
                 Listen = !mic,
-                Hit = () => CueBank.PlayHit(3, 0.8f),
+                Hit = () => CueLayer.One.Bank.PlayHit(3, 0.8f),
                 Prompt = Loc.F("Sing {0}.", string.Join(", ", names)),
                 Text = text + " " + (mic ? Loc.T("First it plays as it should be sung, then you sing it with the Pitch Guide tones.") : Loc.T("Listen; with a microphone you would sing it."))
             };
@@ -628,12 +628,12 @@ namespace YargAccess
             {
                 int m = s.Melody[i];
                 double len = s.Lens[i];
-                Later(t0 + (float) s.Starts[i] - 0.1f, () => { if (serial == _serial) CueBank.PlayGuide(m, 0.8f); });
+                Later(t0 + (float) s.Starts[i] - 0.1f, () => { if (serial == _serial) CueLayer.One.Bank.PlayGuide(m, 0.8f); });
                 Later(t0 + (float) s.Starts[i], () =>
                 {
                     if (serial != _serial) return;
-                    CueBank.PlayKey(m, 0f, 0.6f);
-                    Hold(CueBank.StartKeyHold(m, 0f), len);
+                    CueLayer.One.Bank.PlayKey(m, 0f, 0.6f);
+                    Hold(CueLayer.One.Bank.StartKeyHold(m, 0f), len);
                 });
             }
             int last = s.Melody.Length - 1;
@@ -652,7 +652,7 @@ namespace YargAccess
             for (int i = 0; i < s.Melody.Length; i++)
             {
                 int m = s.Melody[i];
-                Later(t0 + (float) s.Starts[i] - 0.1f, () => { if (serial == _serial) CueBank.PlayGuide(m, 0.8f); });
+                Later(t0 + (float) s.Starts[i] - 0.1f, () => { if (serial == _serial) CueLayer.One.Bank.PlayGuide(m, 0.8f); });
             }
             _armed = true;
             int last = s.Melody.Length - 1;
@@ -678,7 +678,7 @@ namespace YargAccess
             if (seen >= 4 && off == seen && t - s.Starts[cur] > 0.25)
             {
                 _lastSweep = now;
-                CueBank.Play(PitchDiff(midi, s.Melody[cur]) > 0 ? "pitchdown" : "pitchup", 0.6f);
+                CueLayer.One.Bank.Play(PitchDiff(midi, s.Melody[cur]) > 0 ? "pitchdown" : "pitchup", 0.6f);
             }
         }
 
@@ -720,7 +720,7 @@ namespace YargAccess
                 AfterSpeech(0.25f, () => { if (serial == _serial) Ask(_index + 1); });
                 return;
             }
-            CueBank.Play("miss", 0.7f);
+            CueLayer.One.Bank.Play("miss", 0.7f);
             bool demo = ++_fails >= 2;
             string text = (good == 0 && _samples.Count == 0 ? Loc.T("I didn't hear you sing.") + " " : Loc.F("You sang {0} of {1} on pitch.", good, n) + " " + first + " ")
                 + (demo ? Loc.T("Listen to it sung right, then try again.") : Loc.T("Again."));
@@ -860,20 +860,20 @@ namespace YargAccess
             var play = open ? new[] { 0 } : frets;
             if (_lr) lead = 0;
             // A tap's first knock comes before its tone, so its sound starts that much earlier than the cue time.
-            else if (kind == CueBank.Kind.Tap) lead += CueBank.TapPreRoll;
+            else if (kind == CueBank.Kind.Tap) lead += CueLayer.One.Bank.TapPreRoll;
             var s = new Step { Lead = lead, Riser = !_lr, Length = held ? 1.2 : 0, Call = _lr, Click = _lr };
             s.Sound = () =>
             {
                 foreach (var f in play)
                 {
-                    CueBank.PlayNote(f, kind);
-                    if (held) Hold(CueBank.StartHold(f), lead + 1.2);
+                    CueLayer.One.Bank.PlayNote(f, kind);
+                    if (held) Hold(CueLayer.One.Bank.StartHold(f), lead + 1.2);
                 }
-                if (chord) CueBank.Play("chord", 0.8f);
-                if (star) CueBank.Play("spnote", 0.8f);
-                if (held) Later((float) (lead + 1.2), () => CueBank.Play("release", 0.5f));
+                if (chord) CueLayer.One.Bank.Play("chord", 0.8f);
+                if (star) CueLayer.One.Bank.Play("spnote", 0.8f);
+                if (held) Later((float) (lead + 1.2), () => CueLayer.One.Bank.Play("release", 0.5f));
             };
-            s.Hit = () => { foreach (var f in play) CueBank.PlayHit(f, 0.8f); };
+            s.Hit = () => { foreach (var f in play) CueLayer.One.Bank.PlayHit(f, 0.8f); };
             var names = new List<string>();
             foreach (var f in frets) names.Add(Frets[f]);
             var digits = new List<string>();
@@ -946,7 +946,7 @@ namespace YargAccess
         static Step FretPattern(double[] beats, int[] frets, bool first, bool kb)
         {
             var s = PatternStep(beats, Array.ConvertAll(frets, f => "strum:" + f), Array.ConvertAll(frets, f => Frets[f]),
-                i => CueBank.PlayNote(frets[i], CueBank.Kind.Strum), i => CueBank.PlayHit(frets[i], 0.8f), first);
+                i => CueLayer.One.Bank.PlayNote(frets[i], CueBank.Kind.Strum), i => CueLayer.One.Bank.PlayHit(frets[i], 0.8f), first);
             if (kb) s.Hint = Loc.F("On the keyboard: {0}, each with Down.", string.Join(", ", Array.ConvertAll(frets, f => f.ToString())));
             else
             {
@@ -964,8 +964,8 @@ namespace YargAccess
             {
                 Lead = 0.3,
                 Untimed = true,
-                Sound = () => CueBank.Play("spready", 0.8f),
-                Hit = () => CueBank.Play("yarg_spdeploy", 0.8f),
+                Sound = () => CueLayer.One.Bank.Play("spready", 0.8f),
+                Hit = () => CueLayer.One.Bank.Play("yarg_spdeploy", 0.8f),
                 Any = new[] { "sp" },
                 Prompt = Loc.T("Press your star power button."),
                 Text = Loc.T("This sparkle means star power is ready: the bar is half full or more. Press your star power button to turn it on and double your points."),
@@ -983,8 +983,8 @@ namespace YargAccess
             var places = five ? FivePlaces : FourPlaces;
             double lead = _lr ? 0 : CueLead.NominalSeconds(true);
             var s = new Step { Lead = lead, Call = _lr };
-            s.Sound = () => { foreach (var p in pads) CueBank.PlayDrum(DrumSound.SoundOf(p, five), DrumSound.PanOf(p, five), vol); };
-            s.Hit = () => { foreach (var p in pads) CueBank.PlayDrumHit(DrumSound.SoundOf(p, five), DrumSound.PanOf(p, five), 0.9f); };
+            s.Sound = () => { foreach (var p in pads) CueLayer.One.Bank.PlayDrum(DrumSound.SoundOf(p, five), DrumSound.PanOf(p, five), vol); };
+            s.Hit = () => { foreach (var p in pads) CueLayer.One.Bank.PlayDrumHit(DrumSound.SoundOf(p, five), DrumSound.PanOf(p, five), 0.9f); };
             var padNames = new List<string>();
             var keys = new List<string>();
             foreach (var p in pads)
@@ -1058,33 +1058,33 @@ namespace YargAccess
             _steps.Add(DrumStep(new[] { 0, 1 }, 0.8f, five, kb, null));
             var ghost = DrumStep(new[] { 1 }, 0.35f, five, kb, Loc.T("A ghost note on the Red pad: it plays softly, with a whisper. On a kit, hit it gently. Hit the Red pad."));
             var ghostPad = ghost.Sound;
-            ghost.Sound = () => { ghostPad(); CueBank.PlayDrumMark(true, DrumSound.PanOf(1, five), 0.9f); };
+            ghost.Sound = () => { ghostPad(); CueLayer.One.Bank.PlayDrumMark(true, DrumSound.PanOf(1, five), 0.9f); };
             _steps.Add(ghost);
             var accent = DrumStep(new[] { 1 }, 1f, five, kb, Loc.T("An accent on the Red pad: it plays loudly, with a sharp crack. On a kit, hit it hard. Hit the Red pad."));
             var accentPad = accent.Sound;
-            accent.Sound = () => { accentPad(); CueBank.PlayDrumMark(false, DrumSound.PanOf(1, five), 0.9f); };
+            accent.Sound = () => { accentPad(); CueLayer.One.Bank.PlayDrumMark(false, DrumSound.PanOf(1, five), 0.9f); };
             _steps.Add(accent);
             // A flam: two pads a split second apart (under 44 ms in a chart); both play, one just after the other.
             var flam = DrumStep(new[] { 1, 2 }, 0.75f, five, kb, Loc.T("A flam: two pads a split second apart, the second right behind the first. Both pads play.") + " ");
             flam.Sound = () =>
             {
                 int serial = _serial;
-                CueBank.PlayDrum(DrumSound.SoundOf(1, five), DrumSound.PanOf(1, five), 0.75f);
-                Later(0.035f, () => { if (serial == _serial) CueBank.PlayDrum(DrumSound.SoundOf(2, five), DrumSound.PanOf(2, five), 0.75f); });
+                CueLayer.One.Bank.PlayDrum(DrumSound.SoundOf(1, five), DrumSound.PanOf(1, five), 0.75f);
+                Later(0.035f, () => { if (serial == _serial) CueLayer.One.Bank.PlayDrum(DrumSound.SoundOf(2, five), DrumSound.PanOf(2, five), 0.75f); });
             };
             _steps.Add(flam);
             _steps.Add(RollStep(new[] { 1 }, five, kb));
             _steps.Add(RollStep(new[] { 2, 3 }, five, kb));
             var star = DrumStep(new[] { 2 }, 0.8f, five, kb, null);
             var plain = star.Sound;
-            star.Sound = () => { plain(); CueBank.Play("spnote", 0.8f); };
+            star.Sound = () => { plain(); CueLayer.One.Bank.Play("spnote", 0.8f); };
             star.Text = Loc.T("A star power note: the sparkle marks it. Hit every note of a star power phrase to fill the star power bar.") + " " + star.Prompt;
             _steps.Add(star);
             _steps.Add(new Step
             {
                 Lead = 0.3,
                 Listen = true,
-                Sound = () => CueBank.PlayFill(1.5, 0.8f),
+                Sound = () => CueLayer.One.Bank.PlayFill(1.5, 0.8f),
                 Text = Loc.T("On drums star power turns on in a fill, which comes only while star power is ready. A slow rise plays through the fill and ends on its last note: hit that note to turn star power on. Listen.")
             });
             if (!AccessSettings.Current.ListenAndRepeat) return;
@@ -1108,8 +1108,8 @@ namespace YargAccess
         {
             var names = five ? DrumButtonTest.FiveNames : DrumButtonTest.FourNames;
             return PatternStep(beats, Array.ConvertAll(pads, p => "pad:" + p), Array.ConvertAll(pads, p => p == 0 ? Loc.T("kick") : DrumButtonTest.Said(five, p)),
-                i => CueBank.PlayDrum(DrumSound.SoundOf(pads[i], five), DrumSound.PanOf(pads[i], five), 0.8f),
-                i => CueBank.PlayDrumHit(DrumSound.SoundOf(pads[i], five), DrumSound.PanOf(pads[i], five), 0.9f), first);
+                i => CueLayer.One.Bank.PlayDrum(DrumSound.SoundOf(pads[i], five), DrumSound.PanOf(pads[i], five), 0.8f),
+                i => CueLayer.One.Bank.PlayDrumHit(DrumSound.SoundOf(pads[i], five), DrumSound.PanOf(pads[i], five), 0.9f), first);
         }
 
         static string KeyName(Key k)
@@ -1129,16 +1129,16 @@ namespace YargAccess
             {
                 foreach (var k in keys)
                 {
-                    CueBank.PlayKey(ProKeysSound.MidiOf(k), ProKeysSound.PanOf(k), 0.9f);
+                    CueLayer.One.Bank.PlayKey(ProKeysSound.MidiOf(k), ProKeysSound.PanOf(k), 0.9f);
                     if (held)
                     {
-                        Hold(CueBank.StartKeyHold(ProKeysSound.MidiOf(k), ProKeysSound.PanOf(k)), lead + 1.2);
-                        Later((float) (lead + 1.2), () => CueBank.Play("release", 0.5f));
+                        Hold(CueLayer.One.Bank.StartKeyHold(ProKeysSound.MidiOf(k), ProKeysSound.PanOf(k)), lead + 1.2);
+                        Later((float) (lead + 1.2), () => CueLayer.One.Bank.Play("release", 0.5f));
                     }
                 }
-                if (star) CueBank.Play("spnote", 0.8f);
+                if (star) CueLayer.One.Bank.Play("spnote", 0.8f);
             };
-            s.Hit = () => { foreach (var k in keys) CueBank.PlayKeyHit(ProKeysSound.MidiOf(k), ProKeysSound.PanOf(k), 0.8f); };
+            s.Hit = () => { foreach (var k in keys) CueLayer.One.Bank.PlayKeyHit(ProKeysSound.MidiOf(k), ProKeysSound.PanOf(k), 0.8f); };
             var names = new List<string>();
             var hints = new List<string>();
             foreach (var k in keys)
@@ -1174,7 +1174,7 @@ namespace YargAccess
             bool kb = PracticeDevices.Device == null && KeysButtonTest.KeyboardKeys;
             var midis = new HashSet<int>();
             for (int k = 0; k <= 24; k++) midis.Add(ProKeysSound.MidiOf(k));
-            CueBank.PrepareKeys(midis);
+            CueLayer.One.Bank.PrepareKeys(midis);
             _steps.Add(KeyStep(new[] { 0 }, false, false, kb, Loc.T("Low C, the lowest key, on the left. Each key plays its own pitch.") + " "));
             _steps.Add(KeyStep(new[] { 4 }, false, false, kb, null));
             _steps.Add(KeyStep(new[] { 7 }, false, false, kb, null));
@@ -1193,23 +1193,23 @@ namespace YargAccess
         static Step KeyPattern(double[] beats, int[] keys, bool first)
         {
             return PatternStep(beats, Array.ConvertAll(keys, k => "key:" + k + "|pc:" + (k % 12)), Array.ConvertAll(keys, k => ProKeysSound.NameOf(k)),
-                i => CueBank.PlayKey(ProKeysSound.MidiOf(keys[i]), ProKeysSound.PanOf(keys[i]), 0.9f),
-                i => CueBank.PlayKeyHit(ProKeysSound.MidiOf(keys[i]), ProKeysSound.PanOf(keys[i]), 0.8f), first);
+                i => CueLayer.One.Bank.PlayKey(ProKeysSound.MidiOf(keys[i]), ProKeysSound.PanOf(keys[i]), 0.9f),
+                i => CueLayer.One.Bank.PlayKeyHit(ProKeysSound.MidiOf(keys[i]), ProKeysSound.PanOf(keys[i]), 0.8f), first);
         }
 
         static void Vocals()
         {
             bool kb = PracticeDevices.Device == null && VocalButtonTest.KeyboardKeys;
             bool mic = VocalButtonTest.HasMic;
-            CueBank.PrepareGuides(new[] { 57, 60, 62, 64, 65, 67 });
-            CueBank.PrepareKeys(new HashSet<int> { 60, 62, 64, 65, 67 });
+            CueLayer.One.Bank.PrepareGuides(new[] { 57, 60, 62, 64, 65, 67 });
+            CueLayer.One.Bank.PrepareKeys(new HashSet<int> { 60, 62, 64, 65, 67 });
             _steps.Add(new Step
             {
                 Lead = 0.1,
                 Sing = 60,
                 Listen = !mic,
-                Sound = () => CueBank.PlayGuide(60, 0.8f),
-                Hit = () => CueBank.PlayHit(3, 0.8f),
+                Sound = () => CueLayer.One.Bank.PlayGuide(60, 0.8f),
+                Hit = () => CueLayer.One.Bank.PlayHit(3, 0.8f),
                 Prompt = Loc.T("Sing the pitch of the tone."),
                 Text = Loc.T("The Pitch Guide: a soft tone at the pitch to sing, just before the word starts. Any octave counts.") + " "
                     + (mic ? Loc.T("Sing the pitch of the tone and hold it.") : Loc.T("Listen; with a microphone you would sing it."))
@@ -1224,8 +1224,8 @@ namespace YargAccess
                 Lead = 0.1,
                 Talk = true,
                 Listen = !mic,
-                Sound = () => CueBank.Play("vocaltalk"),
-                Hit = () => CueBank.PlayHit(3, 0.8f),
+                Sound = () => CueLayer.One.Bank.Play("vocaltalk"),
+                Hit = () => CueLayer.One.Bank.PlayHit(3, 0.8f),
                 Prompt = Loc.T("Say a word."),
                 Text = Loc.T("Two soft breaths: these words are spoken, not sung, and score at any pitch.") + " " + (mic ? Loc.T("Say a word.") : Loc.T("Listen."))
             });
@@ -1233,8 +1233,8 @@ namespace YargAccess
             {
                 Lead = _lr ? 0 : CueLead.NominalSeconds(true),
                 Call = _lr,
-                Sound = () => CueBank.Play("vocalperc"),
-                Hit = () => CueBank.PlayHit(3, 0.8f),
+                Sound = () => CueLayer.One.Bank.Play("vocalperc"),
+                Hit = () => CueLayer.One.Bank.PlayHit(3, 0.8f),
                 Any = new[] { "hit", "mic" },
                 Prompt = mic ? Loc.T("Press your Hit button or tap the microphone.") : Loc.T("Press your Hit button."),
                 Text = _lr
@@ -1248,7 +1248,7 @@ namespace YargAccess
             {
                 Lead = 0.1,
                 Listen = true,
-                Sound = () => { CueBank.PlayGuide(62, 0.8f); CueBank.Play("spnote", 0.8f); },
+                Sound = () => { CueLayer.One.Bank.PlayGuide(62, 0.8f); CueLayer.One.Bank.Play("spnote", 0.8f); },
                 Text = Loc.T("The sparkle with a tone means a star power phrase: sing it well to fill the star power bar. Listen.")
             });
             _steps.Add(StarStep(kb ? Loc.T("On the keyboard, press Space.") : StarHint(GameMode.Vocals, 2) ?? KeyboardStill(Loc.T("Space"))));
@@ -1256,7 +1256,7 @@ namespace YargAccess
             var hit = mic ? Loc.T("Hit or a tap on the microphone") : Loc.T("Hit");
             var h = Loc.T("Hit");
             var perc = PatternStep(new[] { 0.0, 1, 1.5, 2 }, new[] { "hit|mic", "hit|mic", "hit|mic", "hit|mic" }, new[] { h, h, h, h },
-                i => CueBank.Play("vocalperc"), i => CueBank.PlayHit(3, 0.8f), true);
+                i => CueLayer.One.Bank.Play("vocalperc"), i => CueLayer.One.Bank.PlayHit(3, 0.8f), true);
             perc.Text = Loc.F("Now a whole pattern, as in a song: Listen and Repeat works on percussion notes, and you sing the rest of the song as usual. "
                 + "After the listen sound, four knocks play. When the your-turn sound ends, play them back with {0}, in the same rhythm. First they play right, with the hit sounds.", hit);
             perc.Prompt = Loc.T("four knocks.");

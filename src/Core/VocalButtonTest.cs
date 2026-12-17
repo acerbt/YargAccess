@@ -179,7 +179,7 @@ namespace YargAccess
         static void Hit()
         {
             if (GuidedPractice.Pressed("hit", Loc.T("Hit"))) return;
-            CueBank.Play("vocalperc", 1f);
+            CueLayer.One.Bank.Play("vocalperc", 1f);
             if (_toldHit) { Captions.SayIn(Loc.T("Practice The Buttons"), () => IsOpen, Loc.T("Hit"), true); return; }
             _toldHit = true;
             Captions.SayIn(Loc.T("Practice The Buttons"), () => IsOpen, Loc.T("Hit. Plays percussion notes, such as a tambourine or cowbell: press it as soon as you hear this hard double knock in a song. Tapping the microphone counts too"), true);
@@ -188,7 +188,7 @@ namespace YargAccess
         static void Star()
         {
             if (GuidedPractice.Pressed("sp", Loc.T("star power"))) return;
-            CueBank.Play("spready", 0.8f);
+            CueLayer.One.Bank.Play("spready", 0.8f);
             if (_toldStar) { Captions.SayIn(Loc.T("Practice The Buttons"), () => IsOpen, Loc.T("Star power"), true); return; }
             _toldStar = true;
             Captions.SayIn(Loc.T("Practice The Buttons"), () => IsOpen, Loc.T("Star power. Turns star power on once it is ready, which this sparkle tells you in a song. It stays ready until you use it"), true);
