@@ -140,16 +140,24 @@ namespace YargAccess.Audio
         {
             try
             {
+                // In a menu nothing is caught up: only a loop YARG started in this song counts.
+                if (!GameplayContext.InGameplay || MusicCopy.Ended) return;
                 foreach (var item in Channels())
                 {
                     var c = item as SampleChannel;
                     if (c == null || gen != _generation) continue;
                     var s = AudioHelpers.SfxSamples[(int) c.Sample];
-                    if (!s.IsPlaying || !s.CanLoop) continue;
+                    if (!s.CanLoop) continue;
                     string path = PathOf(PathField, c);
                     double offset = 0;
                     long started;
-                    lock (_lock) { if (path != null && _loopStart.TryGetValue(path, out started)) offset = (_clock.ElapsedMilliseconds - started) / 1000.0; }
+                    lock (_lock)
+                    {
+                        if (path == null || !_loopStart.TryGetValue(path, out started)) continue;
+                        int have;
+                        if (_channels.TryGetValue(device + "|" + path, out have) && Bass.ChannelIsActive(have) == PlaybackState.Playing) continue;
+                        offset = (_clock.ElapsedMilliseconds - started) / 1000.0;
+                    }
                     PlayAll(path, s.Volume * GlobalAudioHandler.GetTrueVolume(SongStem.Sfx), true, 0, device, offset);
                 }
             }
@@ -216,7 +224,11 @@ namespace YargAccess.Audio
                     }
                     int handle = Handle(device, path, _generation);
                     if (handle == 0) continue;
-                    int ch = Bass.SampleGetChannel(handle);
+                    int ch;
+                    bool have;
+                    lock (_lock) have = _channels.TryGetValue(key, out ch);
+                    ChannelInfo info;
+                    if (!have || !Bass.ChannelGetInfo(ch, out info)) ch = Bass.SampleGetChannel(handle);
                     if (ch == 0) continue;
                     if (loop) Bass.ChannelAddFlag(ch, BassFlags.Loop); else Bass.ChannelRemoveFlag(ch, BassFlags.Loop);
                     if (duration > 0)
@@ -287,10 +299,10 @@ namespace YargAccess.Audio
         {
             try
             {
-                if (Devices().Count == 0) return;
                 var s = AudioHelpers.SfxSamples[(int) c.Sample];
                 string path = PathOf(PathField, c);
                 if (s.CanLoop && path != null) lock (_lock) _loopStart[path] = _clock.ElapsedMilliseconds;
+                if (Devices().Count == 0) return;
                 PlayAll(path, s.Volume * GlobalAudioHandler.GetTrueVolume(SongStem.Sfx), s.CanLoop, duration);
             }
             catch (Exception ex) { ModLog.Warn("SfxMirror.SfxPlay", ex); }
