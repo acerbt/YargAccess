@@ -70,6 +70,18 @@ namespace YargAccess.Audio
             return null;
         }
 
+        // Opens a BASS device without changing the device this thread is on. Bass.Init makes the device it opens the current one, and
+        // everything loaded afterwards with no device given (YARG's own sounds, the main layer's cues) would land on it.
+        public static bool Open(int id)
+        {
+            int previous = Bass.CurrentDevice;
+            try
+            {
+                return Bass.Init(id, 44100, DeviceInitFlags.Default | DeviceInitFlags.Latency, IntPtr.Zero) || Bass.LastError == Errors.Already;
+            }
+            finally { if (previous > 0 && Bass.CurrentDevice != previous) Bass.CurrentDevice = previous; }
+        }
+
         static bool Exists(string name)
         {
             foreach (var e in All()) if (string.Equals(e.Name, name, StringComparison.OrdinalIgnoreCase)) return true;
@@ -184,7 +196,7 @@ namespace YargAccess.Audio
                 foreach (var e in All())
                 {
                     if (!string.Equals(e.Name, a.Name, StringComparison.OrdinalIgnoreCase)) continue;
-                    if (!Bass.Init(e.Id, 44100, DeviceInitFlags.Default | DeviceInitFlags.Latency, IntPtr.Zero) && Bass.LastError != Errors.Already)
+                    if (!Open(e.Id))
                     {
                         MelonLogger.Msg("CueDevices: could not open " + a.Name + ": " + Bass.LastError);
                         return -1;

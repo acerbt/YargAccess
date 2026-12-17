@@ -89,7 +89,7 @@ namespace YargAccess.Audio
                 if (want == "" || want == "?") return 0;
                 int dev = FindDevice(want);
                 if (dev < 0) return 0;
-                if (!Bass.Init(dev, 44100, DeviceInitFlags.Default | DeviceInitFlags.Latency, IntPtr.Zero) && Bass.LastError != Errors.Already) return 0;
+                if (!CueDevices.Open(dev)) return 0;
                 return dev;
             }
             catch (Exception ex) { ModLog.Warn("MusicCopy.TestDevice", ex); return 0; }
