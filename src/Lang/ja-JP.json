@@ -1868,5 +1868,6 @@
   "To play with a preset, give it to a profile: in Profiles, open Profile Settings and change Accessibility Preset, which comes after Engine Preset, or use the Profiles group in the YargAccess settings. It starts with the next song. For now the first player's preset is the one the mod plays; other players still get no accessibility sounds. Use Preset as Global makes your Global settings match the preset you chose. Press it twice: Global is saved first as a backup, and Restore Global Backup, which appears once there is one, puts it back. Restoring swaps the two, so doing it again undoes it.": "プリセットを使って遊ぶには、プロファイルに割り当てます。「プロファイル」で「プロファイル設定」を開き、エンジンプリセットの次にある「アクセシビリティプリセット」を変更するか、YargAccess設定の「プロファイル」グループを使います。次の曲から反映されます。今のところ、モッドが使うのは1人目のプレイヤーのプリセットで、ほかのプレイヤーにはまだアクセシビリティの音は出ません。「プリセットをグローバルとして使う」は、グローバルの設定を選んだプリセットと同じにします。2回押してください。先にグローバルがバックアップとして保存され、バックアップがあると表示される「グローバルのバックアップを復元」で戻せます。復元は2つを入れ替えるので、もう一度行うと元に戻ります。",
   "Using a preset": "プリセットを使う",
   "preset name": "プリセット名",
-  "{0} to rename": "{0}で名前を変更"
+  "{0} to rename": "{0}で名前を変更",
+  "On a gamepad, B goes back; on a guitar, the red fret does.": "ゲームパッドではB、ギターでは赤のフレットで戻ります。"
 }

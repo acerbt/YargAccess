@@ -1868,5 +1868,6 @@
   "To play with a preset, give it to a profile: in Profiles, open Profile Settings and change Accessibility Preset, which comes after Engine Preset, or use the Profiles group in the YargAccess settings. It starts with the next song. For now the first player's preset is the one the mod plays; other players still get no accessibility sounds. Use Preset as Global makes your Global settings match the preset you chose. Press it twice: Global is saved first as a backup, and Restore Global Backup, which appears once there is one, puts it back. Restoring swaps the two, so doing it again undoes it.": "프리셋으로 연주하려면 프로필에 지정하세요. 프로필에서 프로필 설정을 열어 엔진 프리셋 다음에 있는 접근성 프리셋을 바꾸거나, YargAccess 설정의 프로필 그룹을 사용합니다. 다음 곡부터 적용됩니다. 지금은 첫 번째 플레이어의 프리셋을 모드가 사용하며, 다른 플레이어에게는 아직 접근성 소리가 나지 않습니다. 프리셋을 전역으로 사용은 전역 설정을 선택한 프리셋과 같게 만듭니다. 두 번 누르세요. 전역이 먼저 백업으로 저장되며, 백업이 있을 때 나타나는 전역 백업 복원으로 되돌릴 수 있습니다. 복원은 둘을 맞바꾸므로 다시 하면 되돌려집니다.",
   "Using a preset": "프리셋 사용하기",
   "preset name": "프리셋 이름",
-  "{0} to rename": "{0}: 이름 바꾸기"
+  "{0} to rename": "{0}: 이름 바꾸기",
+  "On a gamepad, B goes back; on a guitar, the red fret does.": "게임패드에서는 B, 기타에서는 빨간 프렛으로 뒤로 갑니다."
 }
