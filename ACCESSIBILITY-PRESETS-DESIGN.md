@@ -451,7 +451,8 @@ Decided with Acer, 2026-12-17:
   It also stops the screen reader's own habit of cutting an announcement short when a key is pressed.
 - Each line goes to the player it concerns. Player events (star power ready, on, off, full combo, new high score, streaks, hot start,
   vocal phrase results) go to their player. Song events (time signature, key change) go to every player in SAPI mode, each on their
-  own device, and to the screen reader once for players on it.
+  own device, but only when that player's own settings allow it (Speech During Songs, Announce Time Signatures); a player whose
+  settings are off hears nothing of them. Players on the screen reader hear them once through it, under the same settings.
 - Where it stands in the code: the mod's own speech (StarPowerCues, TimeSignatureCues) already lives in each CueLayer and is gated by
   CueLayer.Speaks, so it only needs a per-layer speaker. YARG's pop-ups arrive through TextNotificationQueue.Enqueue, which does not
   say which player it is for; each player's TextNotifications component owns its queue, so the owner has to be found from there
