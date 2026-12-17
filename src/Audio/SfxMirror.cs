@@ -376,13 +376,11 @@ namespace YargAccess.Patches
     static class SongHandOffPatch
     {
         static bool Prepare() => PatchGuard.Has(typeof(YARG.GlobalVariables), "LoadScene");
-        static void Prefix(YARG.SceneIndex scene)
+        static void Prefix()
         {
             try
             {
                 if (!YargAccess.GameplayContext.InGameplay) return;
-                // Restart, or another go at the same song: the devices and styles chosen for this run stay.
-                RunSetup.KeepForNext = scene == YARG.SceneIndex.Gameplay;
                 MusicCopy.End();
                 SfxMirror.Clear();
                 CueLayer.SilenceAll();

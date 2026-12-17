@@ -2,12 +2,11 @@ using System;
 
 namespace YargAccess
 {
-    // What belongs to one run only: the cue output each player picked and the play style they were given for it.
+    // What belongs to one visit to the ready menu: the cue output each player picked and the play style they were given for it. It lasts
+    // through restarts, the score screen and the next songs of a show or setlist, and is forgotten when a new ready menu opens or the
+    // song library is shown again.
     public static class RunSetup
     {
-        // Set when the song is handing off to another run of the gameplay scene (Restart, Play Again): the setup stays for it.
-        public static bool KeepForNext;
-
         public static void Forget()
         {
             try
