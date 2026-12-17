@@ -117,8 +117,11 @@ namespace YargAccess
             {
                 var gm = GameplayContext.Manager;
                 if (gm == null) return;
+                // GameManager's player list is not built yet while the song loads.
+                var players = gm.Players;
+                if (players == null) return;
                 var one = SoundOwner.PlayerOne();
-                foreach (var bp in gm.Players)
+                foreach (var bp in players)
                 {
                     var q = bp != null ? bp.Player : null;
                     if (q == null || q.Profile == null || q.Profile.IsBot || ReferenceEquals(q, one)) continue;
