@@ -773,8 +773,8 @@ namespace YargAccess
                     + "After the song the score screen reads your results."))
                 .Page(Loc.T("Playing with others"),
                     Loc.T("Several players can play one song together on one computer, each with their own profile and device. Their scores add up to a band score, and each player's star power raises the score of the others too. "
-                    + "YargAccess is made for one person playing and does not support co-op: only player one, the first human in the band, gets note sounds. "
-                    + "With you on guitar and a bot on drums, you hear only the guitar sounds."))
+                    + "Every player who plays with audio cues gets their own sounds, their own preset and, if they like, their own headphones: the Playing Together tutorial explains how. "
+                    + "A bot gets no sounds, so with you on guitar and a bot on drums, you hear only the guitar sounds."))
                 .Page(Loc.T("Bots and profile options"),
                     Loc.T("A bot plays a part by itself; Add Bot in Profiles makes one. When only bots play, the first bot gets the note sounds, so a bot alone lets you listen to a whole part. "
                     + "YARG never saves a bot's score; the score screen after the song shows it, and Left and Right there move between the players. "
@@ -792,9 +792,9 @@ namespace YargAccess
                     Loc.T("The Preset row at the top of the YargAccess tab, and of the settings that F3 opens, chooses which preset the rows below show and change. Editing a preset never changes Global. "
                     + "Copy Preset makes a copy of what you chose, called Copy of, and chooses it. Rename Preset types a new name for a preset you made. Delete Preset removes a preset you made, and needs to be pressed twice.") + " {settingskey}"))
                 .Page(Loc.T("Using a preset"),
-                    Loc.T("To play with a preset, give it to a profile: in Profiles, open Profile Settings and change Accessibility Preset, which comes after Engine Preset, or use the Profiles group in the YargAccess settings. It starts with the next song. "
-                    + "For now the first player's preset is the one the mod plays; other players still get no accessibility sounds. "
-                    + "Use Preset as Global makes your Global settings match the preset you chose. Press it twice: Global is saved first as a backup, and Restore Global Backup, which appears once there is one, puts it back. Restoring swaps the two, so doing it again undoes it."))
+                    J(Loc.T("To play with a preset, give it to a profile: in Profiles, open Profile Settings and change Accessibility Preset, which comes after Engine Preset, or use the Profiles group in the YargAccess settings. It starts with the next song."),
+                    Loc.T("Every player who plays with audio cues uses the preset of their own profile."),
+                    Loc.T("Use Preset as Global makes your Global settings match the preset you chose. Press it twice: Global is saved first as a backup, and Restore Global Backup, which appears once there is one, puts it back. Restoring swaps the two, so doing it again undoes it.")))
                 .Page(Loc.T("Play Style and Call Length"),
                     J(Loc.T("Play Style picks Listen and Repeat or Play What You Hear; the change starts with the next song. You have {style} on. The Getting Started tutorial explains both. "
                     + "Call Length sets how many bars each Listen and Repeat pattern lasts: 1, 2 or 4, and 2 is recommended. Your turn is the same number of bars right after it. "
@@ -859,6 +859,13 @@ namespace YargAccess
                     + "Important only, the default, reads Star Power Ready, Full Combo, New High Score and star power on and off. Off reads nothing. "
                     + "Read Position In Lists says where you are, such as 3 of 10. Read Control Types says what each item is, such as button or slider. "
                     + "Announce Menu Music names each song the menu music starts."))
+                .Page(Loc.T("Speech modes"),
+                    Loc.T("Menu Speech Mode and In-game Speech Mode each pick how the mod speaks. Auto uses your screen reader, or Windows' own voice when none is running. SAPI makes the mod speak itself with a Windows voice. "
+                    + "Menu Speech Mode is one setting for all menus, and speaks on your main output. In-game Speech Mode belongs to a preset, and speaks on that player's own cue output, so each player hears their own announcements in their own headphones. "
+                    + "The voice, rate, pitch and volume rows set how SAPI sounds, once for the menus and once for each preset. In-game Voice Uses Menu Settings makes a preset follow the menu's mode and voice, so there is one voice to set. "
+                    + "If several people play and anyone's in-song speech is on Auto, SAPI stays off the main output, so a line is never said twice. "
+                    + "SAPI needs prism.dll next to the game; without it the screen reader speaks everything. "
+                    + "A player on Visible Cues hears no speech in a song, unless their preset turns on Speak in Songs with Visible Cues and they play alone."))
                 .Page(Loc.T("Volumes"),
                     Loc.T("Accessibility Cues Master Volume sets the volume of all the mod's sounds together. "
                     + "Below it come four pages: Five-Fret Volumes, Drum Volumes, Vocal Volumes and Shared Volumes. {ok} opens one, and each has a slider for every sound. "
@@ -878,6 +885,23 @@ namespace YargAccess
                     + "The Sound tab has YARG's volumes; turn the music down if the note sounds are hard to hear over it. "
                     + "No Fail, on the General tab, stops songs from failing while you learn, but scores played with it are not saved. "
                     + "Open Calibrator, also on the General tab, is explained in the Getting Started tutorial.")));
+
+            // Several players, each with their own sounds and device.
+            list.Add(new Tutorial { Name = Loc.T("Playing Together") }
+                .Page(Loc.T("Who gets sounds"),
+                    Loc.T("Everyone who plays with audio cues, Listen and Repeat or Play What You Hear, gets their own cue layer: their own sounds, settings and preset, and their own output device. "
+                    + "The song and all of YARG's own sounds play on every device, and a player's cues play only on their own. "
+                    + "Players other than the first start on Visible Cues, which makes no sounds, until they pick a device."))
+                .Page(Loc.T("Choosing an output"),
+                    Loc.T("When more than one person plays, the ready menu has two rows for each player: Play Style, this run, and Cue Output. "
+                    + "Cue Output lists the main output, which is the one YARG plays on, and every other speaker or headphone Windows has, including a drum pad or other instrument with its own headphone jack over USB. "
+                    + "A device belongs to one player: one that someone has taken is not offered to the others. Picking a device gives the player back the play style of their profile. Play Style, this run, changes the style for this run only. "
+                    + "Picks stay through Restart, the score screen and the next songs of a show or setlist, and are forgotten when you go back to the song library or open a new ready menu."))
+                .Page(Loc.T("Speech for each player"),
+                    Loc.T("A player's own announcements, such as star power ready, star power on and off, and the game's pop-ups, are spoken for that player. "
+                    + "With In-game Speech Mode on SAPI, they come out of that player's own device, in their own voice. "
+                    + "Announcements about the whole song, such as a change of time signature, are spoken on every SAPI player's device. "
+                    + "The Speech modes page of the Settings tutorial explains the settings.")));
 
             list.Add(new Tutorial { Name = Loc.T("Five-Fret Guitar and Bass"), Practice = "fivefret" }
                 .Page(Loc.T("The frets"),
