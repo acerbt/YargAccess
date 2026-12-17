@@ -328,6 +328,12 @@ settings already go through `AccessSettings`, so the settings side is done.
   set's bytes with that device current. A second device costs a fast load of bytes already in memory, not a second synthesis, and only
   the sounds its layers use. A change to the sound design makes a new `SoundSet` once; the handles of the old one are freed on every
   device and reloaded on demand. `CueBank` (today one static class doing both) becomes these two plus the play functions on the layer.
+- Sharing is the default and explicit copies are an option (Acer, 2026-12-16). A machine setting, Sound Memory (Machine group, not in
+  presets, since it is about the computer and not the player): "Share sounds" (default) or "Separate sounds for each player", for
+  machines with the memory to spare. It changes only the key a `SoundSet` is found by: the sound design alone when sharing, the design plus
+  the layer when separate, so one code path serves both. Separate sets rebuild independently, so one player's change never frees another's
+  handles, and nothing is shared between layers. A later "Preload every sound" choice could load a set's handles on a device at song start
+  instead of on first use, for the lowest first-play delay; it belongs under the same setting if first-play delay turns out to matter.
 - `CueLayer`: one player's cues. It holds that player's `AccessSettings` (`For(profile)`), a bank, and one instance of each handler it needs
   for the player's instrument: the five-fret, drum, pro keys or vocal handler, beat ticks and the speech helpers. The handlers' static fields
   become instance fields; their engine event handlers (`OnHit`, `OnMiss`, ...) subscribe per layer.
