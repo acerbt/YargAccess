@@ -1874,6 +1874,5 @@
   "Main output": "Saída principal",
   "Please select a device, or use Visible Cues": "Escolha um dispositivo ou use Dicas visuais",
   "Play Style, this run": "Estilo de jogo, só desta vez",
-  "only with audio cues": "só com dicas sonoras",
-  "{0} has no cue output chosen, so Visible Cues are used this run": "{0} não escolheu uma saída para as dicas, então usará Dicas visuais nesta partida"
+  "only with audio cues": "só com dicas sonoras"
 }

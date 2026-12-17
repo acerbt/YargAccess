@@ -1874,6 +1874,5 @@
   "Main output": "Wyjście główne",
   "Please select a device, or use Visible Cues": "Wybierz urządzenie albo użyj Wskazówek wizualnych",
   "Play Style, this run": "Styl gry, tylko w tym podejściu",
-  "only with audio cues": "tylko ze wskazówkami dźwiękowymi",
-  "{0} has no cue output chosen, so Visible Cues are used this run": "{0} nie wybrał wyjścia wskazówek, więc w tym podejściu użyje Wskazówek wizualnych"
+  "only with audio cues": "tylko ze wskazówkami dźwiękowymi"
 }

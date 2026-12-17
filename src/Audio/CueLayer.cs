@@ -166,7 +166,6 @@ namespace YargAccess
                         _noDevice.Add(q.Profile.Id);
                         AccessSettings.SetRunStyle(q.Profile, "visible");
                         MelonLoader.MelonLogger.Msg("CueLayer: " + q.Profile.Name + " chose no cue output, so Visible Cues for this run");
-                        Speech.Say(Loc.F("{0} has no cue output chosen, so Visible Cues are used this run", q.Profile.Name), false);
                         continue;
                     }
                     var layer = new CueLayer(q, device);

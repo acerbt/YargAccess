@@ -1874,6 +1874,5 @@
   "Main output": "기본 출력",
   "Please select a device, or use Visible Cues": "장치를 선택하거나 시각 단서를 사용하세요",
   "Play Style, this run": "플레이 방식, 이번 플레이만",
-  "only with audio cues": "소리 단서 전용",
-  "{0} has no cue output chosen, so Visible Cues are used this run": "{0}님이 단서 출력을 선택하지 않아 이번에는 시각 단서를 사용합니다"
+  "only with audio cues": "소리 단서 전용"
 }
