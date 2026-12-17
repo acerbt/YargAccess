@@ -486,11 +486,13 @@ Decided with Acer, 2026-12-17:
   only the main output, so the lines go to the screen reader (Auto) or to SAPI on the main output, by that profile's in-game speech mode.
   Default off, because the common case is someone playing entirely visually. Turning it on only makes the profile honor its own speech
   settings in song. Decided 2026-12-17: an existing Visible Cues profile goes silent in song until the toggle is turned on.
-- SAPI never speaks in a song on the main output unless "Allow SAPI Speech in Songs on the Main Output" (machine-wide, off by default) is
-  on. A screen reader may already be saying the same line there, and nothing can tell which output a screen reader uses. A SAPI profile
-  whose cues are on the main output is then spoken by the screen reader. Menu speech in SAPI mode is the player's own choice and does
-  speak on the main output.
-- Built (unbuilt and untested until Acer builds it): `Audio\Sapi.cs` (one speaker thread per output device), the 13 settings rows in the
+- SAPI speaks in a song on the main output, except when several people play and some profile's in-song speech is on Auto
+  (`CueLayer.MainSapiAllowed`). That line goes to a screen reader, which may be speaking on the main output too, and nothing can tell
+  which output a screen reader uses, so the same line could be heard twice. Then a SAPI line meant for main is spoken by the screen
+  reader instead. One player, or everyone on SAPI, has nothing to clash with. This replaced a setting "Allow SAPI Speech in Songs on the
+  Main Output" (off by default), which sent every main-output line to the screen reader; Acer's test on 2026-12-17 showed that was too
+  strict. Menu speech in SAPI mode is the player's own choice and speaks on the main output.
+- Built (settings rows tested by Acer on 2026-12-17; routing partly): `Audio\Sapi.cs` (one speaker thread per output device), the 12 settings rows in the
   Speech category, `Speech.Say(text, interrupt, layer)` with the routing in `Speech.ViaSapi`. Only player one's layer speaks for now
   (`CueLayer.Speaks`); telling which player a YARG pop-up or song-wide line is for comes later.
 - Decided 2026-12-17: song-wide lines (time signature) are read on every SAPI player's own non-main device, by that player's own

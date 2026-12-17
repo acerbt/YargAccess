@@ -48,7 +48,6 @@ namespace YargAccess
         public static SliderSetting MenuSapiRate { get; private set; }
         public static SliderSetting MenuSapiPitch { get; private set; }
         public static SliderSetting MenuSapiVolume { get; private set; }
-        public static ToggleSetting SapiOnMain { get; private set; }
         public static NamedDropdown InGameSpeechMode { get; private set; }
         public static ToggleSetting InGameVoiceFollowsMenu { get; private set; }
         public static NamedDropdown SapiVoice { get; private set; }
@@ -906,8 +905,6 @@ namespace YargAccess
             return new Audio.SapiConfig(MenuSapiVoice.Value, MenuSapiRate.Value / 100f, MenuSapiPitch.Value / 100f, MenuSapiVolume.Value / 100f);
         }
 
-        public static bool SapiOnMainAllowed { get { return SapiOnMain != null && SapiOnMain.Value; } }
-
         // A voice row: "default" (the system's voice) and every voice Prism finds. A stored name that is not installed here is kept.
         static NamedDropdown VoiceDropdown(string id)
         {
@@ -951,10 +948,6 @@ namespace YargAccess
             Register("MenuSapiPitch", Loc.T("Menu Voice Pitch"), Loc.T("The pitch of the menu voice. 50 is normal."), MenuSapiPitch);
             MenuSapiVolume = PercentSlider("MenuSapiVolume", 100f);
             Register("MenuSapiVolume", Loc.T("Menu Voice Volume"), Loc.T("How loud the menu voice is."), MenuSapiVolume);
-            SapiOnMain = Toggle("SapiOnMain", false);
-            Register("SapiOnMain", Loc.T("Allow SAPI Speech in Songs on the Main Output"),
-                Loc.T("Off: speech in songs through SAPI never plays on the main output, because a screen reader may already be saying the same line there and nothing can tell where it plays. A profile on SAPI whose cues are on the main output is then spoken by the screen reader. On: SAPI speaks it on the main output."), SapiOnMain);
-
             InGameSpeechMode = ModeDropdown("InGameSpeechMode");
             Register("InGameSpeechMode", Loc.T("In-game Speech Mode"),
                 Loc.T("How this profile's speech during songs is spoken. Auto: through the screen reader. SAPI: YargAccess speaks with the voice below, on this player's own cue output."), InGameSpeechMode);

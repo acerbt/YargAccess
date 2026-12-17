@@ -131,8 +131,8 @@ namespace YargAccess
         // Speaks the line with SAPI when that is where it goes: false when it goes to the screen reader. Never throws.
         //  - A line with no layer is a menu's (or the song's): the Menu Speech Mode decides, and SAPI speaks on the main output.
         //  - A line for a player: the profile's In-game Speech Mode (or the menu's, with "uses menu settings"), on that player's own
-        //    output. On the main output only when Allow SAPI Speech in Songs on the Main Output is on: a screen reader may be saying
-        //    the same line there, and nothing can tell which output a screen reader uses.
+        //    output. On the main output unless several people play and some profile's in-song speech is on Auto (see
+        //    CueLayer.MainSapiAllowed): a screen reader may be saying lines there, and nothing can tell which output it uses.
         //  - Without prism.dll, or when SAPI will not start, the line goes to the screen reader.
         static bool ViaSapi(string text, bool interrupt, CueLayer layer)
         {
@@ -148,7 +148,7 @@ namespace YargAccess
                     mode = s.SpeechMode;
                     voice = s.SapiVoice;
                     device = layer.Device;
-                    if (device <= 0 && !ModSettings.SapiOnMainAllowed) return false;
+                    if (device <= 0 && !CueLayer.MainSapiAllowed()) return false;
                 }
                 if (mode != "sapi") return false;
                 return YargAccess.Audio.Sapi.Say(text, interrupt, device, voice);

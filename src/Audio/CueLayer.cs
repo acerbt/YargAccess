@@ -120,8 +120,22 @@ namespace YargAccess
                 if (Owner == null) return true;
                 var s = Settings;
                 if (!s.SpeaksInSong || s.SpeechMode != "sapi" || !Sapi.Available) return false;
-                return Device > 0 || ModSettings.SapiOnMainAllowed;
+                return Device > 0 || MainSapiAllowed();
             }
+        }
+
+        // SAPI may speak in a song on the main output, except when several people play and some profile's in-song speech is on Auto:
+        // that line goes to a screen reader, which may be speaking on the main output too, and the same line would be heard twice. A
+        // single player, or everyone on SAPI, has no screen reader in the in-song speech to clash with.
+        public static bool MainSapiAllowed()
+        {
+            if (_all.Count < 2) return true;
+            foreach (var l in _all)
+            {
+                var st = l.Settings;
+                if (st.SpeaksInSong && st.SpeechMode != "sapi") return false;
+            }
+            return true;
         }
 
         public void Tick()
