@@ -16,6 +16,7 @@ namespace YargAccess
             { "Note Speed", Loc.T("How fast notes scroll down the highway. It only changes what is drawn; the mod's sounds play at the same times.") },
             { "Highway Length", Loc.T("How far ahead the highway shows notes. It only changes what is drawn.") },
             { "Lefty Flip", Loc.T("Mirrors the lanes left to right for left-handed players. The mod's note sounds are mirrored with them.") },
+            { "Accessibility Preset", Loc.T("The YargAccess preset this profile plays with: its sounds, look-ahead, speech and chart changes. Global uses your Accessibility settings as they are. It takes effect with the next song.") },
             { "Engine Preset", Loc.T("The rules for hitting notes: the size of the hit window and how forgiving strums and frets are.") },
             { "Theme Select", Loc.T("How the notes and frets look. Visual only.") },
             { "Color Profile Select", Loc.T("The colours of the notes, frets and effects. Visual only.") },

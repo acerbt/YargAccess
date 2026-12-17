@@ -1853,5 +1853,6 @@
   "{0} to use as Global": "{0}でグローバルとして使う",
   "Visible Cues": "視覚で遊ぶ",
   "Visible Cues is for playing by sight: no note sounds, hit bar, lead-ins, beat ticks, pitch guide or speech during the song. The chart is played as charted, except for the chart changes such as Reduced Note Frequency and No Holds.": "「視覚で遊ぶ」は目で見て遊ぶためのモードです。曲中、ノート音、ヒットバー、リードイン、ビートのティック、音程ガイド、音声は出ません。譜面は、音符の頻度を減らす、ホールドなしなどの譜面の変更を除き、そのまま演奏します。",
-  "not used with Visible Cues": "「視覚で遊ぶ」では使いません"
+  "not used with Visible Cues": "「視覚で遊ぶ」では使いません",
+  "The YargAccess preset this profile plays with: its sounds, look-ahead, speech and chart changes. Global uses your Accessibility settings as they are. It takes effect with the next song.": "このプロファイルで使うYargAccessのプリセットです。音、先読み、音声、譜面の変更が含まれます。「グローバル」は、アクセシビリティ設定をそのまま使います。次の曲から反映されます。"
 }

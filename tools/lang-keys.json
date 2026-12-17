@@ -1139,6 +1139,7 @@
     "The History menu",
     "The Look-ahead is a note value, so it gets longer as the song slows down.",
     "The Pitch Guide: a soft tone at the pitch to sing, just before the word starts. Any octave counts.",
+    "The YargAccess preset this profile plays with: its sounds, look-ahead, speech and chart changes. Global uses your Accessibility settings as they are. It takes effect with the next song.",
     "The YargAccess tab",
     "The actions are {0}",
     "The camera angle and curve of the highway. Visual only.",

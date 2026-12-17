@@ -1853,5 +1853,6 @@
   "{0} to use as Global": "{0}, aby użyć jako Globalnych",
   "Visible Cues": "Wskazówki wizualne",
   "Visible Cues is for playing by sight: no note sounds, hit bar, lead-ins, beat ticks, pitch guide or speech during the song. The chart is played as charted, except for the chart changes such as Reduced Note Frequency and No Holds.": "Wskazówki wizualne służą do grania na wzrok: podczas utworu bez dźwięków nut, paska uderzeń, wprowadzeń, tyknięć rytmu, prowadzenia wysokości i mowy. Chart jest grany tak, jak jest, poza zmianami charta, takimi jak Zmniejszona częstotliwość nut i Bez przytrzymań.",
-  "not used with Visible Cues": "nieużywane przy Wskazówkach wizualnych"
+  "not used with Visible Cues": "nieużywane przy Wskazówkach wizualnych",
+  "The YargAccess preset this profile plays with: its sounds, look-ahead, speech and chart changes. Global uses your Accessibility settings as they are. It takes effect with the next song.": "Ustawienie wstępne YargAccess, z którym gra ten profil: jego dźwięki, wyprzedzenie, mowa i zmiany charta. Globalne używa Twoich ustawień dostępności bez zmian. Działa od następnego utworu."
 }
