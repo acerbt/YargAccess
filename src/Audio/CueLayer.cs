@@ -124,6 +124,15 @@ namespace YargAccess
             }
         }
 
+        // The layer of a player: player one's, or the one made for them. null for a player with no layer (Visible Cues, a bot).
+        public static CueLayer For(YargPlayer player)
+        {
+            if (player == null) return null;
+            if (ReferenceEquals(player, SoundOwner.PlayerOne())) return One;
+            foreach (var l in _extra) if (ReferenceEquals(l.Owner, player)) return l;
+            return null;
+        }
+
         // SAPI may speak in a song on the main output, except when several people play and some profile's in-song speech is on Auto:
         // that line goes to a screen reader, which may be speaking on the main output too, and the same line would be heard twice. A
         // single player, or everyone on SAPI, has no screen reader in the in-song speech to clash with.
@@ -203,7 +212,9 @@ namespace YargAccess
                     _extra.Add(layer);
                     _all.Add(layer);
                     MelonLoader.MelonLogger.Msg("CueLayer: a layer for " + q.Profile.Name + " (" + q.Profile.CurrentInstrument + ")"
-                        + (layer.Device > 0 ? " on device " + layer.Device : ""));
+                        + (layer.Device > 0 ? " on device " + layer.Device : "")
+                        + "; speech: in-song " + layer.Settings.InSongSpeech + ", mode " + layer.Settings.SpeechMode + ", SAPI there " + Sapi.Available
+                        + ", speaks " + layer.Speaks);
                 }
             }
             catch (System.Exception ex) { ModLog.Warn("CueLayer.SyncPlayers", ex); }
