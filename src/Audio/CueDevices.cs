@@ -6,34 +6,34 @@ using YARG.Core.Game;
 
 namespace YargAccess.Audio
 {
-    // Which output device each player's cues play on. A player in an audio cue mode picks one on their difficulty screen (Accessibility
-    // Modifiers, Cue Output); a device one player has picked is not offered to the others. Not part of a preset: a device is hardware on
-    // this computer. Kept in memory for the session. A player who has picked nothing plays on the main output, the one YARG plays on.
-    // See ACCESSIBILITY-PRESETS-DESIGN.md, "Output devices and claims".
+    // Which output device each player's cues play on. Every player in an audio cue mode has a device of their own, and no two share one,
+    // the main output (the one YARG plays on) included. A player picks on their difficulty screen (Cue Output); what they have not picked
+    // is worked out in the order of the players: the first without a pick of their own takes the main output if it is free, and any
+    // other is left with no device, which is shown as "Please select a device, or use Visible Cues" until they choose. The picks are not
+    // part of a preset (a device is hardware on this computer) and are kept in memory for the session. See
+    // ACCESSIBILITY-PRESETS-DESIGN.md, "Output devices and claims".
     public static class CueDevices
     {
+        public enum Kind { Main, Device, Unset }
+
+        public struct Assignment
+        {
+            public Kind Kind;
+            public string Name;   // the device's name when Kind is Device
+        }
+
         public sealed class Entry
         {
             public int Id;        // the BASS device number, 0 for the main output
-            public string Name;   // as Windows names it
+            public string Name;   // as Windows names it, null for the main output
         }
 
-        // The player's pick by profile: a device name, or absent for the main output.
+        // What each player picked: a device name, "" for the main output. A player who has picked nothing has no entry.
         static readonly Dictionary<Guid, string> _choice = new Dictionary<Guid, string>();
 
-        public static string ChoiceOf(YargProfile profile)
+        public static void Choose(YargProfile profile, string deviceName)
         {
-            string name;
-            return profile != null && _choice.TryGetValue(profile.Id, out name) ? name : null;
-        }
-
-        // The device names in use by every player but this one.
-        static HashSet<string> TakenByOthers(YargProfile profile)
-        {
-            var taken = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var kv in _choice)
-                if (profile == null || kv.Key != profile.Id) taken.Add(kv.Value);
-            return taken;
+            if (profile != null) _choice[profile.Id] = deviceName ?? "";
         }
 
         // Every output device Windows has, as BASS counts them (the entry named Default is the main output, so it is left out).
@@ -50,65 +50,119 @@ namespace YargAccess.Audio
             return list;
         }
 
-        // What this player can pick: the main output when nobody else plays their cues there, then every other device nobody else has.
-        public static List<Entry> Available(YargProfile profile)
+        static bool Exists(string name)
         {
-            var result = new List<Entry>();
-            var taken = TakenByOthers(profile);
-            // A player always has the device they are on now in their list, the main output included; otherwise Main only when
-            // nobody else is on it.
-            if (ChoiceOf(profile) == null || !MainTaken(profile)) result.Add(new Entry { Id = 0, Name = null });
-            foreach (var e in All()) if (!taken.Contains(e.Name)) result.Add(e);
-            return result;
-        }
-
-        // The main output carries the cues of anybody in an audio cue mode who has not picked another device, so it is theirs.
-        static bool MainTaken(YargProfile profile)
-        {
-            try
-            {
-                foreach (var p in YARG.Player.PlayerContainer.Players)
-                {
-                    if (p == null || p.Profile == null || p.Profile.IsBot || p.Profile.Id == profile.Id) continue;
-                    if (ChoiceOf(p.Profile) == null && AccessSettings.For(p.Profile).AudioOn) return true;
-                }
-            }
-            catch (Exception ex) { ModLog.Warn("CueDevices.MainTaken", ex); }
+            foreach (var e in All()) if (string.Equals(e.Name, name, StringComparison.OrdinalIgnoreCase)) return true;
             return false;
         }
 
-        public static void Choose(YargProfile profile, string deviceName)
+        // The assignment of every human player in an audio cue mode, in the order of the players.
+        static Dictionary<Guid, Assignment> Assignments()
         {
-            if (profile == null) return;
-            if (deviceName == null) _choice.Remove(profile.Id); else _choice[profile.Id] = deviceName;
-        }
-
-        // The BASS device a profile's layer plays on, 0 for the main output (also when the pick is gone). Opens the device.
-        public static int DeviceFor(YargProfile profile)
-        {
-            string name = ChoiceOf(profile);
-            if (name == null) return 0;
+            var result = new Dictionary<Guid, Assignment>();
             try
             {
-                foreach (var e in All())
+                var players = new List<YargProfile>();
+                foreach (var p in YARG.Player.PlayerContainer.Players)
+                    if (p != null && p.Profile != null && !p.Profile.IsBot && AccessSettings.For(p.Profile).AudioOn) players.Add(p.Profile);
+
+                var held = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                bool mainHeld = false;
+
+                // Their own picks first: a device that is not there, or is already held, leaves the player with none.
+                foreach (var pr in players)
                 {
-                    if (!string.Equals(e.Name, name, StringComparison.OrdinalIgnoreCase)) continue;
-                    if (!Bass.Init(e.Id, 44100, DeviceInitFlags.Default | DeviceInitFlags.Latency, IntPtr.Zero) && Bass.LastError != Errors.Already)
+                    string pick;
+                    if (!_choice.TryGetValue(pr.Id, out pick)) continue;
+                    if (pick == "")
                     {
-                        MelonLogger.Msg("CueDevices: could not open " + name + ": " + Bass.LastError);
-                        return 0;
+                        if (mainHeld) { result[pr.Id] = new Assignment { Kind = Kind.Unset }; continue; }
+                        mainHeld = true;
+                        result[pr.Id] = new Assignment { Kind = Kind.Main };
                     }
-                    return e.Id;
+                    else if (held.Contains(pick) || !Exists(pick)) result[pr.Id] = new Assignment { Kind = Kind.Unset };
+                    else
+                    {
+                        held.Add(pick);
+                        result[pr.Id] = new Assignment { Kind = Kind.Device, Name = pick };
+                    }
                 }
-                MelonLogger.Msg("CueDevices: " + name + " is not there, the cues play on the main output");
+                // Then the main output to the first player without a pick; the rest have none.
+                foreach (var pr in players)
+                {
+                    if (result.ContainsKey(pr.Id)) continue;
+                    if (!mainHeld) { mainHeld = true; result[pr.Id] = new Assignment { Kind = Kind.Main }; }
+                    else result[pr.Id] = new Assignment { Kind = Kind.Unset };
+                }
             }
-            catch (Exception ex) { ModLog.Warn("CueDevices.DeviceFor", ex); }
-            return 0;
+            catch (Exception ex) { ModLog.Warn("CueDevices.Assignments", ex); }
+            return result;
+        }
+
+        public static Assignment Of(YargProfile profile)
+        {
+            Assignment a;
+            if (profile != null && Assignments().TryGetValue(profile.Id, out a)) return a;
+            return new Assignment { Kind = Kind.Main };
+        }
+
+        // What this player can pick: the main output unless another player holds it, then every device no other player holds. The
+        // one they are on now is always in the list.
+        public static List<Entry> Available(YargProfile profile)
+        {
+            var result = new List<Entry>();
+            var all = Assignments();
+            bool mainHeld = false;
+            var held = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var kv in all)
+            {
+                if (profile != null && kv.Key == profile.Id) continue;
+                if (kv.Value.Kind == Kind.Main) mainHeld = true;
+                else if (kv.Value.Kind == Kind.Device) held.Add(kv.Value.Name);
+            }
+            if (!mainHeld) result.Add(new Entry { Id = 0, Name = null });
+            foreach (var e in All()) if (!held.Contains(e.Name)) result.Add(e);
+            return result;
+        }
+
+        // Is this entry the one the player is on now?
+        public static bool IsCurrent(YargProfile profile, Entry entry)
+        {
+            var a = Of(profile);
+            if (a.Kind == Kind.Main) return entry.Name == null;
+            return a.Kind == Kind.Device && string.Equals(entry.Name, a.Name, StringComparison.OrdinalIgnoreCase);
         }
 
         public static string NameOf(YargProfile profile)
         {
-            return ChoiceOf(profile) ?? Loc.T("Main output");
+            var a = Of(profile);
+            if (a.Kind == Kind.Main) return Loc.T("Main output");
+            if (a.Kind == Kind.Device) return a.Name;
+            return Loc.T("Please select a device, or use Visible Cues");
+        }
+
+        // The BASS device a profile's layer plays on: 0 for the main output, -1 when the player has no device (they get no layer).
+        // Opens the device.
+        public static int DeviceFor(YargProfile profile)
+        {
+            var a = Of(profile);
+            if (a.Kind == Kind.Main) return 0;
+            if (a.Kind == Kind.Unset) return -1;
+            try
+            {
+                foreach (var e in All())
+                {
+                    if (!string.Equals(e.Name, a.Name, StringComparison.OrdinalIgnoreCase)) continue;
+                    if (!Bass.Init(e.Id, 44100, DeviceInitFlags.Default | DeviceInitFlags.Latency, IntPtr.Zero) && Bass.LastError != Errors.Already)
+                    {
+                        MelonLogger.Msg("CueDevices: could not open " + a.Name + ": " + Bass.LastError);
+                        return -1;
+                    }
+                    return e.Id;
+                }
+            }
+            catch (Exception ex) { ModLog.Warn("CueDevices.DeviceFor", ex); }
+            return -1;
         }
     }
 }

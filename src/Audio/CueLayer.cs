@@ -15,6 +15,8 @@ namespace YargAccess
         public static readonly CueLayer One = new CueLayer(null, 0);
 
         static readonly List<CueLayer> _extra = new List<CueLayer>();
+        static bool _oneSynced;
+        static readonly HashSet<System.Guid> _noDevice = new HashSet<System.Guid>();
         static readonly List<CueLayer> _all = new List<CueLayer> { One };
 
         // Every layer in use: player one's first.
@@ -135,9 +137,11 @@ namespace YargAccess
                 if (players == null) return;
                 var one = SoundOwner.PlayerOne();
                 // Player one's layer plays on the device player one picked (the main output when none).
-                if (one != null && one.Profile != null)
+                if (one != null && one.Profile != null && !_oneSynced)
                 {
+                    _oneSynced = true;
                     int want = CueDevices.DeviceFor(one.Profile);
+                    if (want < 0) want = 0;
                     if (One.Device != want)
                     {
                         One.MoveTo(want);
@@ -153,8 +157,17 @@ namespace YargAccess
                     bool has = false;
                     foreach (var l in _extra) if (ReferenceEquals(l.Owner, q)) { has = true; break; }
                     if (has) continue;
+                    if (_noDevice.Contains(q.Profile.Id)) continue;
                     int device = MusicCopy.TestDevice();
                     if (device == 0) device = CueDevices.DeviceFor(q.Profile);
+                    if (device < 0)
+                    {
+                        // Audio cues but no device of their own: no layer, and they are told.
+                        _noDevice.Add(q.Profile.Id);
+                        MelonLoader.MelonLogger.Msg("CueLayer: " + q.Profile.Name + " has no cue output chosen, so no layer");
+                        Speech.Say(Loc.F("{0} has no cue output chosen, so their cues are off", q.Profile.Name), false);
+                        continue;
+                    }
                     var layer = new CueLayer(q, device);
                     _extra.Add(layer);
                     _all.Add(layer);
@@ -171,6 +184,8 @@ namespace YargAccess
             foreach (var l in _all) l.Reset();
             foreach (var l in _extra) l.Bank.Rebuild();
             One.MoveTo(0);
+            _oneSynced = false;
+            _noDevice.Clear();
             _extra.Clear();
             _all.Clear();
             _all.Add(One);

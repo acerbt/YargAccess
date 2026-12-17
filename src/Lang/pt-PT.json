@@ -1872,5 +1872,7 @@
   "Play Mode, this run": "Modo de jogo, só desta vez",
   "The preset's own, {0}": "A da predefinição, {0}",
   "Cue Output": "Saída das pistas",
-  "Main output": "Saída principal"
+  "Main output": "Saída principal",
+  "Please select a device, or use Visible Cues": "Escolha um dispositivo ou use Pistas visuais",
+  "{0} has no cue output chosen, so their cues are off": "{0} não escolheu uma saída para as pistas, por isso as pistas dele estão desligadas"
 }

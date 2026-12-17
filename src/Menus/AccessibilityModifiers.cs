@@ -192,11 +192,10 @@ namespace YargAccess
                 {
                     var here = Here(menu);
                     if (here == null) return;
-                    string now = YargAccess.Audio.CueDevices.ChoiceOf(here.Profile);
                     foreach (var d in YargAccess.Audio.CueDevices.Available(here.Profile))
                     {
                         string name = d.Name;
-                        bool on = string.Equals(name, now, StringComparison.OrdinalIgnoreCase);
+                        bool on = YargAccess.Audio.CueDevices.IsCurrent(here.Profile, d);
                         any |= on;
                         Create(menu, null, name ?? Loc.T("Main output"), on, () => { YargAccess.Audio.CueDevices.Choose(here.Profile, name); ToMain(menu); });
                     }

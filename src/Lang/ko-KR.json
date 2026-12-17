@@ -1872,5 +1872,7 @@
   "Play Mode, this run": "플레이 모드, 이번 플레이만",
   "The preset's own, {0}": "프리셋 설정, {0}",
   "Cue Output": "단서 출력",
-  "Main output": "기본 출력"
+  "Main output": "기본 출력",
+  "Please select a device, or use Visible Cues": "장치를 선택하거나 시각 단서를 사용하세요",
+  "{0} has no cue output chosen, so their cues are off": "{0}님이 단서 출력을 선택하지 않아 단서가 꺼져 있습니다"
 }

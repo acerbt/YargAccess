@@ -1872,5 +1872,7 @@
   "Play Mode, this run": "Tryb gry, tylko w tym podejściu",
   "The preset's own, {0}": "Z presetu, {0}",
   "Cue Output": "Wyjście wskazówek",
-  "Main output": "Wyjście główne"
+  "Main output": "Wyjście główne",
+  "Please select a device, or use Visible Cues": "Wybierz urządzenie albo użyj Wskazówek wizualnych",
+  "{0} has no cue output chosen, so their cues are off": "{0} nie wybrał wyjścia wskazówek, więc jego wskazówki są wyłączone"
 }
