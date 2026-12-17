@@ -385,7 +385,7 @@ namespace YargAccess
 
         public static void Tick()
         {
-            if (!ModSettings.NoteSounds.Value) return;
+            if (!AccessSettings.NoteSoundsOn) return;
             if (!CuePlayer.Ready || !CueBank.EnsureLoaded()) return;
             if (!Attach()) return;
             try
@@ -563,7 +563,7 @@ namespace YargAccess
 
         static void OnHit(int index, GuitarNote parent)
         {
-            if (!ModSettings.NoteSounds.Value || _gm == null || _gm.Paused) return;
+            if (!AccessSettings.NoteSoundsOn || _gm == null || _gm.Paused) return;
             try
             {
                 _dropAt = -1;
@@ -581,7 +581,7 @@ namespace YargAccess
 
         static void OnMiss(int index, GuitarNote parent)
         {
-            if (!ModSettings.NoteSounds.Value || _gm == null || _gm.Paused) return;
+            if (!AccessSettings.NoteSoundsOn || _gm == null || _gm.Paused) return;
             _misses++;
             CueBank.Play("miss", 0.9f);
         }
@@ -608,7 +608,7 @@ namespace YargAccess
 
         static void OnOverstrum()
         {
-            if (!ModSettings.NoteSounds.Value || _gm == null || _gm.Paused) return;
+            if (!AccessSettings.NoteSoundsOn || _gm == null || _gm.Paused) return;
             _overstrums++;
             CueBank.Play("overstrum", 0.5f);
         }

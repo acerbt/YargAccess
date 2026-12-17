@@ -276,7 +276,7 @@ does not have (PresetStore already has Rename, Export and Import).
 
 **Stock presets.** One: Original YargAccess (`stock:original`), the upstream mod's settings, with every setting upstream lacks set to
 off or neutral (classic sweep as the hit bar, no lane lead-ins, no drum hit bar, no beat ticks). All settings are written out. New ones
-are proposed as issues (PRESET-PROPOSALS.md). A preset for play by sight waits for the Visible cues play style.
+are proposed as issues (PRESET-PROPOSALS.md). The Visible Cues play style now exists (built 2026-12-16), so a play-by-sight preset can be proposed.
 
 **Use as Global.** Writes the current Global to `UserData\YargAccessGlobalBackup.txt` (the text of a preset), then sets each setting to the
 preset's value (its own default where the preset lacks it), through the settings' change handlers with saving and previews held back, and
@@ -300,7 +300,9 @@ differ") and runs `ModSettings.ApplyEffects` for the settings that differ (cue v
 `Invalidate` is called whenever a preset or a binding is saved or deleted. Multi-player and multi-output come next by giving each player or
 cue layer its own `AccessSettings.For(profile)`; the 130 reads already take one.
 
-**Not yet:** the Visible cues play style, Beat Tick Sound in the registry (`beat-tick-sound` is not merged), Note Sounds (Global only, no
+**Visible Cues (built).** `AccessSettings.VisibleCues` / `AudioOn`. `NoteSoundsOn` (used by every note, hit and miss sound path) is false for it; the sound ticks in `InputDriver` are skipped and the note sounds silenced; beat ticks, lead-ins, hit bar, pitch guide and feedback, in-song speech and time signature speech read as off. Chart changes still apply. Per-player cue destination is not built.
+
+**Not yet:** Beat Tick Sound in the registry (`beat-tick-sound` is not merged), Note Sounds (Global only, no
 row), previews of a preset's sounds while editing it (they play with the live values), profiles other than player one reading their own
 preset (needs the cue layers).
 

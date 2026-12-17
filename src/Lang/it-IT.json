@@ -1850,5 +1850,8 @@
   "There is no saved Global.": "Non c'è nessun Globale salvato.",
   "Use Preset as Global": "Usa preset come Globale",
   "{0} to restore": "{0} per ripristinare",
-  "{0} to use as Global": "{0} per usare come Globale"
+  "{0} to use as Global": "{0} per usare come Globale",
+  "Visible Cues": "Segnali visivi",
+  "Visible Cues is for playing by sight: no note sounds, hit bar, lead-ins, beat ticks, pitch guide or speech during the song. The chart is played as charted, except for the chart changes such as Reduced Note Frequency and No Holds.": "Segnali visivi serve per giocare a vista: niente suoni delle note, barra di battuta, lead-in, tick del tempo, guida dell'intonazione né voce durante il brano. Il chart viene suonato com'è, tranne le modifiche al chart come Frequenza note ridotta e Senza note tenute.",
+  "not used with Visible Cues": "non usato con Segnali visivi"
 }

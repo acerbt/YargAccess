@@ -398,7 +398,7 @@ namespace YargAccess
 
         public static void Tick()
         {
-            if (!ModSettings.NoteSounds.Value) return;
+            if (!AccessSettings.NoteSoundsOn) return;
             if (!CuePlayer.Ready || !CueBank.EnsureLoaded()) return;
             if (!Attach()) return;
             try

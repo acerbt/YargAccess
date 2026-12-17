@@ -288,7 +288,7 @@ namespace YargAccess
 
         public static void Tick()
         {
-            if (!ModSettings.NoteSounds.Value) return;
+            if (!AccessSettings.NoteSoundsOn) return;
             if (!CuePlayer.Ready || !CueBank.EnsureLoaded()) return;
             if (!Attach()) return;
             try
@@ -425,7 +425,7 @@ namespace YargAccess
 
         static void OnHit(int index, ProKeysNote note)
         {
-            if (!ModSettings.NoteSounds.Value || _gm == null || _gm.Paused) return;
+            if (!AccessSettings.NoteSoundsOn || _gm == null || _gm.Paused) return;
             try
             {
                 _dropAt = -1;
@@ -438,7 +438,7 @@ namespace YargAccess
 
         static void OnMiss(int index, ProKeysNote note)
         {
-            if (!ModSettings.NoteSounds.Value || _gm == null || _gm.Paused) return;
+            if (!AccessSettings.NoteSoundsOn || _gm == null || _gm.Paused) return;
             _misses++;
             float now = Time.unscaledTime;
             if (now - _missAt < 0.06f) return;
@@ -448,7 +448,7 @@ namespace YargAccess
 
         static void OnOverhit(int key)
         {
-            if (!ModSettings.NoteSounds.Value || _gm == null || _gm.Paused) return;
+            if (!AccessSettings.NoteSoundsOn || _gm == null || _gm.Paused) return;
             _overhits++;
             CueBank.Play("overstrum", 0.5f);
             if (key >= 0 && key <= 24) CueBank.PlayKey(MidiOf(key), PanOf(key), 0.35f);

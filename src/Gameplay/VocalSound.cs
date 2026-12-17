@@ -187,7 +187,7 @@ namespace YargAccess
 
         public static void Tick()
         {
-            if (!ModSettings.NoteSounds.Value) return;
+            if (!AccessSettings.NoteSoundsOn) return;
             if (!Attach()) return;
             try
             {

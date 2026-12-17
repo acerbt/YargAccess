@@ -1850,5 +1850,8 @@
   "There is no saved Global.": "Aucun Global enregistré.",
   "Use Preset as Global": "Utiliser le préréglage comme Global",
   "{0} to restore": "{0} pour rétablir",
-  "{0} to use as Global": "{0} pour utiliser comme Global"
+  "{0} to use as Global": "{0} pour utiliser comme Global",
+  "Visible Cues": "Repères visuels",
+  "Visible Cues is for playing by sight: no note sounds, hit bar, lead-ins, beat ticks, pitch guide or speech during the song. The chart is played as charted, except for the chart changes such as Reduced Note Frequency and No Holds.": "Repères visuels sert à jouer à la vue : pas de sons de notes, de barre de frappe, d'amorces, de tics de temps, de guide de hauteur ni de voix pendant le morceau. La partition est jouée telle quelle, sauf les modifications de partition comme Fréquence de notes réduite et Sans notes tenues.",
+  "not used with Visible Cues": "non utilisé avec Repères visuels"
 }

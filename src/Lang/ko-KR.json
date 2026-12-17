@@ -1850,5 +1850,8 @@
   "There is no saved Global.": "저장된 전역이 없습니다.",
   "Use Preset as Global": "프리셋을 전역으로 사용",
   "{0} to restore": "{0}: 복원",
-  "{0} to use as Global": "{0}: 전역으로 사용"
+  "{0} to use as Global": "{0}: 전역으로 사용",
+  "Visible Cues": "시각 단서",
+  "Visible Cues is for playing by sight: no note sounds, hit bar, lead-ins, beat ticks, pitch guide or speech during the song. The chart is played as charted, except for the chart changes such as Reduced Note Frequency and No Holds.": "시각 단서는 눈으로 보고 연주하는 모드입니다. 곡 중에 음표 소리, 히트 바, 리드인, 박자 틱, 음높이 가이드, 음성이 나오지 않습니다. 음표 빈도 줄이기, 홀드 없음 같은 차트 변경을 제외하고 차트는 그대로 연주됩니다.",
+  "not used with Visible Cues": "시각 단서에서는 사용하지 않음"
 }

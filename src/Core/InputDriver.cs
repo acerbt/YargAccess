@@ -54,7 +54,7 @@ namespace YargAccess
             AccessSettings.Tick();
 
             if (inGameplay) UnboundStartPause();
-            if (inGameplay && !paused) { HelpList.Reset(); SettingsPanel.Reset(); SongKey.Tick(); HighwaySound.Tick(); DrumSound.Tick(); ProKeysSound.Tick(); VocalSound.Tick(); BeatTicks.Tick(); TimeSignatureSpeech.Tick(); ListenRepeat.Tick(); PracticeAssist.TickInSong(); GameplayContext.WatchReplayEnd(); ReplayControls.Tick(); return; }
+            if (inGameplay && !paused) { HelpList.Reset(); SettingsPanel.Reset(); SongKey.Tick(); if (AccessSettings.Current.AudioOn) { HighwaySound.Tick(); DrumSound.Tick(); ProKeysSound.Tick(); VocalSound.Tick(); BeatTicks.Tick(); TimeSignatureSpeech.Tick(); } else { HighwaySound.Silence(); DrumSound.Silence(); ProKeysSound.Silence(); } ListenRepeat.Tick(); PracticeAssist.TickInSong(); GameplayContext.WatchReplayEnd(); ReplayControls.Tick(); return; }
             HighwaySound.Silence();
             DrumSound.Silence();
             ProKeysSound.Silence();

@@ -37,7 +37,7 @@ namespace YargAccess
                 + ", speed " + Math.Round(gm.SongSpeed * 100) + " %");
 
             lines.Add("Mod settings: " + Try(() =>
-                "Play Style " + (AccessSettings.Current.ListenAndRepeat ? "Listen and Repeat" : "Play What You Hear")
+                "Play Style " + (AccessSettings.Current.ListenAndRepeat ? "Listen and Repeat" : AccessSettings.Current.VisibleCues ? "Visible Cues" : "Play What You Hear")
                 + ", Call Length " + AccessSettings.Current.CallLength
                 + ", Duck Music " + (AccessSettings.Current.DuckMusic ? AccessSettings.Current.DuckAmount + "%" : "off")
                 + ", Look-ahead " + CueLead.Describe(false)

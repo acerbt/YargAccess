@@ -219,14 +219,16 @@ namespace YargAccess
 
             // Play What You Hear is the default (user, 2026-12-12). A saved choice is kept.
             var playStyle = _category.CreateEntry("PlayMode", "hear");
-            if (playStyle.Value != "repeat" && playStyle.Value != "hear") playStyle.Value = "hear";
+            if (playStyle.Value != "repeat" && playStyle.Value != "hear" && playStyle.Value != "visible") playStyle.Value = "hear";
             PlayStyle = new NamedDropdown(playStyle.Value, v => { playStyle.Value = v; Save(); });
             PlayStyle.Add("repeat", Loc.T("Listen and Repeat"));
             PlayStyle.Add("hear", Loc.T("Play What You Hear"));
+            PlayStyle.Add("visible", Loc.T("Visible Cues"));
             Register("PlayStyle", Loc.T("Play Style"),
                 Loc.T("Listen and Repeat: a few bars play, then you play them back in the same rhythm. The notes in the bars where a pattern plays are taken out, so you play about half of a chart: "
                 + "your score is lower than a full play and can't be compared with one, its best scores are kept apart, and there are no full combos. "
                 + "Play What You Hear: every note of the chart plays its sound a Look-ahead before you hit it; harder, the song as charted, and full combos count. Starts with the next song.")
+                + " " + Loc.T("Visible Cues is for playing by sight: no note sounds, hit bar, lead-ins, beat ticks, pitch guide or speech during the song. The chart is played as charted, except for the chart changes such as Reduced Note Frequency and No Holds.")
                 + " " + Loc.T("With other players, only player one's part is cut; the others play the whole chart."), PlayStyle);
 
             var callLength = _category.CreateEntry("CallLength", "2");
@@ -304,7 +306,7 @@ namespace YargAccess
             // Rows that do nothing with the other settings as they are: they stay in the list, and their
             // name says why they are disabled.
             Func<string> lrOnly = () => ListenAndRepeat ? null : Loc.T("only for Listen and Repeat");
-            Func<string> hearOnly = () => ListenAndRepeat ? Loc.T("only for Play What You Hear") : null;
+            Func<string> hearOnly = () => ListenAndRepeat ? Loc.T("only for Play What You Hear") : PlayStyle != null && PlayStyle.Value == "visible" ? Loc.T("not used with Visible Cues") : null;
             Disable("CallLength", lrOnly);
             Disable("DuckMusic", lrOnly);
             Disable("DuckAmount", () => lrOnly() ?? (DuckMusic.Value ? null : Loc.T("Duck Music During Listen is off")));

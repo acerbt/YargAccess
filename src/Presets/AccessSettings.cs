@@ -285,6 +285,16 @@ namespace YargAccess
 
         public string PlayStyle { get { return Str("PlayStyle"); } }
         public bool ListenAndRepeat { get { return PlayStyle == "repeat"; } }
+
+        // Visible cues: the player plays by sight. Everything that presents the song by sound or speech is off for them (the note
+        // sounds, hit bar and lead-ins, beat ticks, pitch guide, in-song speech); the chart-changing settings still apply.
+        public bool VisibleCues { get { return PlayStyle == "visible"; } }
+
+        // True when this player hears the song's sounds and speech. Every sound path asks this one question.
+        public bool AudioOn { get { return !VisibleCues; } }
+
+        // Note Sounds stays a Global switch (it is not in presets); the settings in effect for player one decide the rest.
+        public static bool NoteSoundsOn { get { return ModSettings.NoteSounds != null && ModSettings.NoteSounds.Value && Current.AudioOn; } }
         public string PlayStyleName
         {
             get
@@ -321,11 +331,11 @@ namespace YargAccess
         public float CueVolume { get { return Float("CueVolume"); } }
         // One cue's own volume, 0 to 100 (the Volume row of the cue).
         public float Volume(string cueId) { return Float("Volume_" + cueId); }
-        public bool BeatTicks { get { return Bool("BeatTicks"); } }
+        public bool BeatTicks { get { return AudioOn && Bool("BeatTicks"); } }
         public bool BeatBySignature { get { return Str("BeatTickInterval") == "signature"; } }
 
         // The guitar, bass and keys hit bar cue: the classic sweep, or a lane lead-in (Play What You Hear only).
-        public bool LaneLeadIn { get { return Str("HitBarCue") == "lane" && !ListenAndRepeat; } }
+        public bool LaneLeadIn { get { return Str("HitBarCue") == "lane" && !ListenAndRepeat && AudioOn; } }
         public int LeadInStartPercent { get { return Int("LeadInStart", 20); } }
         public int LeadInNoisePercent { get { return Int("LeadInNoise", 0); } }
         public double LeadInSeconds { get { return Int("LeadInLength", 300) / 1000.0; } }
@@ -334,9 +344,9 @@ namespace YargAccess
         // Changes when anything the lead-ins are scheduled or made from changes.
         public string LeadInKey { get { return (LaneLeadIn ? "lane" : "classic") + ":" + LeadInStartPercent + ":" + (int) Math.Round(LeadInSeconds * 1000); } }
 
-        public bool DrumLaneLeadIn { get { return Str("DrumHitBarCue") == "lane" && !ListenAndRepeat; } }
+        public bool DrumLaneLeadIn { get { return Str("DrumHitBarCue") == "lane" && !ListenAndRepeat && AudioOn; } }
         // The hit bar sound also plays when only the lane lead-in is on, as the click that cuts it off.
-        public bool DrumHitBarOn { get { return (Str("DrumHitBar") != "off" || DrumLaneLeadIn) && !ListenAndRepeat; } }
+        public bool DrumHitBarOn { get { return (Str("DrumHitBar") != "off" || DrumLaneLeadIn) && !ListenAndRepeat && AudioOn; } }
         public bool DrumHitBarPerPad { get { return Str("DrumHitBar") == "pad"; } }
         public int DrumLeadInStartPercent { get { return Int("DrumLeadInStart", 20); } }
         public int DrumLeadInNoisePercent { get { return Int("DrumLeadInNoise", 0); } }
@@ -373,10 +383,10 @@ namespace YargAccess
 
         // ---- Vocals and speech ------------------------------------------------------------------------------------------
 
-        public bool PitchGuide { get { return Bool("PitchGuide"); } }
-        public bool PitchFeedback { get { return Bool("PitchFeedback"); } }
+        public bool PitchGuide { get { return AudioOn && Bool("PitchGuide"); } }
+        public bool PitchFeedback { get { return AudioOn && Bool("PitchFeedback"); } }
         // Speech During Songs: "all", "important" or "off".
-        public string InSongSpeech { get { return Str("InSongSpeech"); } }
-        public bool TimeSignatureSpeech { get { return Bool("TimeSignatureSpeech"); } }
+        public string InSongSpeech { get { return AudioOn ? Str("InSongSpeech") : "off"; } }
+        public bool TimeSignatureSpeech { get { return AudioOn && Bool("TimeSignatureSpeech"); } }
     }
 }
