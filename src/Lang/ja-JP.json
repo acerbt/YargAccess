@@ -1873,7 +1873,7 @@
   "Cue Output": "キューの出力先",
   "Main output": "メイン出力",
   "Please select a device, or use Visible Cues": "出力先を選ぶか、視覚で遊ぶを使ってください",
-  "{0} has no cue output chosen, so their cues are off": "{0}はキューの出力先を選んでいないため、キューはオフです",
   "Play Style, this run": "プレイスタイル、今回のみ",
-  "only with audio cues": "音のキュー専用"
+  "only with audio cues": "音のキュー専用",
+  "{0} has no cue output chosen, so Visible Cues are used this run": "{0}はキューの出力先を選んでいないため、今回は視覚で遊ぶになります"
 }

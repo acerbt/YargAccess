@@ -1769,7 +1769,7 @@
     "{0} fret",
     "{0} fret, {1}. Pressing it without a strum sounds like {2}.",
     "{0} gold stars",
-    "{0} has no cue output chosen, so their cues are off",
+    "{0} has no cue output chosen, so Visible Cues are used this run",
     "{0} help",
     "{0} hex code",
     "{0} hit",

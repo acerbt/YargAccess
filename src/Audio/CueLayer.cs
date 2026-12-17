@@ -162,10 +162,11 @@ namespace YargAccess
                     if (device == 0) device = CueDevices.DeviceFor(q.Profile);
                     if (device < 0)
                     {
-                        // Audio cues but no device of their own: no layer, and they are told.
+                        // Audio cues but no device chosen by the time everyone is ready: Visible Cues for this run, and they are told.
                         _noDevice.Add(q.Profile.Id);
-                        MelonLoader.MelonLogger.Msg("CueLayer: " + q.Profile.Name + " has no cue output chosen, so no layer");
-                        Speech.Say(Loc.F("{0} has no cue output chosen, so their cues are off", q.Profile.Name), false);
+                        AccessSettings.SetRunStyle(q.Profile, "visible");
+                        MelonLoader.MelonLogger.Msg("CueLayer: " + q.Profile.Name + " chose no cue output, so Visible Cues for this run");
+                        Speech.Say(Loc.F("{0} has no cue output chosen, so Visible Cues are used this run", q.Profile.Name), false);
                         continue;
                     }
                     var layer = new CueLayer(q, device);
