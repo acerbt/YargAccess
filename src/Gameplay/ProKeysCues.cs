@@ -218,7 +218,9 @@ namespace YargAccess
                 if (e.End - e.Time >= MinHold) _releases.Add(e.Safe);
             }
             _releases.Sort();
+            var sw = System.Diagnostics.Stopwatch.StartNew();
             _layer.Bank.PrepareKeys(midis);
+            MelonLogger.Msg("ProKeysSound: " + midis.Count + " key sounds prepared in " + sw.ElapsedMilliseconds + " ms" + (_layer.Device > 0 ? " on device " + _layer.Device : ""));
 
             for (int i = 0; i < _events.Count; i++)
             {
