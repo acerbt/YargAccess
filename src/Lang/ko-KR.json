@@ -1903,5 +1903,6 @@
   "The pitch of the menu voice. 50 is normal.": "메뉴 음성의 높낮이입니다. 50이 보통입니다.",
   "The pitch of this profile's voice. 50 is normal.": "이 프로필 음성의 높낮이입니다. 50이 보통입니다.",
   "Visible Cues has no speech during songs. On, with one player only, this profile's speech settings apply in a song even with Visible Cues.": "시각 단서에는 곡 중 음성이 없습니다. 켜면, 플레이어가 한 명일 때에 한해 시각 단서에서도 이 프로필의 음성 설정이 곡 중에 적용됩니다.",
-  "follows the menu setting": "메뉴 설정을 따름"
+  "follows the menu setting": "메뉴 설정을 따름",
+  "On a gamepad, B goes back; on a guitar, the red fret does.": "게임패드에서는 B, 기타에서는 빨간 프렛으로 뒤로 갑니다."
 }

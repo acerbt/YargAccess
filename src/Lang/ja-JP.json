@@ -1903,5 +1903,6 @@
   "The pitch of the menu voice. 50 is normal.": "メニュー音声の高さ。50が標準です。",
   "The pitch of this profile's voice. 50 is normal.": "このプロファイルの音声の高さ。50が標準です。",
   "Visible Cues has no speech during songs. On, with one player only, this profile's speech settings apply in a song even with Visible Cues.": "視覚で遊ぶ設定では、曲中の読み上げはありません。オンにすると、プレイヤーが1人のときに限り、視覚で遊ぶ設定でも、このプロファイルの読み上げ設定が曲中に使われます。",
-  "follows the menu setting": "メニューの設定に従います"
+  "follows the menu setting": "メニューの設定に従います",
+  "On a gamepad, B goes back; on a guitar, the red fret does.": "ゲームパッドではB、ギターでは赤のフレットで戻ります。"
 }

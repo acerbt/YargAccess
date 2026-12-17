@@ -1,6 +1,7 @@
 using System;
 using System.Text;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 
 namespace YargAccess
 {
@@ -28,7 +29,8 @@ namespace YargAccess
             _active = true;
             if (!_hooked) { kb.onTextInput += OnChar; _hooked = true; }
             MenuAnnouncer.Focused(Loc.F("Editing {0}, {1}.", label, _text.Length == 0 ? Loc.T("blank") : _text.ToString()) + " "
-                + Loc.T("Type a new value to replace it, or Backspace to edit it. Enter to save, Escape to cancel."));
+                + Loc.T("Type a new value to replace it, or Backspace to edit it. Enter to save, Escape to cancel.")
+                + (InputDriver.LastDevice == Keys.Device.Keyboard ? "" : " " + Loc.T("On a gamepad, B goes back; on a guitar, the red fret does.")));
             _fresh = true;
         }
 
@@ -60,7 +62,7 @@ namespace YargAccess
                     if (commit != null) commit(text);
                     return true;
                 }
-                if (kb.escapeKey.wasPressedThisFrame) { End(); MenuAnnouncer.SayShown(Loc.T("Canceled")); return true; }
+                if (kb.escapeKey.wasPressedThisFrame || BackPressed()) { End(); MenuAnnouncer.SayShown(Loc.T("Canceled")); return true; }
                 if (kb.backspaceKey.wasPressedThisFrame)
                 {
                     _fresh = false;
@@ -80,6 +82,26 @@ namespace YargAccess
             }
             catch (Exception ex) { ModLog.Warn("NameEntry.Tick", ex); End(); }
             return true;
+        }
+
+        // B on a gamepad (A on a Switch Pro controller, as in the menus) or the red fret on a guitar backs out, so
+        // a player without a keyboard to hand is never stuck in the entry.
+        static bool BackPressed()
+        {
+            var gp = Gamepad.current;
+            if (gp != null)
+            {
+                bool sw = gp is UnityEngine.InputSystem.Switch.SwitchProControllerHID;
+                if ((sw ? gp.buttonSouth : gp.buttonEast).wasPressedThisFrame) return true;
+            }
+            foreach (var dev in InputSystem.devices)
+            {
+                if (dev == null || dev is Keyboard || dev is Mouse || dev is Gamepad) continue;
+                if (dev.GetType().Name.IndexOf("Guitar", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                var red = dev.TryGetChildControl<ButtonControl>("redFret");
+                if (red != null && red.wasPressedThisFrame) return true;
+            }
+            return false;
         }
 
         static void End()

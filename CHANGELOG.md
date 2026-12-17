@@ -1,5 +1,10 @@
 # Changelog
 
+Next release (not yet built or released):
+
+- Rename Preset: B on a gamepad, or the red fret on a guitar, now backs out of typing the name, like Escape on a keyboard, so a player without a keyboard to hand is never stuck. Typing the name still needs a keyboard, and Windows' on-screen keyboard counts.
+- Wording: the 0.1.10.3 notes and the tutorial said Rename "cannot be used from a gamepad or a guitar". The truer statement is that it needs a keyboard, and the on-screen keyboard counts.
+
 12/16/2026 (0.1.10.3, the build from the acerbt/YargAccess fork):
 
 - Based on YargAccess 0.1.10. The mod still reports its version as 0.1.10. Nothing changes until you choose a preset: every profile starts on Global, which is your settings on the YargAccess tab as they have always been.
@@ -7,7 +12,7 @@
   - Why: it makes the mod more flexible, since one set of settings no longer has to suit every instrument and every player. It also works the way YARG already does, where a profile picks its own highway, rock meter and engine presets. And it is the groundwork for playing with several players and several sound outputs, where each player needs a set of settings of their own.
   - The Preset row at the top of the YargAccess tab, and of the settings F3 opens, chooses which preset the rows below show and change. Editing a preset never changes Global.
   - Global is your settings as they stand on the YargAccess tab; it is not a file. Original YargAccess is built in: the mod's settings as the first version had them. Built-in presets cannot be changed, but you can copy one.
-  - Copy Preset, Rename Preset and Delete Preset. Rename is typed on a computer keyboard, so it cannot be used from a gamepad or a guitar. Delete needs two presses, and a profile that used the preset goes back to Global.
+  - Copy Preset, Rename Preset and Delete Preset. Rename needs a keyboard to type the name, and Windows' on-screen keyboard counts. Delete needs two presses, and a profile that used the preset goes back to Global.
   - Use Preset as Global makes your Global settings match a preset. It needs two presses and saves Global first as a backup; Restore Global Backup, which appears once there is one, puts it back. Restoring swaps the two, so doing it again undoes it.
   - A preset is a text file in UserData\YargAccessPresets, so presets can be copied between computers. Which preset a profile uses is saved in UserData\YargAccessProfiles.txt.
 - New: Accessibility Preset on the Profile Settings of the Profiles screen, after Engine Preset. It starts with the next song. For now the first player's preset is the one the mod plays; other players still get no accessibility sounds.

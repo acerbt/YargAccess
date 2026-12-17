@@ -1903,5 +1903,6 @@
   "The pitch of the menu voice. 50 is normal.": "El tono de la voz de los menús. 50 es lo normal.",
   "The pitch of this profile's voice. 50 is normal.": "El tono de la voz de este perfil. 50 es lo normal.",
   "Visible Cues has no speech during songs. On, with one player only, this profile's speech settings apply in a song even with Visible Cues.": "Señales visibles no tiene voz durante las canciones. Activado, con un solo jugador, los ajustes de voz de este perfil se aplican en una canción aunque use señales visibles.",
-  "follows the menu setting": "sigue el ajuste de los menús"
+  "follows the menu setting": "sigue el ajuste de los menús",
+  "On a gamepad, B goes back; on a guitar, the red fret does.": "En un mando, B vuelve atrás; en una guitarra, el traste rojo."
 }
