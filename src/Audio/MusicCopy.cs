@@ -96,10 +96,22 @@ namespace YargAccess.Audio
         }
 
         // Called every frame in a song, from the main thread.
+        // The song has handed off to the score screen or the menu: the copy stays off for this GameManager, which lives on a moment
+        // while the next scene loads.
+        static object _endedFor;
+        public static bool Ended { get { return _endedFor != null && ReferenceEquals(_endedFor, GameplayContext.Manager); } }
+
+        public static void End()
+        {
+            _endedFor = GameplayContext.Manager;
+            Stop();
+        }
+
         public static void Tick()
         {
             try
             {
+                if (Ended) { if (_copies.Length > 0) Stop(); return; }
                 string want = Wanted();
                 if (want != "") ListDevices(want);
 

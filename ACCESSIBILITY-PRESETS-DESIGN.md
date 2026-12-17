@@ -429,3 +429,11 @@ Open, to ask before building:
   `BassSampleChannel`s (`Bass.SampleLoad` and `SampleGetChannel`) on the main device. To reach the other devices they have to be
   played there too: load the same files on each extra device, and repeat each `BassSampleChannel.Play_Internal` on them with a Harmony
   patch (guarded with `PatchGuard`). Not done yet; the order is music copy, then sound effects, then cues.
+
+### YARG's other sounds (SfxMirror)
+
+YARG plays its sound effects, the drum kit and vocal samples and the metronome as separate samples on its own device, not inside the
+song stream. The mod patches the public Play, Stop, Pause and Resume of YARG's sample channels (YARG.Core's SampleChannel,
+DrumSampleChannel, VoxSampleChannel, MetronomeSampleChannel) and plays the same file on every device a layer uses. The files are
+loaded on those devices in the background when the first layer appears and are given back when the song ends. When the song hands
+off to another scene (the score screen, the menu, a restart), the music copy, the mirror and the cues stop at once.

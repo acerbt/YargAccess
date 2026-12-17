@@ -52,13 +52,13 @@ namespace YargAccess
             SettingsPanel.TickRelease();
 
             bool inGameplay = GameplayContext.InGameplay;
-            if (_wasInGameplay && !inGameplay) { YargAccess.Audio.CuePlayer.LogStats("song ended"); RunSetup.Forget(); CueLayer.ResetAll(); YargAccess.Audio.MusicCopy.Stop(); }
+            if (_wasInGameplay && !inGameplay) { YargAccess.Audio.CuePlayer.LogStats("song ended"); RunSetup.Forget(); CueLayer.ResetAll(); YargAccess.Audio.MusicCopy.Stop(); YargAccess.Audio.SfxMirror.Clear(); }
             _wasInGameplay = inGameplay;
             bool paused = inGameplay && GameplayContext.Paused;
             AccessSettings.Tick();
 
             if (inGameplay) UnboundStartPause();
-            if (inGameplay && !paused) { HelpList.Reset(); SettingsPanel.Reset(); CueLayer.SyncPlayers(); YargAccess.Audio.MusicCopy.Tick(); SongKey.Tick(); foreach (var layer in CueLayer.All) layer.Tick(); ListenRepeat.Tick(); PracticeAssist.TickInSong(); GameplayContext.WatchReplayEnd(); ReplayControls.Tick(); return; }
+            if (inGameplay && !paused) { HelpList.Reset(); SettingsPanel.Reset(); CueLayer.SyncPlayers(); YargAccess.Audio.MusicCopy.Tick(); YargAccess.Audio.SfxMirror.Tick(); SongKey.Tick(); foreach (var layer in CueLayer.All) layer.Tick(); ListenRepeat.Tick(); PracticeAssist.TickInSong(); GameplayContext.WatchReplayEnd(); ReplayControls.Tick(); return; }
             CueLayer.SilenceAll();
 
             DialogAnnouncer.Tick();
