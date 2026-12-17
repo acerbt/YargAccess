@@ -464,10 +464,6 @@ namespace YargAccess.Audio
                         int s = Bass.CreateStream(rate, channels, BassFlags.Float, StreamProcedureType.Push);
                         if (s == 0) { MelonLogger.Msg("Sapi: could not make the stream on device " + _device + ": " + Bass.LastError); return; }
                         _stream = s;
-                        // A little silence first: an output that has been idle takes a moment to wake, and that moment would
-                        // otherwise eat the start of the line.
-                        int pre = (int) (rate * 0.06) * channels * 4;
-                        if (pre > 0) { Bass.StreamPutData(s, new byte[pre], pre); _pushed += pre; }
                     }
                     int bytes = (int) (count * 4);
                     Bass.StreamPutData(_stream, samples, bytes);
