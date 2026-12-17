@@ -12,10 +12,11 @@ covers both. The mod's code is in `acerbt/YargAccess` and the launcher's in
 
 ## About this fork
 
-This copy of YargAccess is Acer's fork (`acerbt/YargAccess`) of `MichaelJohann1/YargAccess`, the original. Its `acer-build` branch is the fork's build: YargAccess 0.1.10 plus settings for how the cues are presented, and a key change editor. Michael's repository is the official mod, and this fork is a separate build of it; if you want the official one, use his.
+This copy of YargAccess is Acer's fork (`acerbt/YargAccess`) of `MichaelJohann1/YargAccess`, the original. Its `acer-build` branch is the fork's build: YargAccess 0.1.10 plus settings for how the cues are presented, a key change editor, and accessibility presets that each profile can use. Michael's repository is the official mod, and this fork is a separate build of it; if you want the official one, use his.
 
 What it adds, listed in full in the changelog:
 
+- Accessibility Presets: a complete set of the mod's sound and speech settings that you choose for each profile, with Copy, Rename and Delete, a built-in Original YargAccess preset, and Use Preset as Global with a backup. Visible Cues, a third Play Style, is for playing by sight and turns off the mod's sounds and speech in the song.
 - Look-ahead Multiplier and Drums Look-ahead Multiplier, for a wider look-ahead window.
 - A hold's sound stops one look-ahead early, so its end is cued ahead of time like every other note (always on in Play What You Hear).
 - Hit Bar Cue, with a lane lead-in for every note.
@@ -27,7 +28,7 @@ What it adds, listed in full in the changelog:
 - Beat Tick Interval, to tick on every count of the time signature, and Cue Loudness Balance, to even out how loud the pitched cues seem.
 - Options that 0.1.10 took away, back as settings with 0.1.10's behavior as the default: Note Sound Key (the same key for every song, or the song's own key), Held Note Sound (noise or tone), Beat Ticks, and a Look-ahead in milliseconds or as a note value.
 
-To use it with the launcher, open the launcher's Settings tab, enter `acerbt/YargAccess` in Mod GitHub repository, choose Save settings, then update the mod on the Game tab. To go back to the official mod, enter `MichaelJohann1/YargAccess` there and update again. The launcher's Documents tab still shows the official changelog, so this fork's changes are in this repository's changelog and in each release's notes.
+The launcher installs this build by default from version 0.1.11.1. With an older launcher, open the launcher's Settings tab, enter `acerbt/YargAccess` in Mod GitHub repository, choose Save settings, then update the mod on the Game tab. To go back to the official mod, enter `MichaelJohann1/YargAccess` there and update again. The launcher's Documents tab shows this fork's changelog, and Refresh documents fetches the newest copies.
 
 ## Using the launcher
 
