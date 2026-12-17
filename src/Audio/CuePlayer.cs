@@ -187,7 +187,7 @@ namespace YargAccess.Audio
             return buf;
         }
 
-        public static int Load(float[] data, bool loop = false)
+        public static int Load(float[] data, bool loop = false, int device = 0)
         {
             try
             {
@@ -205,7 +205,15 @@ namespace YargAccess.Audio
                     buf[44 + i * 2] = (byte) (s & 0xFF);
                     buf[44 + i * 2 + 1] = (byte) ((s >> 8) & 0xFF);
                 }
-                int handle = Bass.SampleLoad(buf, 0, buf.Length, MaxPolyphony, loop ? BassFlags.Loop : BassFlags.Default);
+                // A sample lives on the device that is current when it is loaded: a layer on its own device loads there.
+                int previous = device > 0 ? Bass.CurrentDevice : -1;
+                int handle;
+                try
+                {
+                    if (device > 0) Bass.CurrentDevice = device;
+                    handle = Bass.SampleLoad(buf, 0, buf.Length, MaxPolyphony, loop ? BassFlags.Loop : BassFlags.Default);
+                }
+                finally { if (previous > 0) Bass.CurrentDevice = previous; }
                 if (handle == 0) MelonLogger.Warning("CuePlayer.Load: SampleLoad failed - " + Bass.LastError);
                 Track(handle, dataBytes);
                 return handle;

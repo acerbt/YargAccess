@@ -12,7 +12,7 @@ namespace YargAccess
     public sealed class CueLayer
     {
         // Player one's layer, the one the static forwarders and the menus use.
-        public static readonly CueLayer One = new CueLayer(null);
+        public static readonly CueLayer One = new CueLayer(null, 0);
 
         static readonly List<CueLayer> _extra = new List<CueLayer>();
         static readonly List<CueLayer> _all = new List<CueLayer> { One };
@@ -22,6 +22,10 @@ namespace YargAccess
 
         // The player this layer plays for; null for player one's layer.
         public readonly YargPlayer Owner;
+
+        // The BASS device this layer's sounds play on, 0 for the one YARG plays on. Fixed when the layer is made: its sounds
+        // are loaded on that device.
+        public readonly int Device;
 
         // This layer's sounds.
         public readonly CueBank Bank;
@@ -38,9 +42,10 @@ namespace YargAccess
         public int KeyIndex;
         public bool FollowingKey;
 
-        public CueLayer(YargPlayer owner)
+        public CueLayer(YargPlayer owner, int device)
         {
             Owner = owner;
+            Device = device;
             Bank = new CueBank(this);
             StarPower = new StarPowerCues(this);
             TimeSignature = new TimeSignatureCues(this);
@@ -130,10 +135,11 @@ namespace YargAccess
                     bool has = false;
                     foreach (var l in _extra) if (ReferenceEquals(l.Owner, q)) { has = true; break; }
                     if (has) continue;
-                    var layer = new CueLayer(q);
+                    var layer = new CueLayer(q, MusicCopy.TestDevice());
                     _extra.Add(layer);
                     _all.Add(layer);
-                    MelonLoader.MelonLogger.Msg("CueLayer: a layer for " + q.Profile.Name + " (" + q.Profile.CurrentInstrument + ")");
+                    MelonLoader.MelonLogger.Msg("CueLayer: a layer for " + q.Profile.Name + " (" + q.Profile.CurrentInstrument + ")"
+                        + (layer.Device > 0 ? " on device " + layer.Device : ""));
                 }
             }
             catch (System.Exception ex) { ModLog.Warn("CueLayer.SyncPlayers", ex); }

@@ -19,6 +19,9 @@ namespace YargAccess.Audio
             Use(BankFor(KeyId(9, true)));
         }
 
+        // Loads a sample on this layer's device (the device YARG plays on when the layer has none of its own).
+        int LoadOn(float[] data, bool loop = false) { return CuePlayer.Load(data, loop, _layer.Device); }
+
         // Plays with this layer's settings (Mono Sound is one of them), not with player one's.
         int PlayOn(int sample, float pan, float volume) { return CuePlayer.Play(sample, _layer.PanFor(pan), volume, _layer.Settings); }
         int FadeInOn(int sample, float pan, float volume, int milliseconds) { return CuePlayer.PlayFadeIn(sample, _layer.PanFor(pan), volume, milliseconds, _layer.Settings); }
@@ -338,71 +341,71 @@ namespace YargAccess.Audio
                     // Held Note Sound: a hiss with no pitch (the default), or the fret's pitch held.
                     hold = _layer.Settings.NoiseHolds ? HoldHiss(f) : Shaped("fivefret", () => Synth.Loop(hz, 0.5, 0.2));
                     var hit = Hit(midi, 45 + f);
-                    _strike[f] = CuePlayer.Load(strike);
-                    _hammer[f] = CuePlayer.Load(hammer);
-                    _pull[f] = CuePlayer.Load(pull);
-                    _tap[f] = CuePlayer.Load(tap);
-                    _hold[f] = CuePlayer.Load(hold, loop: true);
-                    _hit[f] = CuePlayer.Load(hit);
-                    Get(FretIds[f]).Sample = CuePlayer.Load(Synth.HeldPreview(strike, hold, 0.7));
+                    _strike[f] = LoadOn(strike);
+                    _hammer[f] = LoadOn(hammer);
+                    _pull[f] = LoadOn(pull);
+                    _tap[f] = LoadOn(tap);
+                    _hold[f] = LoadOn(hold, loop: true);
+                    _hit[f] = LoadOn(hit);
+                    Get(FretIds[f]).Sample = LoadOn(Synth.HeldPreview(strike, hold, 0.7));
                 }
                 double[] rake = { 1500, 2200, 3200, 4600, 6500 };
                 float[] chord = new float[0];
                 for (int k = 0; k < rake.Length; k++)
                     chord = Synth.Overlay(chord, Synth.Noise(rake[k], 0.04, 0.0005, 0.01, 1.0, 51 + k), 0.012 * k);
-                Get("chord").Sample = CuePlayer.Load(Synth.Level(chord, 0.55));
-                Get("click").Sample = CuePlayer.Load(Synth.Noise(1200, 0.04, 0.0005, 0.008, 0.95, 52));
+                Get("chord").Sample = LoadOn(Synth.Level(chord, 0.55));
+                Get("click").Sample = LoadOn(Synth.Noise(1200, 0.04, 0.0005, 0.008, 0.95, 52));
                 // A metronome like a DAW's (user, 2026-11-29: like Ableton's), as a woodblock (user:
                 // pitched clicks were in the hit bells' range, then shrill): one
                 // dry knock, two inharmonic partials and a noise burst, gone in about 20 ms; the first beat
                 // of a bar is the higher, louder block. One knock with no glide, unlike the tap and vocal
                 // percussion double knocks.
-                Get("beat").Sample = CuePlayer.Load(Woodblock(700, 0.55, 63));
-                Get("measure").Sample = CuePlayer.Load(Woodblock(1050, 0.8, 64));
-                Get("miss").Sample = CuePlayer.Load(Synth.Overlay(Synth.Glide(240, 70, 0.32, "thud", 0.85),
+                Get("beat").Sample = LoadOn(Woodblock(700, 0.55, 63));
+                Get("measure").Sample = LoadOn(Woodblock(1050, 0.8, 64));
+                Get("miss").Sample = LoadOn(Synth.Overlay(Synth.Glide(240, 70, 0.32, "thud", 0.85),
                                                                   Synth.Noise(400, 0.12, 0.001, 0.04, 0.35, 59), 0));
-                Get("overstrum").Sample = CuePlayer.Load(Synth.Glide(260, 200, 0.07, "thud", 0.45));
-                Get("leadin").Sample = CuePlayer.Load(Shaped("hit", () => Synth.Swell(Synth.MidiToHz(sc.Tones[2]) * 2, 0.3, 0.2, 0, 0.5)));
+                Get("overstrum").Sample = LoadOn(Synth.Glide(260, 200, 0.07, "thud", 0.45));
+                Get("leadin").Sample = LoadOn(Shaped("hit", () => Synth.Swell(Synth.MidiToHz(sc.Tones[2]) * 2, 0.3, 0.2, 0, 0.5)));
                 Get("hammeron").Sample = _hammer[3];
                 Get("pulloff").Sample = _pull[3];
                 Get("tap").Sample = _tap[3];
                 Get("hit").Sample = _hit[3];
                 double endHz = Synth.MidiToHz(sc.HoldEnd), dropHz = Synth.MidiToHz(sc.Dropped);
-                Get("release").Sample = CuePlayer.Load(Synth.Sequence(new[] { endHz * 1.5, endHz }, 0.07, 0.16, 0.6, 0.5));
-                Get("dropped").Sample = CuePlayer.Load(Synth.Sequence(new[] { dropHz * 1.5, dropHz }, 0.09, 0.14, 0.9, 0.5));
-                Get("listen").Sample = CuePlayer.Load(Synth.NoiseSlide(2400, 500, 0.4, 0.4, 0.05, 0.06, 0.35, 171));
-                Get("yourturn").Sample = CuePlayer.Load(Synth.NoiseRise(500, 3200, 0.4, 0.35, 172));
-                Get("spnote").Sample = CuePlayer.Load(Synth.Sequence(new[] { top * 2, top * 3 }, 0.03, 0.10, 0, 0.22));
-                Get("spstart").Sample = CuePlayer.Load(Synth.Sequence(new[] { top, top * 1.5, top * 2, top * 3 }, 0.045, 0.14, 0.3, 0.35));
-                Get("splost").Sample = CuePlayer.Load(Synth.Glide(top * 2, top / 2, 0.35, "fall", 0.4));
+                Get("release").Sample = LoadOn(Synth.Sequence(new[] { endHz * 1.5, endHz }, 0.07, 0.16, 0.6, 0.5));
+                Get("dropped").Sample = LoadOn(Synth.Sequence(new[] { dropHz * 1.5, dropHz }, 0.09, 0.14, 0.9, 0.5));
+                Get("listen").Sample = LoadOn(Synth.NoiseSlide(2400, 500, 0.4, 0.4, 0.05, 0.06, 0.35, 171));
+                Get("yourturn").Sample = LoadOn(Synth.NoiseRise(500, 3200, 0.4, 0.35, 172));
+                Get("spnote").Sample = LoadOn(Synth.Sequence(new[] { top * 2, top * 3 }, 0.03, 0.10, 0, 0.22));
+                Get("spstart").Sample = LoadOn(Synth.Sequence(new[] { top, top * 1.5, top * 2, top * 3 }, 0.045, 0.14, 0.3, 0.35));
+                Get("splost").Sample = LoadOn(Synth.Glide(top * 2, top / 2, 0.35, "fall", 0.4));
                 var sparkle = Synth.Sequence(new[] { top * 2, top * 3, top * 4, top * 6 }, 0.04, 0.12, 0, 0.3);
                 var shimmer = Synth.Noise(8000, 0.6, 0.02, 0.3, 0.22, 147);
-                Get("spready").Sample = CuePlayer.Load(Synth.Level(Synth.Overlay(shimmer, sparkle, 0.02), 0.5));
+                Get("spready").Sample = LoadOn(Synth.Level(Synth.Overlay(shimmer, sparkle, 0.02), 0.5));
                 // The star power bar's chord: the root with the third (a major key) or the fourth (a minor key), the fifth and the octave.
                 double[] up = { top, top * Math.Pow(2, (sc.SpMinor ? 5 : 4) / 12.0), top * Math.Pow(2, 7 / 12.0), top * 2 };
                 for (int n = 1; n <= 4; n++)
                 {
                     var hz = new double[n];
                     Array.Copy(up, hz, n);
-                    _level[n] = CuePlayer.Load(Synth.Sequence(hz, 0.09, 0.12, 0.3, 0.4));
+                    _level[n] = LoadOn(Synth.Sequence(hz, 0.09, 0.12, 0.3, 0.4));
                 }
                 Get("splevel").Sample = _level[4];
                 BuildDrums(sc);
-                Get("keynote").Sample = CuePlayer.Load(Synth.HeldPreview(KeyStrike(60), KeyHold(60), 0.7));
-                Get("keygliss").Sample = CuePlayer.Load(Gliss(60, 84, 0.4));
-                Get("vocalguide").Sample = CuePlayer.Load(Guide(green - 12));
-                Get("pitchup").Sample = CuePlayer.Load(Synth.NoiseSlide(500, 2600, 0.2, 0.16, 0.004, 0.03, 0.5, 141));
-                Get("pitchdown").Sample = CuePlayer.Load(Synth.NoiseSlide(2600, 500, 0.2, 0.16, 0.004, 0.03, 0.5, 142));
+                Get("keynote").Sample = LoadOn(Synth.HeldPreview(KeyStrike(60), KeyHold(60), 0.7));
+                Get("keygliss").Sample = LoadOn(Gliss(60, 84, 0.4));
+                Get("vocalguide").Sample = LoadOn(Guide(green - 12));
+                Get("pitchup").Sample = LoadOn(Synth.NoiseSlide(500, 2600, 0.2, 0.16, 0.004, 0.03, 0.5, 141));
+                Get("pitchdown").Sample = LoadOn(Synth.NoiseSlide(2600, 500, 0.2, 0.16, 0.004, 0.03, 0.5, 142));
                 var knock = Synth.Overlay(Synth.Overlay(Synth.Noise(450, 0.09, 0.0005, 0.03, 0.7, 148),
                                                         Synth.Noise(1900, 0.08, 0.0005, 0.02, 0.9, 143), 0),
                                           Synth.Noise(5000, 0.04, 0.0005, 0.01, 0.45, 144), 0);
-                Get("vocalperc").Sample = CuePlayer.Load(Synth.Level(Synth.Overlay(knock, Synth.Noise(2600, 0.07, 0.0005, 0.02, 0.8, 149), 0.06), 0.95));
-                Get("vocaltalk").Sample = CuePlayer.Load(Synth.Overlay(Synth.Noise(800, 0.12, 0.03, 0.06, 0.35, 145),
+                Get("vocalperc").Sample = LoadOn(Synth.Level(Synth.Overlay(knock, Synth.Noise(2600, 0.07, 0.0005, 0.02, 0.8, 149), 0.06), 0.95));
+                Get("vocaltalk").Sample = LoadOn(Synth.Overlay(Synth.Noise(800, 0.12, 0.03, 0.06, 0.35, 145),
                                                                        Synth.Noise(1300, 0.12, 0.03, 0.06, 0.35, 146), 0.15));
                 // Ghost note: a breathy whisper. Accent: a short bright crack on top of the pad.
-                Get("drumghost").Sample = CuePlayer.Load(Synth.Level(Synth.Overlay(Synth.Noise(3200, 0.2, 0.03, 0.07, 0.5, 151),
+                Get("drumghost").Sample = LoadOn(Synth.Level(Synth.Overlay(Synth.Noise(3200, 0.2, 0.03, 0.07, 0.5, 151),
                                                                                   Synth.Noise(6500, 0.18, 0.03, 0.06, 0.35, 152), 0), 0.45));
-                Get("drumaccent").Sample = CuePlayer.Load(Synth.Level(Synth.Overlay(Synth.Overlay(Synth.Noise(2400, 0.07, 0.0005, 0.018, 0.9, 153),
+                Get("drumaccent").Sample = LoadOn(Synth.Level(Synth.Overlay(Synth.Overlay(Synth.Noise(2400, 0.07, 0.0005, 0.018, 0.9, 153),
                                                                                                   Synth.Noise(7000, 0.05, 0.0005, 0.012, 0.7, 154), 0),
                                                                                     Synth.Tone(1760, 0.06, 0.0005, 0.015, 0.9, 0.5), 0), 0.9));
                 _loaded = true;
@@ -417,14 +420,14 @@ namespace YargAccess.Audio
         void BuildDrums(Scale sc)
         {
             int root = sc.Tones[0];
-            Get("kick").Sample = CuePlayer.Load(Pad(root - 12, 0.9));
-            _drumHits["kick"] = CuePlayer.Load(Hit(root - 12, 120));
+            Get("kick").Sample = LoadOn(Pad(root - 12, 0.9));
+            _drumHits["kick"] = LoadOn(Hit(root - 12, 120));
             _padHz["kick"] = Synth.MidiToHz(root - 12);
             string[] pads = { "padred", "padyellow", "padblue", "padgreen", "padgreen5" };
             for (int i = 0; i < pads.Length; i++)
             {
-                Get(pads[i]).Sample = CuePlayer.Load(Pad(sc.Tones[i], 0.8));
-                _drumHits[pads[i]] = CuePlayer.Load(Hit(sc.Tones[i], 121 + i));
+                Get(pads[i]).Sample = LoadOn(Pad(sc.Tones[i], 0.8));
+                _drumHits[pads[i]] = LoadOn(Hit(sc.Tones[i], 121 + i));
                 _padHz[pads[i]] = Synth.MidiToHz(sc.Tones[i]);
             }
             string[] cyms = { "cymyellow", "cymblue", "cymgreen" };
@@ -434,17 +437,17 @@ namespace YargAccess.Audio
                 int cym = i;
                 var body = Shaped("drums", () => Synth.Tone(Synth.MidiToHz(sc.Tones[cym + 1] + 12), 0.4, 0.002, 0.14, 0.4, 0.42));
                 // Cymbal Shimmer Level scales the noise: 1 is the original level, 0 leaves only the tone.
-                Get(cyms[i]).Sample = CuePlayer.Load(level > 0 ? Synth.Overlay(body, Synth.Noise(7000, 0.12, 0.001, 0.04, 0.12 * level, 110 + i), 0) : body);
-                _drumHits[cyms[i]] = CuePlayer.Load(Hit(sc.Tones[i + 1] + 12, 126 + i));
+                Get(cyms[i]).Sample = LoadOn(level > 0 ? Synth.Overlay(body, Synth.Noise(7000, 0.12, 0.001, 0.04, 0.12 * level, 110 + i), 0) : body);
+                _drumHits[cyms[i]] = LoadOn(Hit(sc.Tones[i + 1] + 12, 126 + i));
                 _padHz[cyms[i]] = Synth.MidiToHz(sc.Tones[i + 1] + 12);
             }
-            Get("drumhitbar").Sample = CuePlayer.Load(HitBarSound("click"));
-            Get("drumleadin").Sample = CuePlayer.Load(Shaped("hit", () => Synth.Swell(Synth.MidiToHz(sc.Tones[0]) * 2, 0.3, 0.2, 0, 0.5)));
-            Get("drumroll").Sample = CuePlayer.Load(Repeat(RollLoop("padred", false), 2));
-            Get("drumswell").Sample = CuePlayer.Load(Repeat(Mix(RollLoop("padred", false), RollLoop("padblue", true)), 2));
+            Get("drumhitbar").Sample = LoadOn(HitBarSound("click"));
+            Get("drumleadin").Sample = LoadOn(Shaped("hit", () => Synth.Swell(Synth.MidiToHz(sc.Tones[0]) * 2, 0.3, 0.2, 0, 0.5)));
+            Get("drumroll").Sample = LoadOn(Repeat(RollLoop("padred", false), 2));
+            Get("drumswell").Sample = LoadOn(Repeat(Mix(RollLoop("padred", false), RollLoop("padblue", true)), 2));
             double top = Synth.MidiToHz(sc.SpRoot);
-            Get("drumfill").Sample = CuePlayer.Load(FillRise(1.2));
-            Get("drumactivator").Sample = CuePlayer.Load(Synth.Overlay(Synth.Sequence(new[] { top * 1.5, top * 2, top * 3 }, 0.035, 0.12, 0.3, 0.35),
+            Get("drumfill").Sample = LoadOn(FillRise(1.2));
+            Get("drumactivator").Sample = LoadOn(Synth.Overlay(Synth.Sequence(new[] { top * 1.5, top * 2, top * 3 }, 0.035, 0.12, 0.3, 0.35),
                                                                      Synth.Glide(top, top * 4, 0.18, "rise", 0.25), 0.1));
         }
 
@@ -492,14 +495,14 @@ namespace YargAccess.Audio
         {
             if (!EnsureLoaded()) return;
             foreach (int m in midis)
-                if (!_guides.ContainsKey(m)) _guides[m] = CuePlayer.Load(Guide(m));
+                if (!_guides.ContainsKey(m)) _guides[m] = LoadOn(Guide(m));
         }
 
         public int PlayGuide(int midi, float volume)
         {
             if (!EnsureLoaded()) return 0;
             int sample;
-            if (!_guides.TryGetValue(midi, out sample)) _guides[midi] = sample = CuePlayer.Load(Guide(midi));
+            if (!_guides.TryGetValue(midi, out sample)) _guides[midi] = sample = LoadOn(Guide(midi));
             return PlayOn(sample, 0f, volume * Get("vocalguide").Volume * MasterVolume);
         }
 
@@ -548,7 +551,7 @@ namespace YargAccess.Audio
         {
             KeySamples k;
             if (!_keys.TryGetValue(midi, out k))
-                _keys[midi] = k = new KeySamples { Strike = CuePlayer.Load(KeyStrike(midi)), Hold = CuePlayer.Load(KeyHold(midi), loop: true), Hit = CuePlayer.Load(Hit(midi, 140 + midi % 20)) };
+                _keys[midi] = k = new KeySamples { Strike = LoadOn(KeyStrike(midi)), Hold = LoadOn(KeyHold(midi), loop: true), Hit = LoadOn(Hit(midi, 140 + midi % 20)) };
             return k;
         }
 
@@ -585,7 +588,7 @@ namespace YargAccess.Audio
         public int LoadGliss(int fromMidi, int toMidi, double seconds)
         {
             if (!EnsureLoaded()) return 0;
-            int s = CuePlayer.Load(Gliss(fromMidi, toMidi, seconds));
+            int s = LoadOn(Gliss(fromMidi, toMidi, seconds));
             _glisses.Add(s);
             return s;
         }
@@ -632,7 +635,7 @@ namespace YargAccess.Audio
             if (!EnsureLoaded()) return 0;
             string key = padId + (late ? "+" : "");
             int sample;
-            if (!_rolls.TryGetValue(key, out sample)) _rolls[key] = sample = CuePlayer.Load(RollLoop(padId, late), loop: true);
+            if (!_rolls.TryGetValue(key, out sample)) _rolls[key] = sample = LoadOn(RollLoop(padId, late), loop: true);
             return FadeInOn(sample, pan, volume * Get(swell ? "drumswell" : "drumroll").Volume * MasterVolume, 20);
         }
 
@@ -648,7 +651,7 @@ namespace YargAccess.Audio
             // 50 ms steps: each length is made once, not once per fill.
             int ms = (int) Math.Round(Math.Max(0.5, Math.Min(6.0, seconds)) * 20) * 50;
             int sample;
-            if (!_fillRises.TryGetValue(ms, out sample)) _fillRises[ms] = sample = CuePlayer.Load(FillRise(ms / 1000.0));
+            if (!_fillRises.TryGetValue(ms, out sample)) _fillRises[ms] = sample = LoadOn(FillRise(ms / 1000.0));
             return PlayOn(sample, 0f, volume * Get("drumfill").Volume * MasterVolume);
         }
 
@@ -734,7 +737,7 @@ namespace YargAccess.Audio
             {
                 var data = HitBarSound(id);
                 if (delayMs > 0) data = Synth.Overlay(new float[0], data, delayMs / 1000.0);
-                _hitBar[key] = sample = CuePlayer.Load(data);
+                _hitBar[key] = sample = LoadOn(data);
             }
             var c = Get("drumhitbar");
             return PlayOn(sample, pan, volume * c.Volume * MasterVolume);
@@ -775,7 +778,7 @@ namespace YargAccess.Audio
             if (!_risers.TryGetValue(ms, out sample))
             {
                 double top = Synth.MidiToHz(_scale.SpRoot);
-                sample = CuePlayer.Load(Synth.Glide(top / 4, top, seconds, "rise", 0.3));
+                sample = LoadOn(Synth.Glide(top / 4, top, seconds, "rise", 0.3));
                 _risers[ms] = sample;
             }
             Get("sweep").Sample = sample;
@@ -816,7 +819,7 @@ namespace YargAccess.Audio
             string key = Math.Round(hz * 100) + ":" + ms;
             int sample;
             if (!_leadIns.TryGetValue(key, out sample))
-                _leadIns[key] = sample = CuePlayer.Load(Shaped("hit", () => Synth.Swell(hz, ms / 1000.0, startPct / 100.0, noisePct / 100.0, 0.5)));
+                _leadIns[key] = sample = LoadOn(Shaped("hit", () => Synth.Swell(hz, ms / 1000.0, startPct / 100.0, noisePct / 100.0, 0.5)));
             return PlayOn(sample, pan, volume * Get("leadin").Volume * MasterVolume);
         }
 
@@ -843,7 +846,7 @@ namespace YargAccess.Audio
             string key = padId + ":" + ms;
             int sample;
             if (!_drumLeadIns.TryGetValue(key, out sample))
-                _drumLeadIns[key] = sample = CuePlayer.Load(Shaped("hit", () => Synth.Swell(padHz * 2, ms / 1000.0, startPct / 100.0, noisePct / 100.0, 0.5)));
+                _drumLeadIns[key] = sample = LoadOn(Shaped("hit", () => Synth.Swell(padHz * 2, ms / 1000.0, startPct / 100.0, noisePct / 100.0, 0.5)));
             return PlayOn(sample, pan, volume * Get("drumleadin").Volume * MasterVolume);
         }
 

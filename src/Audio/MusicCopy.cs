@@ -84,6 +84,22 @@ namespace YargAccess.Audio
             catch (Exception ex) { ModLog.Warn("MusicCopy.Tick", ex); Stop(); }
         }
 
+        // For the test: the device named in the file (opened if need be), for a layer that is to play there; 0 when the test is off or the
+        // device is not found.
+        public static int TestDevice()
+        {
+            try
+            {
+                string want = Wanted();
+                if (want == "" || want == "?") return 0;
+                int dev = FindDevice(want);
+                if (dev < 0) return 0;
+                if (!Bass.Init(dev, 44100, DeviceInitFlags.Default | DeviceInitFlags.Latency, IntPtr.Zero) && Bass.LastError != Errors.Already) return 0;
+                return dev;
+            }
+            catch (Exception ex) { ModLog.Warn("MusicCopy.TestDevice", ex); return 0; }
+        }
+
         // The song is over (or the scene changed): let go of the copy.
         public static void Stop()
         {
