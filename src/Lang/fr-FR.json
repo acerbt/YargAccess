@@ -1870,5 +1870,7 @@
   "preset name": "nom du préréglage",
   "{0} to rename": "{0} pour renommer",
   "Play Mode, this run": "Mode de jeu, cette partie",
-  "The preset's own, {0}": "Celui du préréglage, {0}"
+  "The preset's own, {0}": "Celui du préréglage, {0}",
+  "Cue Output": "Sortie des repères",
+  "Main output": "Sortie principale"
 }

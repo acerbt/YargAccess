@@ -19,7 +19,7 @@ namespace YargAccess
     // YARG's own Back rebuilds the main list, and the patch below turns that into "one level back".
     public static class AccessibilityModifiers
     {
-        enum Level { None, List, Call, Key, Editor, Mode }
+        enum Level { None, List, Call, Key, Editor, Mode, Output }
 
         const BindingFlags BF = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
         static readonly Type MenuType = typeof(DifficultySelectMenu);
@@ -33,7 +33,7 @@ namespace YargAccess
         // Runs after YARG has built the main list.
         public static void AfterMainMenu(DifficultySelectMenu menu)
         {
-            if (_level == Level.Call || _level == Level.Key || _level == Level.Mode)
+            if (_level == Level.Call || _level == Level.Key || _level == Level.Mode || _level == Level.Output)
             {
                 // Back from a list of choices: to the Accessibility Modifiers list.
                 _from = _level;
@@ -90,6 +90,19 @@ namespace YargAccess
             return p != null && ListenRepeat.IsPlayerOne(p.Profile);
         }
 
+        // The Cue Output row: for a player in an audio cue mode other than player one, when more than one person is playing. Player one's
+        // cues stay on the main output for now.
+        static bool OutputOffered(DifficultySelectMenu menu)
+        {
+            var p = Here(menu);
+            if (p == null || p.Profile == null || IsOne(menu) || !AccessSettings.For(p.Profile).AudioOn) return false;
+            int humans = 0;
+            foreach (var q in YARG.Player.PlayerContainer.Players) if (q != null && q.Profile != null && !q.Profile.IsBot) humans++;
+            return humans > 1;
+        }
+
+        static string AudioDevices(YARG.Player.YargPlayer p) { return YargAccess.Audio.CueDevices.NameOf(p.Profile); }
+
         static string ModeName(string style)
         {
             switch (style)
@@ -114,6 +127,7 @@ namespace YargAccess
             var lines = new List<string>();
             var here = Here(menu);
             if (here != null) lines.Add(Loc.T("Play Mode, this run") + ": " + ModeText(here));
+            if (OutputOffered(menu)) lines.Add(Loc.T("Cue Output") + ": " + AudioDevices(here));
             if (IsOne(menu))
             {
                 if (AccessSettings.ForPlayerOne().ListenAndRepeat) lines.Add(Loc.T("Call Length") + ": " + CallText(SongModifiers.CallLength(hash)));
@@ -133,6 +147,8 @@ namespace YargAccess
                 var here = Here(menu);
                 if (here != null)
                     Create(menu, Loc.T("Play Mode, this run"), ModeText(here), _from == Level.Mode, () => ShowChoices(menu, Level.Mode));
+                if (OutputOffered(menu))
+                    Create(menu, Loc.T("Cue Output"), AudioDevices(here), _from == Level.Output, () => ShowChoices(menu, Level.Output));
                 if (IsOne(menu))
                 {
                     // Call Length stays in the list with Play What You Hear, disabled, as on the YargAccess tab.
@@ -162,7 +178,20 @@ namespace YargAccess
                 Clear(menu);
                 string hash = SongModifiers.CurrentHash;
                 bool any = false;
-                if (level == Level.Mode)
+                if (level == Level.Output)
+                {
+                    var here = Here(menu);
+                    if (here == null) return;
+                    string now = YargAccess.Audio.CueDevices.ChoiceOf(here.Profile);
+                    foreach (var d in YargAccess.Audio.CueDevices.Available(here.Profile))
+                    {
+                        string name = d.Name;
+                        bool on = string.Equals(name, now, StringComparison.OrdinalIgnoreCase);
+                        any |= on;
+                        Create(menu, null, name ?? Loc.T("Main output"), on, () => { YargAccess.Audio.CueDevices.Choose(here.Profile, name); Picked(menu, level); });
+                    }
+                }
+                else if (level == Level.Mode)
                 {
                     var here = Here(menu);
                     if (here == null) return;

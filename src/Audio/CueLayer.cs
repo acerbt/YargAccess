@@ -135,7 +135,9 @@ namespace YargAccess
                     bool has = false;
                     foreach (var l in _extra) if (ReferenceEquals(l.Owner, q)) { has = true; break; }
                     if (has) continue;
-                    var layer = new CueLayer(q, MusicCopy.TestDevice());
+                    int device = MusicCopy.TestDevice();
+                    if (device == 0) device = CueDevices.DeviceFor(q.Profile);
+                    var layer = new CueLayer(q, device);
                     _extra.Add(layer);
                     _all.Add(layer);
                     MelonLoader.MelonLogger.Msg("CueLayer: a layer for " + q.Profile.Name + " (" + q.Profile.CurrentInstrument + ")"

@@ -1870,5 +1870,7 @@
   "preset name": "nombre del preajuste",
   "{0} to rename": "{0} para renombrar",
   "Play Mode, this run": "Modo de juego, esta partida",
-  "The preset's own, {0}": "El del preajuste, {0}"
+  "The preset's own, {0}": "El del preajuste, {0}",
+  "Cue Output": "Salida de las señales",
+  "Main output": "Salida principal"
 }

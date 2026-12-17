@@ -1870,5 +1870,7 @@
   "preset name": "プリセット名",
   "{0} to rename": "{0}で名前を変更",
   "Play Mode, this run": "プレイモード、今回のみ",
-  "The preset's own, {0}": "プリセットの設定、{0}"
+  "The preset's own, {0}": "プリセットの設定、{0}",
+  "Cue Output": "キューの出力先",
+  "Main output": "メイン出力"
 }

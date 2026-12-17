@@ -1870,5 +1870,7 @@
   "preset name": "nome da predefinição",
   "{0} to rename": "{0} para renomear",
   "Play Mode, this run": "Modo de jogo, só desta vez",
-  "The preset's own, {0}": "A da predefinição, {0}"
+  "The preset's own, {0}": "A da predefinição, {0}",
+  "Cue Output": "Saída das dicas",
+  "Main output": "Saída principal"
 }

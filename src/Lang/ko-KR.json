@@ -1870,5 +1870,7 @@
   "preset name": "프리셋 이름",
   "{0} to rename": "{0}: 이름 바꾸기",
   "Play Mode, this run": "플레이 모드, 이번 플레이만",
-  "The preset's own, {0}": "프리셋 설정, {0}"
+  "The preset's own, {0}": "프리셋 설정, {0}",
+  "Cue Output": "단서 출력",
+  "Main output": "기본 출력"
 }

@@ -1870,5 +1870,7 @@
   "preset name": "nazwa ustawienia wstępnego",
   "{0} to rename": "{0}, aby zmienić nazwę",
   "Play Mode, this run": "Tryb gry, tylko w tym podejściu",
-  "The preset's own, {0}": "Z presetu, {0}"
+  "The preset's own, {0}": "Z presetu, {0}",
+  "Cue Output": "Wyjście wskazówek",
+  "Main output": "Wyjście główne"
 }
