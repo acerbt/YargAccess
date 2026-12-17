@@ -359,3 +359,14 @@ settings already go through `AccessSettings`, so the settings side is done.
 a last-cue time. Memory is the bytes once plus BASS's copy on each device that plays them (measure it). BASS calls from the game's audio
 thread versus Unity's main thread need the per-thread device bracket. `AccessSettings.Current` ("player one in a song") stays for the
 menus and for code that has no layer.
+
+## Speech backends and Prism (decided 2026-12-16)
+
+The speech layer (`Speech`) is rebuilt around Prism (ethindp/prism, MPL-2.0) in place of UniversalSpeech, and the mod wraps the library
+itself: the .NET binding (Prismatoid) lists net8.0 and net10.0, not net472, so `PrismNative` P/Invokes the native DLL as `Speech` does
+UniversalSpeech now. A backend is chosen by id (Sapi, NVDA, ...) or "best available". `Speech` keeps its public surface (`Say`,
+`Stop`, `Busy`, `History`) and gains a backend interface: `ISpeechBackend` with a Prism implementation (and the UniversalSpeech one while
+the wrapper is built). New machine setting, Menu Text Output: Automatic (best available, as now) or SAPI. In-song per-player speech is a
+separate backend: SAPI rendered to bytes, played through BASS on the player's device (see the cue layers), behind the same `Speech`
+entry. Open: the Prism C header and Windows DLL (the repo shows no release; the header is under `include/`), whether any backend can render
+to audio or choose a device (the wiki does not say), and the exact bundling terms of MPL-2.0 with the mod.
