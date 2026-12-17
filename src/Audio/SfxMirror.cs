@@ -74,36 +74,62 @@ namespace YargAccess.Audio
                     if (Handle(device, path, gen) != 0) count++;
                 }
                 MelonLogger.Msg("SfxMirror: " + count + " of " + paths.Count + " sounds ready on device " + device + " in " + sw.ElapsedMilliseconds + " ms");
+                CatchUp(device, gen);
             }
             catch (Exception ex) { ModLog.Warn("SfxMirror.Preload", ex); }
         }
 
-        // Every file YARG's audio manager has loaded as a sample channel, found by looking at its arrays of channels.
-        static List<string> AllPaths()
+        // Every sample channel YARG's audio manager holds, found by looking at its arrays of channels.
+        static List<object> Channels()
         {
-            var paths = new List<string>();
+            var items = new List<object>();
             try
             {
                 var gh = typeof(GlobalAudioHandler).GetField("_instance", BindingFlags.Static | BindingFlags.NonPublic);
                 object manager = gh != null ? gh.GetValue(null) : null;
-                if (manager == null) return paths;
+                if (manager == null) return items;
                 for (var t = manager.GetType(); t != null; t = t.BaseType)
                     foreach (var f in t.GetFields(Inst | BindingFlags.DeclaredOnly))
                     {
                         var arr = f.GetValue(manager) as IEnumerable;
                         if (arr == null || f.FieldType == typeof(string)) continue;
                         foreach (var item in arr)
-                        {
-                            if (item == null) continue;
-                            if (item is SampleChannel) Add(paths, PathOf(PathField, item));
-                            else if (item is DrumSampleChannel) Add(paths, PathOf(DrumPathField, item));
-                            else if (item is VoxSampleChannel) Add(paths, PathOf(VoxPathField, item));
-                            else if (item is MetronomeSampleChannel) { Add(paths, PathOf(HiPathField, item)); Add(paths, PathOf(LoPathField, item)); }
-                        }
+                            if (item is SampleChannel || item is DrumSampleChannel || item is VoxSampleChannel || item is MetronomeSampleChannel) items.Add(item);
                     }
             }
-            catch (Exception ex) { ModLog.Warn("SfxMirror.AllPaths", ex); }
+            catch (Exception ex) { ModLog.Warn("SfxMirror.Channels", ex); }
+            return items;
+        }
+
+        // Every file those channels were loaded from.
+        static List<string> AllPaths()
+        {
+            var paths = new List<string>();
+            foreach (var item in Channels())
+            {
+                if (item is SampleChannel) Add(paths, PathOf(PathField, item));
+                else if (item is DrumSampleChannel) Add(paths, PathOf(DrumPathField, item));
+                else if (item is VoxSampleChannel) Add(paths, PathOf(VoxPathField, item));
+                else if (item is MetronomeSampleChannel) { Add(paths, PathOf(HiPathField, item)); Add(paths, PathOf(LoPathField, item)); }
+            }
             return paths;
+        }
+
+        // Looping sounds YARG started before this device was ready (the crowd, which starts with the song) begin here now.
+        static void CatchUp(int device, int gen)
+        {
+            try
+            {
+                foreach (var item in Channels())
+                {
+                    var c = item as SampleChannel;
+                    if (c == null || gen != _generation) continue;
+                    var s = AudioHelpers.SfxSamples[(int) c.Sample];
+                    if (!s.IsPlaying || !s.CanLoop) continue;
+                    PlayAll(PathOf(PathField, c), s.Volume * GlobalAudioHandler.GetTrueVolume(SongStem.Sfx), true, 0, device);
+                }
+            }
+            catch (Exception ex) { ModLog.Warn("SfxMirror.CatchUp", ex); }
         }
 
         static void Add(List<string> list, string path) { if (!string.IsNullOrEmpty(path) && !list.Contains(path)) list.Add(path); }
@@ -146,10 +172,12 @@ namespace YargAccess.Audio
         }
 
         // Starts the file on every device. duration > 0 fades in; loop for the looping crowd sounds.
-        static void PlayAll(string path, double volume, bool loop, double duration)
+        static void PlayAll(string path, double volume, bool loop, double duration, int only = 0)
         {
             if (string.IsNullOrEmpty(path) || MusicCopy.Ended) return;
-            foreach (int device in Devices())
+            var targets = Devices();
+            if (only > 0) { targets = new List<int>(); targets.Add(only); }
+            foreach (int device in targets)
             {
                 try
                 {
@@ -348,11 +376,13 @@ namespace YargAccess.Patches
     static class SongHandOffPatch
     {
         static bool Prepare() => PatchGuard.Has(typeof(YARG.GlobalVariables), "LoadScene");
-        static void Prefix()
+        static void Prefix(YARG.SceneIndex scene)
         {
             try
             {
                 if (!YargAccess.GameplayContext.InGameplay) return;
+                // Restart, or another go at the same song: the devices and styles chosen for this run stay.
+                RunSetup.KeepForNext = scene == YARG.SceneIndex.Gameplay;
                 MusicCopy.End();
                 SfxMirror.Clear();
                 CueLayer.SilenceAll();
