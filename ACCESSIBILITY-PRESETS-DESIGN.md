@@ -499,3 +499,6 @@ Decided with Acer, 2026-12-17:
   settings, as well as by the screen reader for a player on Auto. Built: another player's layer `Speaks` when its profile is on SAPI,
   SAPI is there, and its device is not main (or main is allowed). Star power for another player already comes from that player's own
   engine. Not built: YARG's pop-ups (streaks, Hot Start, full combo) for players other than player one.
+- The Prism test file (PrismSpike, `UserData\YargAccessSpeechTest.txt`) was removed on 2026-12-17. It made its own Prism context and shut it
+  down about two seconds after start; the next SAPI line from the real speech code then crashed the game (log ended mid-menu, no error).
+  Prism is started once by `Audio\Sapi.cs` and never shut down. Do not call `prism_shutdown` anywhere else while that is in use.

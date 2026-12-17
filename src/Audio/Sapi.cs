@@ -30,7 +30,7 @@ namespace YargAccess.Audio
     // Speech the mod makes itself: Windows speech (SAPI) through Prism (https://github.com/ethindp/prism), rendered to audio and played
     // through BASS on a chosen output device. One speaker for each device, each with a thread of its own, so a line never holds up the
     // game and the backends (which are not thread safe) are never shared. prism.dll goes next to YARG.exe; without it Available is false
-    // and the callers keep using the screen reader. PrismSpike is the test this was made from.
+    // and the callers keep using the screen reader. It was made from a one-off test that was removed: a second Prism context that shut down crashed the game.
     public static class Sapi
     {
         const string DllName = "prism.dll";
