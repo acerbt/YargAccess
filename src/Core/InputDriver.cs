@@ -54,6 +54,7 @@ namespace YargAccess
             bool inGameplay = GameplayContext.InGameplay;
             if (_wasInGameplay && !inGameplay) { YargAccess.Audio.CuePlayer.LogStats("song ended"); CueLayer.ResetAll(); YargAccess.Audio.MusicCopy.Stop(); YargAccess.Audio.SfxMirror.Clear(); }
             _wasInGameplay = inGameplay;
+            PrismSpike.Tick();
             bool paused = inGameplay && GameplayContext.Paused;
             AccessSettings.Tick();
 
