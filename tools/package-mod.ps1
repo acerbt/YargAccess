@@ -23,20 +23,31 @@ foreach ($dll in @("UniversalSpeech.dll", "nvdaControllerClient.dll", "ZDSRAPI.d
 }
 Copy-Item "$PSScriptRoot\..\lib\nvdaControllerClient64.dll" "$stage\nvdaControllerClient64.dll"
 
-# Prism (MPL-2.0): lib\prism\prism.dll, with its LICENSE and NOTICE, unmodified. Optional until the DLL is in the repo.
+# Prism (MPL-2.0), unmodified, with its LICENSE and NOTICE (kept in lib\prism). The DLL is looked for in this order: the installation the
+# other speech DLLs come from ($SpeechDir), then lib\prism\prism.dll, then fetched into lib\prism (tools\fetch-prism.ps1). Optional: with no
+# DLL the package has no Prism.
 $prism = "$PSScriptRoot\..\lib\prism"
-if (-not (Test-Path "$prism\prism.dll")) {
+$prismDll = $null
+if (Test-Path (Join-Path $SpeechDir "prism.dll")) {
+    $prismDll = Join-Path $SpeechDir "prism.dll"
+    Write-Host "Prism: using the installation's prism.dll ($prismDll)"
+} elseif (Test-Path "$prism\prism.dll") {
+    $prismDll = "$prism\prism.dll"
+    Write-Host "Prism: using lib\prism\prism.dll"
+} else {
     try { & "$PSScriptRoot\fetch-prism.ps1" } catch { Write-Warning "Could not get prism.dll: $($_.Exception.Message)" }
+    if (Test-Path "$prism\prism.dll") { $prismDll = "$prism\prism.dll" }
 }
-if (Test-Path "$prism\prism.dll") {
-    Copy-Item "$prism\prism.dll" "$stage\prism.dll"
+if ($prismDll) {
+    Copy-Item $prismDll "$stage\prism.dll"
+    Write-Host ("Prism: SHA-256 " + (Get-FileHash $prismDll -Algorithm SHA256).Hash)
     New-Item -ItemType Directory "$stage\Mods\YargAccess\licenses\prism" | Out-Null
     foreach ($f in @("LICENSE", "NOTICE")) {
         if (-not (Test-Path "$prism\$f")) { throw "Prism file missing: $prism\$f (the licence and notice must ship with prism.dll)" }
         Copy-Item "$prism\$f" "$stage\Mods\YargAccess\licenses\prism\$f"
     }
 } else {
-    Write-Warning "lib\prism\prism.dll not found; this package has no Prism."
+    Write-Warning "prism.dll not found; this package has no Prism."
 }
 
 New-Item -ItemType Directory -Force $OutDir | Out-Null
