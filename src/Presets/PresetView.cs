@@ -19,6 +19,7 @@ namespace YargAccess
         public const string PresetId = "Preset";
         public const string CopyId = "PresetCopy";
         public const string DeleteId = "PresetDelete";
+        public const string RenameId = "PresetRename";
         public const string UseGlobalId = "PresetUseGlobal";
         public const string RestoreId = "PresetRestore";
         public const string ProfileChoiceId = "ProfileChoice";
@@ -30,7 +31,7 @@ namespace YargAccess
         {
             get
             {
-                var list = new List<string> { Prefix + PresetId, Prefix + CopyId, Prefix + DeleteId, Prefix + UseGlobalId };
+                var list = new List<string> { Prefix + PresetId, Prefix + CopyId, Prefix + RenameId, Prefix + DeleteId, Prefix + UseGlobalId };
                 if (PresetStore.HasGlobalBackup) list.Add(Prefix + RestoreId);
                 return list;
             }
@@ -246,6 +247,31 @@ namespace YargAccess
             _armedUntil = Time.unscaledTime + 6f;
             MenuAnnouncer.SayShown(question);
             return false;
+        }
+
+        // Rename Preset: the name is typed (NameEntry), then the file is moved to it, with the profiles that use it following.
+        public static void Rename()
+        {
+            try
+            {
+                if (!CanDelete) { MenuAnnouncer.SayShown(Loc.T("Only a preset you made can be renamed.")); return; }
+                var preset = _chosen;
+                NameEntry.Begin(Loc.T("preset name"), preset.Name, text =>
+                {
+                    try
+                    {
+                        string why;
+                        if (!PresetStore.CheckName(text, preset.Id, out why)) { MenuAnnouncer.SayShown(why); return; }
+                        var renamed = PresetStore.Rename(preset, text);
+                        if (renamed == null) { MenuAnnouncer.SayShown(Loc.T("The preset could not be renamed.")); return; }
+                        Choose(renamed.Id, false);
+                        Refreshed();
+                        MenuAnnouncer.SayShown(Loc.F("Renamed to {0}", renamed.Name));
+                    }
+                    catch (Exception ex) { ModLog.Warn("PresetView.Rename", ex); }
+                });
+            }
+            catch (Exception ex) { ModLog.Warn("PresetView.Rename", ex); }
         }
 
         // Delete Preset: pressed twice, as the file is gone for good. Profiles that used it use Global.

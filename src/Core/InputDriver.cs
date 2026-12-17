@@ -80,6 +80,7 @@ namespace YargAccess
             }
 
             if (TextEdit.Tick()) return;
+            if (NameEntry.Tick()) return;
             if (HelpList.Tick()) return;
             if (SettingsPanel.Tick()) return;
             if (KeyEditor.Tick()) return;

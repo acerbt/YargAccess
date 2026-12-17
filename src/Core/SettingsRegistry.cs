@@ -71,6 +71,7 @@ namespace YargAccess
             // The preset editor's rows above the Category row (PresetView), and the Profiles category.
             Add(new SettingDef("Preset", SettingGroup.Machine, false, SettingKind.Setting, false));
             Add(new SettingDef("PresetCopy", SettingGroup.Machine, false, SettingKind.Action, false));
+            Add(new SettingDef("PresetRename", SettingGroup.Machine, false, SettingKind.Action, false));
             Add(new SettingDef("PresetDelete", SettingGroup.Machine, false, SettingKind.Action, false));
             Add(new SettingDef("PresetUseGlobal", SettingGroup.Machine, false, SettingKind.Action, false));
             Add(new SettingDef("PresetRestore", SettingGroup.Machine, false, SettingKind.Action, false));

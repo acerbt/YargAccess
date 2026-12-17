@@ -582,6 +582,9 @@ namespace YargAccess
             AddTopAction(PresetView.CopyId, Loc.T("Copy Preset"),
                 Loc.T("Makes a new preset from the one chosen, called Copy of and its name, and chooses it. Global can be copied too: the copy holds your settings as they are now."),
                 () => Loc.F("{0} to copy", Keys.Ok), PresetView.Copy);
+            AddTopAction(PresetView.RenameId, Loc.T("Rename Preset"),
+                Loc.T("Gives the chosen preset a new name, typed on the keyboard: Enter saves and Escape cancels. Profiles that use it keep using it. Global and the built-in presets cannot be renamed."),
+                () => Loc.F("{0} to rename", Keys.Ok), PresetView.Rename);
             AddTopAction(PresetView.DeleteId, Loc.T("Delete Preset"),
                 Loc.T("Deletes the chosen preset for good: press it twice. Profiles that used it play with Global. Global and the built-in presets cannot be deleted."),
                 () => Loc.F("{0} to delete", Keys.Ok), PresetView.Delete);

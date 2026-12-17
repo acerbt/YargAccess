@@ -732,6 +732,7 @@ namespace YargAccess
                     + "Play What You Hear, the default, plays every note of the chart just before you hit it, and you play the song as charted. "
                     + "Listen and Repeat plays a few bars of the part, then you play those bars back. "
                     + "The other tutorials follow your Play Style, in their pages and in their practice."),
+                    Loc.T("A third play style, Visible Cues, is for playing by sight: the mod makes no sounds or speech in the song, and chart changes such as Reduced Note Frequency and No Holds still apply."),
                     Loc.T("In both, Beat Ticks, when it is on, follows the beat lines: a woodblock on every beat, higher and louder on the first beat of each bar.")))
                 .Page(Loc.T("Play What You Hear"),
                     Loc.T("Each note plays its sound a short time before it reaches the hit line. That time is the Look-ahead: you have {lookahead} on guitar, bass and keys, and {drumlookahead} on drums. "
@@ -785,10 +786,20 @@ namespace YargAccess
                     Loc.T("Settings on the main menu has YARG's tabs, General, Songs, Sound, Graphics and Presets, then YargAccess and All Settings. {tabs} switch tabs. "
                     + "The YargAccess tab holds the mod's own settings. Each one reads its description when you reach it. "
                     + "{adjust} change a value, {ok} turns a checkbox on or off, and every change is saved at once."))
+                .Page(Loc.T("Accessibility Presets"),
+                    J(Loc.T("An accessibility preset is a complete set of the mod's sound and speech settings, so you can keep different setups and give each profile its own. "
+                    + "Global is your settings as they stand on the YargAccess tab; it is not a file. Original YargAccess is built in: the mod's settings as the first version had them. Built-in presets cannot be changed, but you can copy one."),
+                    Loc.T("The Preset row at the top of the YargAccess tab, and of the settings that F3 opens, chooses which preset the rows below show and change. Editing a preset never changes Global. "
+                    + "Copy Preset makes a copy of what you chose, called Copy of, and chooses it. Rename Preset types a new name for a preset you made. Delete Preset removes a preset you made, and needs to be pressed twice.") + " {settingskey}"))
+                .Page(Loc.T("Using a preset"),
+                    Loc.T("To play with a preset, give it to a profile: in Profiles, open Profile Settings and change Accessibility Preset, which comes after Engine Preset, or use the Profiles group in the YargAccess settings. It starts with the next song. "
+                    + "For now the first player's preset is the one the mod plays; other players still get no accessibility sounds. "
+                    + "Use Preset as Global makes your Global settings match the preset you chose. Press it twice: Global is saved first as a backup, and Restore Global Backup, which appears once there is one, puts it back. Restoring swaps the two, so doing it again undoes it."))
                 .Page(Loc.T("Play Style and Call Length"),
                     J(Loc.T("Play Style picks Listen and Repeat or Play What You Hear; the change starts with the next song. You have {style} on. The Getting Started tutorial explains both. "
                     + "Call Length sets how many bars each Listen and Repeat pattern lasts: 1, 2 or 4, and 2 is recommended. Your turn is the same number of bars right after it. "
                     + "Duck Music During Listen makes the song quieter while a pattern plays, so its notes stand out, and Ducking Amount sets how much quieter. It is off at first."),
+                    Loc.T("A third play style, Visible Cues, is for playing by sight: the mod makes no sounds or speech in the song, and chart changes such as Reduced Note Frequency and No Holds still apply."),
                     Loc.T("Call Length applies to every song. To change it between songs, open these settings from any menu.") + " {settingskey}"))
                 .Page(Loc.T("Look-ahead"),
                     Loc.T("With Play What You Hear, each note's sound plays a little before you must hit it. Look-ahead sets how long before, on guitar, bass and keys: you have {lookahead}. "
@@ -856,7 +867,8 @@ namespace YargAccess
                 .Page(Loc.T("Profile Settings for playing"),
                     Loc.T("Each profile has its own settings: open Profile Settings on the Profiles toolbar of a connected profile. Lefty Flip mirrors the lanes for left-handed players, and the note sounds move with them. "
                     + "Engine Preset sets the hit rules: Default has a 70 millisecond window either side of each note; Casual keeps that window but forgives extra fret presses and early hammer-ons; Precision narrows the window in fast passages, down to 20 milliseconds; and Solo Taps lets solos be played without strumming. "
-                    + "Rock Meter Preset sets how quickly you fail: Casual, Easy, Normal, Hard or Unfair. Input Calibration corrects this profile's timing in milliseconds."))
+                    + "Rock Meter Preset sets how quickly you fail: Casual, Easy, Normal, Hard or Unfair. Input Calibration corrects this profile's timing in milliseconds.")
+                    + " " + Loc.T("Accessibility Preset, after Engine Preset, picks the YargAccess preset this profile plays with; the Settings tutorial explains presets."))
                 .Page(Loc.T("Settings for the picture"),
                     Loc.T("Note Speed, Highway Length, Theme, Color Profile, Camera Preset, Highway Preset and Range Disable change only what is drawn; the sounds stay the same. "
                     + "On drums, Activation picks which hit at the end of a fill turns star power on: Rightmost Note, the rightmost pad of the fill's last note, or All Notes, any pad of it. Use Cymbal Models and Open Lane Display Type change only the picture too. "
