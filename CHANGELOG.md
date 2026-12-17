@@ -4,6 +4,7 @@
 
 - Based on YargAccess 0.1.10. The mod still reports its version as 0.1.10. Nothing changes until you choose a preset: every profile starts on Global, which is your settings on the YargAccess tab as they have always been.
 - New: Accessibility Presets. A preset is a complete set of the mod's sound and speech settings, so each profile can play with its own: one for drums by ear, another for guitar with Listen and Repeat, and a third for a player who plays by sight.
+  - Why: it makes the mod more flexible, since one set of settings no longer has to suit every instrument and every player. It also works the way YARG already does, where a profile picks its own highway, rock meter and engine presets. And it is the groundwork for playing with several players and several sound outputs, where each player needs a set of settings of their own.
   - The Preset row at the top of the YargAccess tab, and of the settings F3 opens, chooses which preset the rows below show and change. Editing a preset never changes Global.
   - Global is your settings as they stand on the YargAccess tab; it is not a file. Original YargAccess is built in: the mod's settings as the first version had them. Built-in presets cannot be changed, but you can copy one.
   - Copy Preset, Rename Preset and Delete Preset. Rename is typed on a computer keyboard, so it cannot be used from a gamepad or a guitar. Delete needs two presses, and a profile that used the preset goes back to Global.
