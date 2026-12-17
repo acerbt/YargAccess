@@ -502,3 +502,11 @@ Decided with Acer, 2026-12-17:
 - The Prism test file (PrismSpike, `UserData\YargAccessSpeechTest.txt`) was removed on 2026-12-17. It made its own Prism context and shut it
   down about two seconds after start; the next SAPI line from the real speech code then crashed the game (log ended mid-menu, no error).
   Prism is started once by `Audio\Sapi.cs` and never shut down. Do not call `prism_shutdown` anywhere else while that is in use.
+
+#### Mirror timing (2026-12-17)
+
+- Late crowd loop on the second device: its sounds were loaded only after the song started, and thrown away at every song end. Now a
+  device's sounds are loaded as soon as it is picked in Cue Output (`SfxMirror.Prepare`), kept through restarts and later songs
+  (`SfxMirror.Clear` only stops them), and given back when the library is shown or a new ready menu opens (`SfxMirror.Forget`).
+- A loop that still starts late (the device was picked just before the song) begins at YARG's place in the loop: the time since YARG
+  started it, modulo the file's length.

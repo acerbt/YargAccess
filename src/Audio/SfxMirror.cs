@@ -24,6 +24,8 @@ namespace YargAccess.Audio
         static readonly Dictionary<string, int> _channels = new Dictionary<string, int>();
         static readonly Dictionary<string, long> _last = new Dictionary<string, long>();
         static readonly HashSet<int> _preloaded = new HashSet<int>();
+        // path -> when YARG started that looping sound (_clock ms), so a device that is ready late starts it at the same place in the loop.
+        static readonly Dictionary<string, long> _loopStart = new Dictionary<string, long>();
         static int _generation;
         static int _failuresLogged;
         static readonly Stopwatch _clock = Stopwatch.StartNew();
@@ -60,6 +62,19 @@ namespace YargAccess.Audio
             catch (Exception ex) { ModLog.Warn("SfxMirror.Tick", ex); }
         }
 
+        // A device was picked in the menu: load every sound on it now, so it is ready long before the song starts.
+        public static void Prepare(int device)
+        {
+            try
+            {
+                if (device <= 0) return;
+                lock (_lock) { if (!_preloaded.Add(device)) return; }
+                int gen = _generation, dev = device;
+                ThreadPool.QueueUserWorkItem(_ => Preload(dev, gen));
+            }
+            catch (Exception ex) { ModLog.Warn("SfxMirror.Prepare", ex); }
+        }
+
         static void Preload(int device, int gen)
         {
             try
@@ -70,7 +85,12 @@ namespace YargAccess.Audio
                 if (paths.Count == 0) MelonLogger.Msg("SfxMirror: YARG's audio manager listed no sample files, so nothing to load on device " + device);
                 foreach (var path in paths)
                 {
-                    if (gen != _generation) { MelonLogger.Msg("SfxMirror: preload for device " + device + " cancelled"); return; }
+                    if (gen != _generation)
+                    {
+                        MelonLogger.Msg("SfxMirror: preload for device " + device + " cancelled");
+                        lock (_lock) _preloaded.Remove(device);   // the sounds already loaded stay; the rest load next time
+                        return;
+                    }
                     if (Handle(device, path, gen) != 0) count++;
                 }
                 MelonLogger.Msg("SfxMirror: " + count + " of " + paths.Count + " sounds ready on device " + device + " in " + sw.ElapsedMilliseconds + " ms");
@@ -126,7 +146,11 @@ namespace YargAccess.Audio
                     if (c == null || gen != _generation) continue;
                     var s = AudioHelpers.SfxSamples[(int) c.Sample];
                     if (!s.IsPlaying || !s.CanLoop) continue;
-                    PlayAll(PathOf(PathField, c), s.Volume * GlobalAudioHandler.GetTrueVolume(SongStem.Sfx), true, 0, device);
+                    string path = PathOf(PathField, c);
+                    double offset = 0;
+                    long started;
+                    lock (_lock) { if (path != null && _loopStart.TryGetValue(path, out started)) offset = (_clock.ElapsedMilliseconds - started) / 1000.0; }
+                    PlayAll(path, s.Volume * GlobalAudioHandler.GetTrueVolume(SongStem.Sfx), true, 0, device, offset);
                 }
             }
             catch (Exception ex) { ModLog.Warn("SfxMirror.CatchUp", ex); }
@@ -172,7 +196,7 @@ namespace YargAccess.Audio
         }
 
         // Starts the file on every device. duration > 0 fades in; loop for the looping crowd sounds.
-        static void PlayAll(string path, double volume, bool loop, double duration, int only = 0)
+        static void PlayAll(string path, double volume, bool loop, double duration, int only = 0, double offset = 0)
         {
             if (string.IsNullOrEmpty(path) || MusicCopy.Ended) return;
             var targets = Devices();
@@ -201,6 +225,12 @@ namespace YargAccess.Audio
                         Bass.ChannelSlideAttribute(ch, ChannelAttribute.Volume, (float) volume, (int) Math.Round(duration * 1000));
                     }
                     else Bass.ChannelSetAttribute(ch, ChannelAttribute.Volume, (float) volume);
+                    if (loop && offset > 0.05)
+                    {
+                        // Started late: begin where YARG's own loop is by now, not at the start of the file.
+                        double length = Bass.ChannelBytes2Seconds(ch, Bass.ChannelGetLength(ch));
+                        if (length > 0.5) Bass.ChannelSetPosition(ch, Bass.ChannelSeconds2Bytes(ch, offset % length));
+                    }
                     Bass.ChannelPlay(ch, true);
                     lock (_lock) _channels[key] = ch;
                 }
@@ -219,7 +249,8 @@ namespace YargAccess.Audio
             }
         }
 
-        // Song over (or leaving): stop everything and give the samples back.
+        // Song over (or restarting): every mirrored sound stops. The loaded samples stay, so a restart or the next song of a setlist
+        // starts with the second device ready.
         public static void Clear()
         {
             try
@@ -228,11 +259,26 @@ namespace YargAccess.Audio
                 {
                     _generation++;
                     foreach (var ch in _channels.Values) Bass.ChannelStop(ch);
-                    foreach (var h in _samples.Values) if (h != 0) Bass.SampleFree(h);
-                    _channels.Clear(); _samples.Clear(); _last.Clear(); _preloaded.Clear();
+                    _channels.Clear(); _last.Clear(); _loopStart.Clear();
                 }
             }
             catch (Exception ex) { ModLog.Warn("SfxMirror.Clear", ex); }
+        }
+
+        // Back in the song library, or a new ready menu: nobody holds a device any more, so the samples are given back.
+        public static void Forget()
+        {
+            try
+            {
+                lock (_lock)
+                {
+                    _generation++;
+                    foreach (var ch in _channels.Values) Bass.ChannelStop(ch);
+                    foreach (var h in _samples.Values) if (h != 0) Bass.SampleFree(h);
+                    _channels.Clear(); _samples.Clear(); _last.Clear(); _preloaded.Clear(); _loopStart.Clear();
+                }
+            }
+            catch (Exception ex) { ModLog.Warn("SfxMirror.Forget", ex); }
         }
 
         // ---- called from the patches below ----
@@ -243,7 +289,9 @@ namespace YargAccess.Audio
             {
                 if (Devices().Count == 0) return;
                 var s = AudioHelpers.SfxSamples[(int) c.Sample];
-                PlayAll(PathOf(PathField, c), s.Volume * GlobalAudioHandler.GetTrueVolume(SongStem.Sfx), s.CanLoop, duration);
+                string path = PathOf(PathField, c);
+                if (s.CanLoop && path != null) lock (_lock) _loopStart[path] = _clock.ElapsedMilliseconds;
+                PlayAll(path, s.Volume * GlobalAudioHandler.GetTrueVolume(SongStem.Sfx), s.CanLoop, duration);
             }
             catch (Exception ex) { ModLog.Warn("SfxMirror.SfxPlay", ex); }
         }
@@ -253,6 +301,7 @@ namespace YargAccess.Audio
             try
             {
                 string path = PathOf(PathField, c);
+                if (path != null) lock (_lock) _loopStart.Remove(path);
                 Each(path, ch =>
                 {
                     if (duration > 0)

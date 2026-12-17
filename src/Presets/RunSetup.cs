@@ -12,6 +12,7 @@ namespace YargAccess
             try
             {
                 YargAccess.Audio.CueDevices.Reset();
+                YargAccess.Audio.SfxMirror.Forget();
                 AccessSettings.ClearRunStyles();
             }
             catch (Exception ex) { ModLog.Warn("RunSetup.Forget", ex); }

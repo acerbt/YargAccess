@@ -36,7 +36,11 @@ namespace YargAccess.Audio
 
         public static void Choose(YargProfile profile, string deviceName)
         {
-            if (profile != null) _choice[profile.Id] = deviceName ?? "";
+            if (profile == null) return;
+            _choice[profile.Id] = deviceName ?? "";
+            // The device is ready for the song's sounds before the song starts.
+            try { int id = DeviceFor(profile); if (id > 0) SfxMirror.Prepare(id); }
+            catch (Exception ex) { ModLog.Warn("CueDevices.Choose", ex); }
         }
 
         // Every output device Windows has, as BASS counts them (the entry named Default is the main output, so it is left out).
