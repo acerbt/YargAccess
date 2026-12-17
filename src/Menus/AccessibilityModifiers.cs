@@ -48,11 +48,13 @@ namespace YargAccess
 
             var group = Group(menu);
             var here = Here(menu);
+            // Everyone but player one starts on Visible Cues until they pick a cue output (which gives them their own style back).
+            if (!IsOne(menu) && OutputShown(menu)) AccessSettings.DefaultToVisible(here.Profile);
             int modeIndex = AddMainItem(menu, Loc.T("Play Style, this run"), ModeText(here), () => ShowChoices(menu, Level.Mode));
             int outIndex = -1;
             if (OutputShown(menu))
             {
-                if (AccessSettings.For(here.Profile).AudioOn)
+                if (AccessSettings.For(here.Profile).AudioOn || AccessSettings.RunStyleIsAuto(here.Profile))
                     outIndex = AddMainItem(menu, Loc.T("Cue Output"), AudioDevices(here), () => ShowChoices(menu, Level.Output));
                 else
                 {
@@ -128,7 +130,11 @@ namespace YargAccess
             return humans > 1;
         }
 
-        static string AudioDevices(YARG.Player.YargPlayer p) { return YargAccess.Audio.CueDevices.NameOf(p.Profile); }
+        static string AudioDevices(YARG.Player.YargPlayer p)
+        {
+            if (AccessSettings.RunStyleIsAuto(p.Profile)) return Loc.T("Please select a device, or use Visible Cues");
+            return YargAccess.Audio.CueDevices.NameOf(p.Profile);
+        }
 
         static string ModeName(string style)
         {
@@ -207,7 +213,13 @@ namespace YargAccess
                         string name = d.Name;
                         bool on = YargAccess.Audio.CueDevices.IsCurrent(here.Profile, d);
                         any |= on;
-                        Create(menu, null, name ?? Loc.T("Main output"), on, () => { YargAccess.Audio.CueDevices.Choose(here.Profile, name); ToMain(menu); });
+                        Create(menu, null, name ?? Loc.T("Main output"), on, () =>
+                        {
+                            YargAccess.Audio.CueDevices.Choose(here.Profile, name);
+                            // A device is the answer to "select or use Visible Cues": back to the style of their profile.
+                            if (AccessSettings.RunStyleIsAuto(here.Profile)) AccessSettings.SetRunStyle(here.Profile, null);
+                            ToMain(menu);
+                        });
                     }
                 }
                 else if (level == Level.Mode)

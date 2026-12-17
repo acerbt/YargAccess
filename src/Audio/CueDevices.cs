@@ -103,7 +103,8 @@ namespace YargAccess.Audio
         {
             Assignment a;
             if (profile != null && Assignments().TryGetValue(profile.Id, out a)) return a;
-            return new Assignment { Kind = Kind.Main };
+            // Not in an audio cue mode (Visible Cues, a bot): no device.
+            return new Assignment { Kind = Kind.Unset };
         }
 
         // What this player can pick: the main output unless another player holds it, then every device no other player holds. The

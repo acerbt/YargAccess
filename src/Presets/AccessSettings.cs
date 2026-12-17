@@ -138,9 +138,27 @@ namespace YargAccess
             return profile != null && _runStyle.TryGetValue(profile.Id, out style) ? style : null;
         }
 
+        // A run style the mod set as a default (Visible Cues for a player who has not chosen a cue output), not one the player picked.
+        static readonly HashSet<Guid> _runAuto = new HashSet<Guid>();
+        // Players who have had their default, so a later pick of the preset's own style sticks.
+        static readonly HashSet<Guid> _runDefaulted = new HashSet<Guid>();
+
+        public static bool RunStyleIsAuto(YargProfile profile) { return profile != null && _runAuto.Contains(profile.Id); }
+
+        // Gives a player other than player one Visible Cues for this run, once, until they pick a cue output. False when it did nothing.
+        public static bool DefaultToVisible(YargProfile profile)
+        {
+            if (profile == null || _runDefaulted.Contains(profile.Id) || _runStyle.ContainsKey(profile.Id) || !For(profile).AudioOn) return false;
+            _runDefaulted.Add(profile.Id);
+            SetRunStyle(profile, "visible");
+            _runAuto.Add(profile.Id);
+            return true;
+        }
+
         public static void SetRunStyle(YargProfile profile, string style)
         {
             if (profile == null) return;
+            _runAuto.Remove(profile.Id);
             if (style == null) _runStyle.Remove(profile.Id); else _runStyle[profile.Id] = style;
             _derived.Clear();
             _frame = -1;
@@ -149,6 +167,8 @@ namespace YargAccess
 
         public static void ClearRunStyles()
         {
+            _runDefaulted.Clear();
+            _runAuto.Clear();
             if (_runStyle.Count == 0) return;
             _runStyle.Clear();
             _derived.Clear();
