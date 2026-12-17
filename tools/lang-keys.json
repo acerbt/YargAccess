@@ -1059,7 +1059,7 @@
     "Settings kept for this song: its call length for Listen and Repeat, the key of its note sounds, and its key changes.",
     "Settings on the main menu has YARG\u0027s tabs, General, Songs, Sound, Graphics and Presets, then YargAccess and All Settings. {tabs} switch tabs. The YargAccess tab holds the mod\u0027s own settings. Each one reads its description when you reach it. {adjust} change a value, {ok} turns a checkbox on or off, and every change is saved at once.",
     "Several controls responded. Choose the one to bind, {0} to move, {1} to bind, {2} to cancel.",
-    "Several players can play one song together on one computer, each with their own profile and device. Their scores add up to a band score, and each player\u0027s star power raises the score of the others too. Every player who plays with audio cues gets their own sounds, their own preset and, if they like, their own headphones: the Playing Together tutorial explains how. A bot gets no sounds, so with you on guitar and a bot on drums, you hear only the guitar sounds.",
+    "Several players can play one song together on one computer, each with their own profile and device. Their scores add up to a band score, and each player\u0027s star power raises the score of the others too. Every player who plays with audio cues gets their own sounds and preset, and needs an audio output of their own, such as headphones, because two players never share one: the Playing Together tutorial explains how. A player with no output of their own plays on Visible Cues, which makes no sounds. A bot gets no sounds, so with you on guitar and a bot on drums, you hear only the guitar sounds.",
     "Share",
     "Shared Volumes",
     "Shows hand position markers on the highway. Visual only.",

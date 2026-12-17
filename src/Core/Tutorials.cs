@@ -773,7 +773,7 @@ namespace YargAccess
                     + "After the song the score screen reads your results."))
                 .Page(Loc.T("Playing with others"),
                     Loc.T("Several players can play one song together on one computer, each with their own profile and device. Their scores add up to a band score, and each player's star power raises the score of the others too. "
-                    + "Every player who plays with audio cues gets their own sounds, their own preset and, if they like, their own headphones: the Playing Together tutorial explains how. "
+                    + "Every player who plays with audio cues gets their own sounds and preset, and needs an audio output of their own, such as headphones, because two players never share one: the Playing Together tutorial explains how. A player with no output of their own plays on Visible Cues, which makes no sounds. "
                     + "A bot gets no sounds, so with you on guitar and a bot on drums, you hear only the guitar sounds."))
                 .Page(Loc.T("Bots and profile options"),
                     Loc.T("A bot plays a part by itself; Add Bot in Profiles makes one. When only bots play, the first bot gets the note sounds, so a bot alone lets you listen to a whole part. "
