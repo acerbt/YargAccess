@@ -10,6 +10,48 @@ namespace YargAccess.Audio
 
         const int MaxPolyphony = 16;
 
+        // What is loaded now, so the memory plan for per-player sound sets rests on a number. Bytes are the
+        // samples' PCM data (16-bit mono), which is what BASS keeps for each one on the device that loaded it.
+        static readonly object _statsLock = new object();
+        static readonly System.Collections.Generic.Dictionary<int, int> _live = new System.Collections.Generic.Dictionary<int, int>();
+        static long _liveBytes, _peakBytes;
+        static int _peakCount;
+
+        static void Track(int handle, int bytes)
+        {
+            if (handle == 0) return;
+            lock (_statsLock)
+            {
+                int old;
+                if (_live.TryGetValue(handle, out old)) _liveBytes -= old;
+                _live[handle] = bytes;
+                _liveBytes += bytes;
+                if (_liveBytes > _peakBytes) _peakBytes = _liveBytes;
+                if (_live.Count > _peakCount) _peakCount = _live.Count;
+            }
+        }
+
+        static void Untrack(int handle)
+        {
+            lock (_statsLock)
+            {
+                int old;
+                if (_live.TryGetValue(handle, out old)) { _liveBytes -= old; _live.Remove(handle); }
+            }
+        }
+
+        // One line in the MelonLoader log: how many cue samples are loaded and their size, now and at the most so far.
+        public static void LogStats(string when)
+        {
+            try
+            {
+                int n, peakN; long b, peakB;
+                lock (_statsLock) { n = _live.Count; b = _liveBytes; peakN = _peakCount; peakB = _peakBytes; }
+                MelonLogger.Msg("Cue samples (" + when + "): " + n + " loaded, " + (b / 1024) + " KB; most so far " + peakN + ", " + (peakB / 1024) + " KB");
+            }
+            catch (Exception ex) { ModLog.Warn("CuePlayer.LogStats", ex); }
+        }
+
         public static bool Ready
         {
             get
@@ -27,6 +69,7 @@ namespace YargAccess.Audio
                 var wav = BuildSineWav(frequencyHz, seconds, amplitude);
                 int handle = Bass.SampleLoad(wav, 0, wav.Length, MaxPolyphony, BassFlags.Default);
                 if (handle == 0) MelonLogger.Warning("CuePlayer.CreateTone: SampleLoad failed - " + Bass.LastError);
+                Track(handle, wav.Length - 44);
                 return handle;
             }
             catch (Exception ex)
@@ -96,13 +139,13 @@ namespace YargAccess.Audio
             int sample = CreateTone(frequencyHz, seconds);
             if (sample == 0) return false;
             bool ok = Play(sample, pan, volume) != 0;
-            try { Bass.SampleFree(sample); } catch { }
+            Free(sample);
             return ok;
         }
 
         public static void Free(int sampleHandle)
         {
-            try { if (sampleHandle != 0) Bass.SampleFree(sampleHandle); } catch { }
+            try { if (sampleHandle != 0) { Bass.SampleFree(sampleHandle); Untrack(sampleHandle); } } catch { }
         }
 
         static float Clamp(float v, float lo, float hi) => v < lo ? lo : (v > hi ? hi : v);
@@ -164,6 +207,7 @@ namespace YargAccess.Audio
                 }
                 int handle = Bass.SampleLoad(buf, 0, buf.Length, MaxPolyphony, loop ? BassFlags.Loop : BassFlags.Default);
                 if (handle == 0) MelonLogger.Warning("CuePlayer.Load: SampleLoad failed - " + Bass.LastError);
+                Track(handle, dataBytes);
                 return handle;
             }
             catch (Exception ex)

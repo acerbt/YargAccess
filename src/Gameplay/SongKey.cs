@@ -116,6 +116,7 @@ namespace YargAccess
             foreach (var sg in _segments) ids.Add(sg.Bank);
             CueBank.SetBank(_segments[0].Bank);
             CueBank.Prepare(ids);
+            YargAccess.Audio.CuePlayer.LogStats("song start, keys prepared");
             _index = 0;
             return _name;
         }

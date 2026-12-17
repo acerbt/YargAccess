@@ -40,6 +40,8 @@ namespace YargAccess
             _navHooked = nav;
         }
 
+        static bool _wasInGameplay;
+
         public static void Tick()
         {
             HookNavigator();
@@ -50,6 +52,8 @@ namespace YargAccess
             SettingsPanel.TickRelease();
 
             bool inGameplay = GameplayContext.InGameplay;
+            if (_wasInGameplay && !inGameplay) YargAccess.Audio.CuePlayer.LogStats("song ended");
+            _wasInGameplay = inGameplay;
             bool paused = inGameplay && GameplayContext.Paused;
             AccessSettings.Tick();
 
