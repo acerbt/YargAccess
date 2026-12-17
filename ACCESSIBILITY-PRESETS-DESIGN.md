@@ -321,9 +321,13 @@ settings already go through `AccessSettings`, so the settings side is done.
 - `CueDevice`: one BASS output. The main one is the device YARG opened (the mod never calls `Bass.Init` for it). Any other is opened by the
   mod with `Bass.Init(id)` and freed when no layer uses it. `Bass.CurrentDevice` belongs to the calling thread, so every call that loads or
   plays brackets `device.Use()`. Samples and the channels made from them live on the device that loaded them, so a sample set cannot move.
-- `CueBank` becomes an instance: one per (device, sound design). The sound design is the part of `AccessSettings` that changes the samples
-  (waves, note decay, glide, shimmer, loudness balance, mono, key mode, lead-in shapes). Layers with the same design on the same device
-  share a bank, so a table of four players on Main output with the same preset costs one bank.
+- Sound data and device handles are split (Acer, 2026-12-16). `SoundSet`: the WAV bytes of every sound, made once by `Synth` for one
+  sound design, with no device involved. The sound design is the part of `AccessSettings` that changes the samples (waves, note decay,
+  glide, shimmer, loudness balance, mono, key mode, lead-in shapes); layers with the same design share one `SoundSet`. `DeviceSamples`:
+  one table per `CueDevice`, from sound id to BASS handle, filled the first time that device plays the sound by `SampleLoad` of the
+  set's bytes with that device current. A second device costs a fast load of bytes already in memory, not a second synthesis, and only
+  the sounds its layers use. A change to the sound design makes a new `SoundSet` once; the handles of the old one are freed on every
+  device and reloaded on demand. `CueBank` (today one static class doing both) becomes these two plus the play functions on the layer.
 - `CueLayer`: one player's cues. It holds that player's `AccessSettings` (`For(profile)`), a bank, and one instance of each handler it needs
   for the player's instrument: the five-fret, drum, pro keys or vocal handler, beat ticks and the speech helpers. The handlers' static fields
   become instance fields; their engine event handlers (`OnHit`, `OnMiss`, ...) subscribe per layer.
@@ -342,6 +346,6 @@ settings already go through `AccessSettings`, so the settings side is done.
    per-player Cue output row, the claim rules and pause on device loss as designed above.
 
 **Risks.** Event subscription per layer must be undone per layer (the handlers' `Detach`). Two layers must not share a hold's channel or
-a last-cue time. A bank per device multiplies sample memory (measure before sharing rules are final). BASS calls from the game's audio
+a last-cue time. Memory is the bytes once plus BASS's copy on each device that plays them (measure it). BASS calls from the game's audio
 thread versus Unity's main thread need the per-thread device bracket. `AccessSettings.Current` ("player one in a song") stays for the
 menus and for code that has no layer.
