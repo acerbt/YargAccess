@@ -26,6 +26,9 @@ namespace YargAccess.Audio
         static readonly HashSet<int> _preloaded = new HashSet<int>();
         // path -> when YARG started that looping sound (_clock ms), so a device that is ready late starts it at the same place in the loop.
         static readonly Dictionary<string, long> _loopStart = new Dictionary<string, long>();
+        // Devices whose sounds are all loaded, and devices already caught up with this song's loops.
+        static readonly HashSet<int> _ready = new HashSet<int>();
+        static readonly HashSet<int> _caught = new HashSet<int>();
         static int _generation;
         static int _failuresLogged;
         static readonly Stopwatch _clock = Stopwatch.StartNew();
@@ -54,6 +57,10 @@ namespace YargAccess.Audio
                 if (MusicCopy.Ended) return;
                 foreach (int device in Devices())
                 {
+                    bool catchUp;
+                    lock (_lock) catchUp = _ready.Contains(device) && _caught.Add(device);
+                    // The crowd starts with the song, before this device has a layer: start it here, once the layer is there.
+                    if (catchUp) CatchUp(device, _generation);
                     lock (_lock) { if (!_preloaded.Add(device)) continue; }
                     int gen = _generation, dev = device;
                     ThreadPool.QueueUserWorkItem(_ => Preload(dev, gen));
@@ -88,11 +95,12 @@ namespace YargAccess.Audio
                     if (gen != _generation)
                     {
                         MelonLogger.Msg("SfxMirror: preload for device " + device + " cancelled");
-                        lock (_lock) _preloaded.Remove(device);   // the sounds already loaded stay; the rest load next time
+                        lock (_lock) { _preloaded.Remove(device); _ready.Remove(device); }   // the sounds already loaded stay; the rest load next time
                         return;
                     }
                     if (Handle(device, path, gen) != 0) count++;
                 }
+                lock (_lock) { if (gen == _generation) _ready.Add(device); }
                 MelonLogger.Msg("SfxMirror: " + count + " of " + paths.Count + " sounds ready on device " + device + " in " + sw.ElapsedMilliseconds + " ms");
                 CatchUp(device, gen);
             }
@@ -271,7 +279,7 @@ namespace YargAccess.Audio
                 {
                     _generation++;
                     foreach (var ch in _channels.Values) Bass.ChannelStop(ch);
-                    _channels.Clear(); _last.Clear(); _loopStart.Clear();
+                    _channels.Clear(); _last.Clear(); _loopStart.Clear(); _caught.Clear();
                 }
             }
             catch (Exception ex) { ModLog.Warn("SfxMirror.Clear", ex); }
@@ -287,7 +295,7 @@ namespace YargAccess.Audio
                     _generation++;
                     foreach (var ch in _channels.Values) Bass.ChannelStop(ch);
                     foreach (var h in _samples.Values) if (h != 0) Bass.SampleFree(h);
-                    _channels.Clear(); _samples.Clear(); _last.Clear(); _preloaded.Clear(); _loopStart.Clear();
+                    _channels.Clear(); _samples.Clear(); _last.Clear(); _preloaded.Clear(); _loopStart.Clear(); _ready.Clear(); _caught.Clear();
                 }
             }
             catch (Exception ex) { ModLog.Warn("SfxMirror.Forget", ex); }
