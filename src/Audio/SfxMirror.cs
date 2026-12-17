@@ -18,7 +18,7 @@ namespace YargAccess.Audio
     public static class SfxMirror
     {
         static readonly object _lock = new object();
-        // "device|path" -> BASS sample handle (-1 when it would not load).
+        // "device|path" -> BASS sample handle (0 when it would not load; a valid handle can be negative, so only 0 means failure).
         static readonly Dictionary<string, int> _samples = new Dictionary<string, int>();
         // "device|path" -> the channel last started, for stop, pause and resume.
         static readonly Dictionary<string, int> _channels = new Dictionary<string, int>();
@@ -71,7 +71,7 @@ namespace YargAccess.Audio
                 foreach (var path in paths)
                 {
                     if (gen != _generation) { MelonLogger.Msg("SfxMirror: preload for device " + device + " cancelled"); return; }
-                    if (Handle(device, path, gen) > 0) count++;
+                    if (Handle(device, path, gen) != 0) count++;
                 }
                 MelonLogger.Msg("SfxMirror: " + count + " of " + paths.Count + " sounds ready on device " + device + " in " + sw.ElapsedMilliseconds + " ms");
             }
@@ -140,8 +140,8 @@ namespace YargAccess.Audio
                 }
                 int existing;
                 if (_samples.TryGetValue(key, out existing)) { if (handle != 0) Bass.SampleFree(handle); return existing; }
-                _samples[key] = handle != 0 ? handle : -1;
-                return handle != 0 ? handle : -1;
+                _samples[key] = handle;
+                return handle;
             }
         }
 
@@ -163,7 +163,7 @@ namespace YargAccess.Audio
                         _last[key] = now;
                     }
                     int handle = Handle(device, path, _generation);
-                    if (handle <= 0) continue;
+                    if (handle == 0) continue;
                     int ch = Bass.SampleGetChannel(handle);
                     if (ch == 0) continue;
                     if (loop) Bass.ChannelAddFlag(ch, BassFlags.Loop); else Bass.ChannelRemoveFlag(ch, BassFlags.Loop);
@@ -200,7 +200,7 @@ namespace YargAccess.Audio
                 {
                     _generation++;
                     foreach (var ch in _channels.Values) Bass.ChannelStop(ch);
-                    foreach (var h in _samples.Values) if (h > 0) Bass.SampleFree(h);
+                    foreach (var h in _samples.Values) if (h != 0) Bass.SampleFree(h);
                     _channels.Clear(); _samples.Clear(); _last.Clear(); _preloaded.Clear();
                 }
             }
