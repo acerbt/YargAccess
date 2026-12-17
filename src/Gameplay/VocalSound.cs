@@ -272,19 +272,19 @@ namespace YargAccess
             _phrases++;
             if (!fullPoints) return;
             _phrasesHit++;
-            CueBank.Play("hit", 0.9f);
+            if (AccessSettings.NoteSoundsOn) CueBank.Play("hit", 0.9f);
         }
 
         static void OnNoteHit(int index, VocalNote note)
         {
             if (_gm == null || _gm.Paused || note == null || !note.IsPercussion) return;
-            CueBank.Play("hit", 0.9f);
+            if (AccessSettings.NoteSoundsOn) CueBank.Play("hit", 0.9f);
         }
 
         static void OnNoteMissed(int index, VocalNote note)
         {
             if (_gm == null || _gm.Paused || note == null || !note.IsPercussion) return;
-            CueBank.Play("miss", 0.9f);
+            if (AccessSettings.NoteSoundsOn) CueBank.Play("miss", 0.9f);
         }
 
         static void Sparkle(Note n)
@@ -304,7 +304,7 @@ namespace YargAccess
         static void OnStarPhraseMissed(VocalNote note)
         {
             if (_gm == null || _gm.Paused) return;
-            CueBank.Play("splost", 0.6f);
+            if (AccessSettings.Current.AudioOn) CueBank.Play("splost", 0.6f);
         }
 
         public static bool Active => _player != null && _player && !_player.Player.Profile.IsBot;

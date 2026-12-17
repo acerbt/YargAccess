@@ -14,7 +14,7 @@ namespace YargAccess
             float now = Time.unscaledTime;
             if (now - _readyAt < 1f) return;
             _readyAt = now;
-            Audio.CueBank.Play("spready", 0.8f);
+            if (AccessSettings.Current.AudioOn) Audio.CueBank.Play("spready", 0.8f);
         }
 
         public static void OnStatus(bool active)

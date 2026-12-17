@@ -463,7 +463,7 @@ namespace YargAccess
         static void OnPhraseMissed(ProKeysNote note)
         {
             if (_gm == null || _gm.Paused) return;
-            CueBank.Play("splost", 0.6f);
+            if (AccessSettings.Current.AudioOn) CueBank.Play("splost", 0.6f);
         }
 
         static void OnSustainEnd(ProKeysNote note, double timeEnded, bool finished)

@@ -595,7 +595,7 @@ namespace YargAccess
         static void OnPhraseMissed(GuitarNote note)
         {
             if (_gm == null || _gm.Paused) return;
-            CueBank.Play("splost", 0.6f);
+            if (AccessSettings.Current.AudioOn) CueBank.Play("splost", 0.6f);
         }
 
         static void OnSustainEnd(GuitarNote note, double timeEnded, bool finished)

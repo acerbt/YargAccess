@@ -590,7 +590,7 @@ namespace YargAccess
             {
                 double off = GameplayContext.JudgeTime(_gm, _player) - note.Time;
                 _hits++; _offsetSum += off; _absOffsetSum += Math.Abs(off);
-                CueBank.PlayDrumHit(SoundOf(note.Pad), PanOf(note.Pad), 0.9f);
+                if (AccessSettings.NoteSoundsOn) CueBank.PlayDrumHit(SoundOf(note.Pad), PanOf(note.Pad), 0.9f);
             }
             catch { }
         }
@@ -602,7 +602,7 @@ namespace YargAccess
             float now = Time.unscaledTime;
             if (now - _missAt < 0.06f) return;
             _missAt = now;
-            CueBank.Play("miss", 0.9f);
+            if (AccessSettings.NoteSoundsOn) CueBank.Play("miss", 0.9f);
         }
 
         static void OnPad(DrumsAction action, bool noteWasHit, bool bonus, bool overhitInLane, DrumNoteType type, float velocity)
@@ -631,6 +631,7 @@ namespace YargAccess
                 }
             }
             catch { }
+            if (!AccessSettings.NoteSoundsOn) return;
             CueBank.Play("overstrum", 0.5f);
             CueBank.PlayDrum(SoundOf(pad), PanOf(pad), 0.35f);
         }
@@ -651,7 +652,7 @@ namespace YargAccess
         static void OnPhraseMissed(DrumNote note)
         {
             if (_gm == null || _gm.Paused) return;
-            CueBank.Play("splost", 0.6f);
+            if (AccessSettings.Current.AudioOn) CueBank.Play("splost", 0.6f);
         }
     }
 }
