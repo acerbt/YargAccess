@@ -14,6 +14,7 @@
 - New: Visible Cues, a third Play Style, for playing by sight. It turns off everything the mod presents by sound or speech in the song for that player: note, hit and miss sounds, the hit bar, lane lead-ins, beat ticks, pitch guide, star power sounds and in-song speech. Chart changes such as Reduced Note Frequency, No Simultaneous Notes and No Holds still apply. Menus and the screen reader are not affected.
 - The tutorials have new pages: Accessibility Presets and Using a preset in the Settings tutorial, and a line about Accessibility Preset in the Profile Settings page.
 - New text is translated into the eight languages. The translations have not been reviewed by native speakers.
+- The contributing guide and read me now name this fork's repositories, `acerbt/YargAccess` and `acerbt/YargAccessLauncher`, as where changes are sent. Acer decides on each pull request here, and may ask questions before accepting one. Michael Johann's originals are named as separate projects with their own rules.
 - Not in this build: playing with presets for players two and beyond, and choosing a preset for a chart preview in the launcher (the preview follows Global).
 
 12/14/2026 (0.1.10.2, the build from the acerbt/YargAccess fork):

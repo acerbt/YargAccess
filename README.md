@@ -6,7 +6,8 @@ just before you need to hit it. Five-fret guitar and bass, drums, pro keys and v
 
 You don't have to set any of this up by hand. The YARG Access launcher installs YARG, MelonLoader,
 the mod and its speech files, keeps them up to date, and downloads songs for you. This read me
-covers both. The mod's code is in `MichaelJohann1/YargAccess` and the launcher's in
+covers both. The mod's code is in `acerbt/YargAccess` and the launcher's in
+`acerbt/YargAccessLauncher`, Acer's builds of Michael Johann's `MichaelJohann1/YargAccess` and
 `MichaelJohann1/YargAccessLauncher`.
 
 ## About this fork

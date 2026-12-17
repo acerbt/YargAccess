@@ -3,30 +3,38 @@
 Thanks for wanting to help. This guide covers what you need to run the mod and the launcher, how
 to build both from source, and how to send a change.
 
-The project lives in two repositories: the mod in `MichaelJohann1/YargAccess` and the launcher in
-`MichaelJohann1/YargAccessLauncher`.
+This is Acer's build of the project, which lives in two repositories: the mod in `acerbt/YargAccess`
+and the launcher in `acerbt/YargAccessLauncher`. They are forks of Michael Johann's originals,
+`MichaelJohann1/YargAccess` and `MichaelJohann1/YargAccessLauncher`, which are separate projects
+with their own maintainer and their own rules. A change for this build goes to the repositories here;
+if you want a change in the originals, read how that project takes changes and send it there.
 
 ## How changes are accepted
 
 Every change has to come as a pull request from your own fork:
 
-1. Fork the repository on GitHub (the mod or the launcher, whichever you are changing).
+1. Fork the repository on GitHub (`acerbt/YargAccess` or `acerbt/YargAccessLauncher`, whichever you
+   are changing).
 2. Make your change in your fork, on a branch of its own.
-3. Open a pull request from that branch to this repository.
+3. Open a pull request from that branch to this repository, to its `acer-build` branch for the mod or
+   `acer-launcher` for the launcher.
 
 A change sent any other way will not be reviewed or accepted, whether that is a patch file, a zip,
 code pasted into Discord or an email. Both projects are under the GNU General Public License
 version 3, and a fork plus a pull request keeps every change public, under that licence, with its
 author and its history attached.
 
-The maintainer decides on each pull request case by case, and has the right to reject or change any
-pull request as they see fit. A change that builds, passes its tests and follows this guide can
-still be turned down, or changed before it is merged.
+Acer, who maintains this build, decides on each pull request case by case, and may accept it, change
+it or turn it down. Expect questions first: what the change is for, how it sounds, and how it fits with
+the settings already there. Questions are not a refusal; most changes are settled in that conversation.
+A change that builds, passes its tests and follows this guide can still be turned down, or changed
+before it is merged, and the reason will be given.
 
 In the pull request, say what the change does, why, and how you tested it. Say which screen reader
 you used and what you heard: most of this project is about what gets spoken and played, and a
 change that builds cleanly can still sound wrong. If you aren't sure an idea fits, email
-jacerbt@gmail.com or open an issue on this repository before you start.
+jacerbt@gmail.com or open an issue on this repository before you start. A new built-in preset is
+proposed the same way, in an issue: see `PRESET-PROPOSALS.md`.
 
 ## What you need
 
