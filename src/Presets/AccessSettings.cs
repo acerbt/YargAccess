@@ -35,6 +35,16 @@ namespace YargAccess
 
         public bool IsGlobal { get { return _live != null; } }
 
+        // Set on a copy that plays in another mode for this run (see SetRunStyle); null on every other snapshot.
+        readonly string _playStyle;
+
+        // A copy of another snapshot with one different Play Style. It shares the other's values, Global's live ones included.
+        AccessSettings(AccessSettings basis, string playStyle)
+        {
+            Id = basis.Id; _live = basis._live; _bools = basis._bools; _floats = basis._floats; _strings = basis._strings;
+            _playStyle = playStyle;
+        }
+
         AccessSettings(string id, Dictionary<string, ISettingType> live)
         {
             Id = id; _live = live;
@@ -101,7 +111,49 @@ namespace YargAccess
             if (_byProfile.TryGetValue(profile.Id, out s)) return s;
             s = ForId(ProfilePresets.PresetIdFor(profile.Id));
             _byProfile[profile.Id] = s;
-            return s;
+            return Run(profile.Id, s);
+        }
+
+        // ---- Play Mode for this run ---------------------------------------------------------------------------------------
+        // A player can play one run in another mode (audio cues or Visible Cues) without changing their preset: a sighted family
+        // member on a blind player's profile, say. Kept in memory only, per profile, and cleared when the song ends.
+
+        static readonly Dictionary<Guid, string> _runStyle = new Dictionary<Guid, string>();
+        static readonly Dictionary<string, AccessSettings> _derived = new Dictionary<string, AccessSettings>(StringComparer.Ordinal);
+
+        static AccessSettings Run(Guid id, AccessSettings basis)
+        {
+            string style;
+            if (_runStyle.Count == 0 || !_runStyle.TryGetValue(id, out style)) return basis;
+            AccessSettings d;
+            string key = basis.Id + "|" + style;
+            if (!_derived.TryGetValue(key, out d)) _derived[key] = d = new AccessSettings(basis, style);
+            return d;
+        }
+
+        // The mode this profile plays in for this run only ("repeat", "hear" or "visible"), or null for its preset's own.
+        public static string RunStyle(YargProfile profile)
+        {
+            string style;
+            return profile != null && _runStyle.TryGetValue(profile.Id, out style) ? style : null;
+        }
+
+        public static void SetRunStyle(YargProfile profile, string style)
+        {
+            if (profile == null) return;
+            if (style == null) _runStyle.Remove(profile.Id); else _runStyle[profile.Id] = style;
+            _derived.Clear();
+            _frame = -1;
+            _oneFrame = -1;
+        }
+
+        public static void ClearRunStyles()
+        {
+            if (_runStyle.Count == 0) return;
+            _runStyle.Clear();
+            _derived.Clear();
+            _frame = -1;
+            _oneFrame = -1;
         }
 
         // A preset, a binding or a file changed: every snapshot is made again when it is next read.
@@ -109,6 +161,7 @@ namespace YargAccess
         {
             _presets.Clear();
             _byProfile.Clear();
+            _derived.Clear();
             _frame = -1;
             _oneFrame = -1;
         }
@@ -261,6 +314,7 @@ namespace YargAccess
 
         string Str(string id)
         {
+            if (_playStyle != null && id == "PlayStyle") return _playStyle;
             if (_live != null)
             {
                 ISettingType s;

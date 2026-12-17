@@ -1868,5 +1868,7 @@
   "To play with a preset, give it to a profile: in Profiles, open Profile Settings and change Accessibility Preset, which comes after Engine Preset, or use the Profiles group in the YargAccess settings. It starts with the next song. For now the first player's preset is the one the mod plays; other players still get no accessibility sounds. Use Preset as Global makes your Global settings match the preset you chose. Press it twice: Global is saved first as a backup, and Restore Global Backup, which appears once there is one, puts it back. Restoring swaps the two, so doing it again undoes it.": "Per giocare con un preset, assegnalo a un profilo: in Profili, apri Impostazioni del profilo e cambia Preset di accessibilità, che viene dopo Preset del motore, oppure usa il gruppo Profili delle impostazioni YargAccess. Ha effetto dal brano successivo. Per ora il preset del primo giocatore è quello che usa la mod; gli altri giocatori continuano a non avere suoni di accessibilità. Usa preset come Globale fa corrispondere le tue impostazioni Globali al preset scelto. Premilo due volte: Globale viene prima salvato come backup, e Ripristina backup di Globale, che compare quando ne esiste uno, lo recupera. Il ripristino scambia i due, quindi rifarlo annulla l'operazione.",
   "Using a preset": "Usare un preset",
   "preset name": "nome del preset",
-  "{0} to rename": "{0} per rinominare"
+  "{0} to rename": "{0} per rinominare",
+  "Play Mode, this run": "Modalità di gioco, questa partita",
+  "The preset's own, {0}": "Quello del preset, {0}"
 }

@@ -19,7 +19,7 @@ namespace YargAccess
     // YARG's own Back rebuilds the main list, and the patch below turns that into "one level back".
     public static class AccessibilityModifiers
     {
-        enum Level { None, List, Call, Key, Editor }
+        enum Level { None, List, Call, Key, Editor, Mode }
 
         const BindingFlags BF = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
         static readonly Type MenuType = typeof(DifficultySelectMenu);
@@ -33,7 +33,7 @@ namespace YargAccess
         // Runs after YARG has built the main list.
         public static void AfterMainMenu(DifficultySelectMenu menu)
         {
-            if (_level == Level.Call || _level == Level.Key)
+            if (_level == Level.Call || _level == Level.Key || _level == Level.Mode)
             {
                 // Back from a list of choices: to the Accessibility Modifiers list.
                 _from = _level;
@@ -47,7 +47,7 @@ namespace YargAccess
             var group = Group(menu);
             var container = Container(menu);
             int before = group.Count;
-            Create(menu, Loc.T("Accessibility Modifiers"), Summary(), false, () => { _from = Level.None; ShowList(menu); });
+            Create(menu, Loc.T("Accessibility Modifiers"), Summary(menu), false, () => { _from = Level.None; ShowList(menu); });
             if (group.Count != before + 1) return;
 
             // With more players Sit Out and Disconnect end the list: the item goes above them, under Modifiers.
@@ -68,21 +68,57 @@ namespace YargAccess
             if (back) group.SelectAt(index, SelectionOrigin.Programmatically);
         }
 
-        // The item is offered to player one when the song has a part for them.
+        // The item is offered to every human player when the song has a part for them, so a wrong key or the play mode can be
+        // fixed from any player's screen without going back to player one's.
         static bool Offered(DifficultySelectMenu menu)
         {
             var instruments = AccessTools.Field(MenuType, "_possibleInstruments")?.GetValue(menu) as ICollection;
             if (instruments == null || instruments.Count == 0) return false;
-            var player = AccessTools.Property(MenuType, "CurrentPlayer")?.GetValue(menu, null) as YARG.Player.YargPlayer;
-            return player != null && ListenRepeat.IsPlayerOne(player.Profile);
+            var player = Here(menu);
+            return player != null && player.Profile != null && !player.Profile.IsBot;
         }
 
-        static string Summary()
+        static YARG.Player.YargPlayer Here(DifficultySelectMenu menu)
+        {
+            return AccessTools.Property(MenuType, "CurrentPlayer")?.GetValue(menu, null) as YARG.Player.YargPlayer;
+        }
+
+        // Call Length and Tone Key are player one's for now: the note sounds and Listen and Repeat run for one player.
+        static bool IsOne(DifficultySelectMenu menu)
+        {
+            var p = Here(menu);
+            return p != null && ListenRepeat.IsPlayerOne(p.Profile);
+        }
+
+        static string ModeName(string style)
+        {
+            switch (style)
+            {
+                case "repeat": return Loc.T("Listen and Repeat");
+                case "hear": return Loc.T("Play What You Hear");
+                default: return Loc.T("Visible Cues");
+            }
+        }
+
+        // What this player's mode is this run: the run's own, else what the preset says.
+        static string ModeText(YARG.Player.YargPlayer p)
+        {
+            string run = AccessSettings.RunStyle(p.Profile);
+            if (run != null) return ModeName(run);
+            return Loc.F("The preset's own, {0}", ModeName(AccessSettings.For(p.Profile).PlayStyle));
+        }
+
+        static string Summary(DifficultySelectMenu menu)
         {
             string hash = SongModifiers.CurrentHash;
             var lines = new List<string>();
-            if (AccessSettings.ForPlayerOne().ListenAndRepeat) lines.Add(Loc.T("Call Length") + ": " + CallText(SongModifiers.CallLength(hash)));
-            lines.Add(Loc.T("Tone Key") + ": " + KeyText(SongModifiers.Key(hash)));
+            var here = Here(menu);
+            if (here != null) lines.Add(Loc.T("Play Mode, this run") + ": " + ModeText(here));
+            if (IsOne(menu))
+            {
+                if (AccessSettings.ForPlayerOne().ListenAndRepeat) lines.Add(Loc.T("Call Length") + ": " + CallText(SongModifiers.CallLength(hash)));
+                lines.Add(Loc.T("Tone Key") + ": " + KeyText(SongModifiers.Key(hash)));
+            }
             lines.Add(Loc.T("Key change editor (advanced)") + ": " + EditorText(hash));
             return string.Join(".\n", lines.ToArray());
         }
@@ -94,16 +130,22 @@ namespace YargAccess
                 _level = Level.List;
                 Clear(menu);
                 string hash = SongModifiers.CurrentHash;
-                // Call Length stays in the list with Play What You Hear, disabled, as on the YargAccess tab.
-                if (AccessSettings.ForPlayerOne().ListenAndRepeat)
-                    Create(menu, Loc.T("Call Length"), CallText(SongModifiers.CallLength(hash)), _from == Level.Call, () => ShowChoices(menu, Level.Call));
-                else
+                var here = Here(menu);
+                if (here != null)
+                    Create(menu, Loc.T("Play Mode, this run"), ModeText(here), _from == Level.Mode, () => ShowChoices(menu, Level.Mode));
+                if (IsOne(menu))
                 {
-                    string why = Loc.T("only for Listen and Repeat");
-                    Create(menu, Loc.F("{0}, disabled, {1}", Loc.T("Call Length"), why), CallText(SongModifiers.CallLength(hash)), false,
-                        () => MenuAnnouncer.SayShown(Loc.F("Disabled, {0}", why)));
+                    // Call Length stays in the list with Play What You Hear, disabled, as on the YargAccess tab.
+                    if (AccessSettings.ForPlayerOne().ListenAndRepeat)
+                        Create(menu, Loc.T("Call Length"), CallText(SongModifiers.CallLength(hash)), _from == Level.Call, () => ShowChoices(menu, Level.Call));
+                    else
+                    {
+                        string why = Loc.T("only for Listen and Repeat");
+                        Create(menu, Loc.F("{0}, disabled, {1}", Loc.T("Call Length"), why), CallText(SongModifiers.CallLength(hash)), false,
+                            () => MenuAnnouncer.SayShown(Loc.F("Disabled, {0}", why)));
+                    }
+                    Create(menu, Loc.T("Tone Key"), KeyText(SongModifiers.Key(hash)), _from == Level.Key, () => ShowChoices(menu, Level.Key));
                 }
-                Create(menu, Loc.T("Tone Key"), KeyText(SongModifiers.Key(hash)), _from == Level.Key, () => ShowChoices(menu, Level.Key));
                 Create(menu, Loc.T("Key change editor (advanced)"), EditorText(hash), _from == Level.Editor, () => OpenEditor());
                 CreateDone(menu, () => ToMain(menu));
                 var group = Group(menu);
@@ -120,7 +162,22 @@ namespace YargAccess
                 Clear(menu);
                 string hash = SongModifiers.CurrentHash;
                 bool any = false;
-                if (level == Level.Call)
+                if (level == Level.Mode)
+                {
+                    var here = Here(menu);
+                    if (here == null) return;
+                    string now = AccessSettings.RunStyle(here.Profile);
+                    var choices = new string[] { null, "repeat", "hear", "visible" };
+                    foreach (string c in choices)
+                    {
+                        string choice = c;
+                        bool on = choice == now;
+                        any |= on;
+                        string text = choice == null ? Loc.F("The preset's own, {0}", ModeName(AccessSettings.For(here.Profile).PlayStyle)) : ModeName(choice);
+                        Create(menu, null, text, on, () => { AccessSettings.SetRunStyle(here.Profile, choice); Picked(menu, level); });
+                    }
+                }
+                else if (level == Level.Call)
                 {
                     int now = SongModifiers.CallLength(hash);
                     foreach (int c in CallChoices)

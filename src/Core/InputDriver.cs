@@ -52,7 +52,7 @@ namespace YargAccess
             SettingsPanel.TickRelease();
 
             bool inGameplay = GameplayContext.InGameplay;
-            if (_wasInGameplay && !inGameplay) YargAccess.Audio.CuePlayer.LogStats("song ended");
+            if (_wasInGameplay && !inGameplay) { YargAccess.Audio.CuePlayer.LogStats("song ended"); AccessSettings.ClearRunStyles(); }
             _wasInGameplay = inGameplay;
             bool paused = inGameplay && GameplayContext.Paused;
             AccessSettings.Tick();

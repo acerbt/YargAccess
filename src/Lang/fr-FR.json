@@ -1868,5 +1868,7 @@
   "To play with a preset, give it to a profile: in Profiles, open Profile Settings and change Accessibility Preset, which comes after Engine Preset, or use the Profiles group in the YargAccess settings. It starts with the next song. For now the first player's preset is the one the mod plays; other players still get no accessibility sounds. Use Preset as Global makes your Global settings match the preset you chose. Press it twice: Global is saved first as a backup, and Restore Global Backup, which appears once there is one, puts it back. Restoring swaps the two, so doing it again undoes it.": "Pour jouer avec un préréglage, donnez-le à un profil : dans Profils, ouvrez Réglages du profil et changez Préréglage d'accessibilité, qui vient après Préréglage du moteur, ou utilisez le groupe Profils des réglages YargAccess. Il prend effet au morceau suivant. Pour l'instant, le préréglage du premier joueur est celui que le mod utilise ; les autres joueurs n'ont toujours aucun son d'accessibilité. Utiliser le préréglage comme Global aligne vos réglages Globaux sur le préréglage choisi. Appuyez deux fois : Global est d'abord enregistré en sauvegarde, et Restaurer la sauvegarde de Global, qui apparaît dès qu'il y en a une, le rétablit. Restaurer échange les deux, donc recommencer annule l'opération.",
   "Using a preset": "Utiliser un préréglage",
   "preset name": "nom du préréglage",
-  "{0} to rename": "{0} pour renommer"
+  "{0} to rename": "{0} pour renommer",
+  "Play Mode, this run": "Mode de jeu, cette partie",
+  "The preset's own, {0}": "Celui du préréglage, {0}"
 }
