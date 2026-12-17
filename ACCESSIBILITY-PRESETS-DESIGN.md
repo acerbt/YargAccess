@@ -422,3 +422,10 @@ Open, to ask before building:
   match; and drift between two sound cards' clocks over a long song. This is what the spike on Acer's machine measures.
 - Cue layers have no such problem: a layer's samples live on its device (`Bass.CurrentDevice` is per thread), so each layer is
   loaded and played on the device it was given.
+
+- What the music copy carries and what it does not (2026-12-17, from the YARG source): the song's stems, the crowd stem among them,
+  all play through the one tempo stream, so the copy has them and starts when the song's stream does. The sound effects do not: the
+  crowd cheers and claps, star power and note miss sounds, overstrum sounds and the drum and vocal sample channels are
+  `BassSampleChannel`s (`Bass.SampleLoad` and `SampleGetChannel`) on the main device. To reach the other devices they have to be
+  played there too: load the same files on each extra device, and repeat each `BassSampleChannel.Play_Internal` on them with a Harmony
+  patch (guarded with `PatchGuard`). Not done yet; the order is music copy, then sound effects, then cues.
