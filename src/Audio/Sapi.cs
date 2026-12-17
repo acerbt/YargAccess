@@ -63,6 +63,7 @@ namespace YargAccess.Audio
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate int SetVoiceFn(IntPtr backend, UIntPtr id);
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate IntPtr ErrorFn(int error);
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate void AudioCallback(IntPtr userdata, IntPtr samples, UIntPtr count, UIntPtr channels, UIntPtr rate);
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate int SpeakFn(IntPtr backend, IntPtr utf8, [MarshalAs(UnmanagedType.I1)] bool interrupt);
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate int SpeakToMemoryFn(IntPtr backend, IntPtr utf8, AudioCallback callback, IntPtr userdata);
 
         static readonly object _gate = new object();
@@ -79,6 +80,8 @@ namespace YargAccess.Audio
         static SetVoiceFn _setVoice;
         static ErrorFn _errorString;
         static SpeakToMemoryFn _speakToMemory;
+        static SpeakFn _speak;       // Prism speaks the line itself, on the system's output: for the main output
+        static BackendFn _stop;
         static AudioCallback _callback;   // kept in a field so it is not collected while Prism holds it
 
         static readonly Dictionary<int, Speaker> _speakers = new Dictionary<int, Speaker>();
@@ -133,6 +136,8 @@ namespace YargAccess.Audio
                     _setVoice = Get<SetVoiceFn>("prism_backend_set_voice", false);
                     _errorString = Get<ErrorFn>("prism_error_string", false);
                     _speakToMemory = Get<SpeakToMemoryFn>("prism_backend_speak_to_memory", true);
+                    _speak = Get<SpeakFn>("prism_backend_speak", false);
+                    _stop = Get<BackendFn>("prism_backend_stop", false);
                     if (_init == null || _create == null || _initialize == null || _speakToMemory == null)
                     {
                         MelonLogger.Msg("Sapi: " + DllName + " is missing functions it needs, so speech stays with the screen reader");
@@ -222,15 +227,18 @@ namespace YargAccess.Audio
             if (string.IsNullOrEmpty(text) || !Available) return false;
             try
             {
-                if (_mainDevice <= 0) _mainDevice = Bass.CurrentDevice;   // the main thread is on the device YARG plays on
-                int dev = device > 0 ? device : _mainDevice;
-                if (dev <= 0) return false;
+                // The main output (device 0): Prism speaks the line itself on the system's output, with no audio handed back, so
+                // nothing of it can be trimmed. Another device: the line is rendered to audio and played there.
+                bool direct = device <= 0 && _speak != null;
+                if (!direct && _mainDevice <= 0) _mainDevice = Bass.CurrentDevice;   // the main thread is on the device YARG plays on
+                int dev = direct ? -1 : (device > 0 ? device : _mainDevice);
+                if (dev == 0) return false;
                 Speaker sp;
                 lock (_gate)
                 {
                     if (!_speakers.TryGetValue(dev, out sp))
                     {
-                        sp = new Speaker(dev, ++_nextId);
+                        sp = new Speaker(dev, ++_nextId, direct);
                         _speakers[dev] = sp;
                         _byId[sp.Id] = sp;
                     }
@@ -267,6 +275,7 @@ namespace YargAccess.Audio
             public string Text;
             public SapiConfig Config;
             public int Generation;
+            public bool Interrupt, StopOnly;
         }
 
         sealed class Speaker
@@ -274,6 +283,7 @@ namespace YargAccess.Audio
             public readonly int Id;
             public volatile bool Broken;
             readonly int _device;
+            readonly bool _direct;   // Prism speaks the line on the system's output instead of handing back audio to play
             readonly Queue<Item> _queue = new Queue<Item>();
             readonly object _lock = new object();
             int _generation;
@@ -289,9 +299,10 @@ namespace YargAccess.Audio
             bool _started;
             readonly System.Diagnostics.Stopwatch _sincePush = new System.Diagnostics.Stopwatch();
 
-            public Speaker(int device, int id)
+            public Speaker(int device, int id, bool direct)
             {
                 _device = device;
+                _direct = direct;
                 Id = id;
                 var t = new Thread(Run);
                 t.IsBackground = true;
@@ -304,14 +315,19 @@ namespace YargAccess.Audio
                 lock (_lock)
                 {
                     if (interrupt) { _queue.Clear(); _generation++; StopStream(); }
-                    _queue.Enqueue(new Item { Text = text, Config = config, Generation = _generation });
+                    _queue.Enqueue(new Item { Text = text, Config = config, Generation = _generation, Interrupt = interrupt });
                     Monitor.Pulse(_lock);
                 }
             }
 
             public void Stop()
             {
-                lock (_lock) { _queue.Clear(); _generation++; StopStream(); }
+                lock (_lock)
+                {
+                    _queue.Clear(); _generation++; StopStream();
+                    // A line Prism is speaking itself is stopped on this speaker's own thread, since a backend is not thread safe.
+                    if (_direct) { _queue.Enqueue(new Item { StopOnly = true, Generation = _generation }); Monitor.Pulse(_lock); }
+                }
             }
 
             void StopStream()
@@ -372,13 +388,31 @@ namespace YargAccess.Audio
                 if (_setVolume != null) _setVolume(_backend, Clamp(c.Volume));
                 _applied = c;
                 _haveApplied = true;
-                MelonLogger.Msg("Sapi: output " + _device + " now speaks with voice " + (string.IsNullOrEmpty(c.Voice) ? "default" : c.Voice) + ", rate " + c.Rate.ToString("0.00") + ", pitch " + c.Pitch.ToString("0.00") + ", volume " + c.Volume.ToString("0.00"));
+                MelonLogger.Msg("Sapi: output " + (_device < 0 ? "main" : _device.ToString()) + " now speaks with voice " + (string.IsNullOrEmpty(c.Voice) ? "default" : c.Voice) + ", rate " + c.Rate.ToString("0.00") + ", pitch " + c.Pitch.ToString("0.00") + ", volume " + c.Volume.ToString("0.00"));
             }
 
             static float Clamp(float v) { return v < 0f ? 0f : (v > 1f ? 1f : v); }
 
+            void SpeakDirect(Item item)
+            {
+                if (item.StopOnly) { if (_stop != null) _stop(_backend); return; }
+                if (item.Generation != _generation) return;
+                Apply(item.Config);
+                var bytes = Encoding.UTF8.GetBytes(item.Text);
+                IntPtr text = Marshal.AllocHGlobal(bytes.Length + 1);
+                try
+                {
+                    Marshal.Copy(bytes, 0, text, bytes.Length);
+                    Marshal.WriteByte(text, bytes.Length, 0);
+                    int result = _speak(_backend, text, item.Interrupt);
+                    if (result != 0) MelonLogger.Msg("Sapi: speaking failed: " + Err(result));
+                }
+                finally { try { Marshal.FreeHGlobal(text); } catch { } }
+            }
+
             void Speak(Item item)
             {
+                if (_direct) { SpeakDirect(item); return; }
                 if (item.Generation != _generation) return;
                 Apply(item.Config);
                 var bytes = Encoding.UTF8.GetBytes(item.Text);
