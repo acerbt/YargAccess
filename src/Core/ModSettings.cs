@@ -1088,7 +1088,13 @@ namespace YargAccess
                 int was = keepPosition ? SelectedRowIndex(menu) : -1;
                 MenuAnnouncer.MuteSelection(3);
                 MenuAnnouncer.BeginBatch();
-                try { menu.Refresh(); }
+                try
+                {
+                    // YARG's own redraw that keeps the scroll position and the selected index (its Advanced switch uses it); the
+                    // plain Refresh scrolls to the top and selects the first row.
+                    if (keepPosition && PatchGuard.Has(typeof(YARG.Menu.Settings.SettingsMenu), "RefreshAndKeepPosition")) menu.RefreshAndKeepPosition();
+                    else menu.Refresh();
+                }
                 catch (Exception ex) { ModLog.Warn("ModSettings.RebuildTab", ex); }
                 finally { MenuAnnouncer.DiscardBatch(); MenuAnnouncer.DropSettle(); }
                 if (keepPosition) SelectRowAgain(menu, row, was);
@@ -1152,7 +1158,9 @@ namespace YargAccess
                         if (vis != null && vis.UnlocalizedName == row) at = i;
                     }
                 if (at < 0 && was > 0) at = Math.Min(was, items.Count - 1);
-                if (at <= 0) return;
+                int now = group.SelectedIndex == null ? -1 : group.SelectedIndex.Value;
+                MelonLoader.MelonLogger.Msg("Settings redraw: row \"" + row + "\" was " + was + ", found at " + at + ", selected now " + now + ", rows " + items.Count);
+                if (at < 0 || at == now) return;
                 MenuAnnouncer.MuteSelection(3);
                 group.SelectAt(at, YARG.Menu.Navigation.SelectionOrigin.Navigation);
                 MenuAnnouncer.DropSettle();
