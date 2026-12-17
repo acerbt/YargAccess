@@ -387,3 +387,18 @@ Open, to ask before building:
 - With only one device and two players in audio cue modes: the second cannot claim one. Should they be refused, or share it?
 - The song's own audio plays on YARG's device. Should a player on another device hear only their cues there, or the song too?
 - Where in YARG's screens the Cue Output row goes, so that it comes before Ready (Profile Settings, or the difficulty select).
+
+
+### Who gets a layer and a device row (decided 2026-12-17, later)
+
+- A player on a Visible Cues mode has no cue layer and no device: for audio, the mod does not exist for them. Anyone who cannot get a
+  device, or does not need one, plays on Visible Cues.
+- A device can be held by one player only. Only players in an audio cue mode can claim one, so with one player there is exactly one
+  active layer, and it plays on the default output.
+- The Cue Output row appears in a player's difficulty select only when more than one profile is connected. With one profile there is
+  nothing to choose.
+- Every player's difficulty select also gets a row that overrides the play mode for that player for this run only (audio cues or
+  visible cues). A sighted family member can then play on a blind player's profile without changing the Visible Cues setting of the
+  preset that profile uses. The override is not saved to the profile or the preset.
+- This answers the open question about a free device: a second audio-cue player with no free device is not refused a layer, they are
+  told to switch to Visible Cues for the run (the override row), since devices are never shared.

@@ -91,6 +91,8 @@ namespace YargAccess
                 {
                     var q = bp != null ? bp.Player : null;
                     if (q == null || q.Profile == null || q.Profile.IsBot || ReferenceEquals(q, one)) continue;
+                    // Visible Cues: no layer, so no sounds and no device; the mod is silent for that player.
+                    if (!AccessSettings.For(q.Profile).AudioOn) continue;
                     bool has = false;
                     foreach (var l in _extra) if (ReferenceEquals(l.Owner, q)) { has = true; break; }
                     if (has) continue;
