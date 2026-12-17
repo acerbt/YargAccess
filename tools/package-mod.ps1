@@ -22,6 +22,7 @@ foreach ($dll in @("UniversalSpeech.dll", "nvdaControllerClient.dll", "ZDSRAPI.d
     Copy-Item $src "$stage\$dll"
 }
 Copy-Item "$PSScriptRoot\..\lib\nvdaControllerClient64.dll" "$stage\nvdaControllerClient64.dll"
+Copy-Item "$PSScriptRoot\..\lib\prism.dll" "$stage\prism.dll"
 
 New-Item -ItemType Directory -Force $OutDir | Out-Null
 $zip = Join-Path $OutDir "YargAccess-$Version.zip"

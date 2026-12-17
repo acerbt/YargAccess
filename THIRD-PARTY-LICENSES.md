@@ -41,6 +41,7 @@ libraries, which the release zip carries.
 | `UniversalSpeech.dll` | UniversalSpeech, by Quentin Cosendey: speaks through the running screen reader | See the project's own licence: https://github.com/qtnc/UniversalSpeech |
 | `nvdaControllerClient.dll` | NVDA Controller Client, by NV Access | GNU LGPL v2.1, https://github.com/nvaccess/nvda |
 | `nvdaControllerClient64.dll` | NVDA Controller Client, by NV Access (the newer client; YargAccess speaks through it, so its lines appear in NVDA's speech history) | GNU LGPL v2.1, https://github.com/nvaccess/nvda |
+| `prism.dll` | Prism (ethindp/prism): speaks with Windows voices (SAPI) on the output device a player chose; the game still runs without it | Mozilla Public License 2.0, https://github.com/ethindp/prism |
 | `ZDSRAPI.dll` | Zhengdu (ZDSR) screen reader API | The vendor's terms, https://www.zdsr.com |
 
 YARG and its name and logos belong to their owners. YargAccess is an independent accessibility mod
