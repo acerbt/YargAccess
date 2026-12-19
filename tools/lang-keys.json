@@ -77,7 +77,7 @@
     "A percussion note, such as a tambourine: a hard double knock. Play it back with your Hit button or tap the microphone.",
     "A percussion note, such as a tambourine: a hard double knock. Play it back with your Hit button.",
     "A plain dark highway: no pattern, no blue groove colour and no star power colour.",
-    "A player\u0027s own announcements, such as star power ready, star power on and off, and the game\u0027s pop-ups, are spoken for that player. With In-game Speech Mode on SAPI, they come out of that player\u0027s own device, in their own voice. Announcements about the whole song, such as a change of time signature, are spoken on every SAPI player\u0027s device. The Speech modes page of the Settings tutorial explains the settings.",
+    "A player\u0027s own announcements, such as star power ready, star power on and off, and the game\u0027s pop-ups, are spoken for that player. With In-game Speech Mode on SAPI, they come out of that player\u0027s own device, in their own voice. Announcements about the whole song, such as a change of time signature or, with Speak Stage Events on, the stage show, are spoken on every SAPI player\u0027s device. The Speech modes page of the Settings tutorial explains the settings.",
     "A position {0}",
     "A preset needs a name.",
     "A preset with that name already exists.",

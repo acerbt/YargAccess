@@ -42,6 +42,7 @@ namespace YargAccess
 
         public readonly StarPowerCues StarPower;
         public readonly TimeSignatureCues TimeSignature;
+        public readonly StageEventCues StageEvents;
         public readonly BeatTickCues BeatTicks;
         public readonly VocalCues Vocals;
         public readonly HighwayCues Highway;
@@ -59,6 +60,7 @@ namespace YargAccess
             Bank = new CueBank(this);
             StarPower = new StarPowerCues(this);
             TimeSignature = new TimeSignatureCues(this);
+            StageEvents = new StageEventCues(this);
             BeatTicks = new BeatTickCues(this);
             Vocals = new VocalCues(this);
             Highway = new HighwayCues(this);
@@ -149,12 +151,12 @@ namespace YargAccess
 
         public void Tick()
         {
-            if (Settings.AudioOn) { Highway.Tick(); Drums.Tick(); ProKeys.Tick(); Vocals.Tick(); BeatTicks.Tick(); TimeSignature.Tick(); }
+            if (Settings.AudioOn) { Highway.Tick(); Drums.Tick(); ProKeys.Tick(); Vocals.Tick(); BeatTicks.Tick(); TimeSignature.Tick(); StageEvents.Tick(); }
             else
             {
                 Silence();
                 // Visible Cues speaks in a song only when the profile asks for it (and it is the only player).
-                if (Settings.SpeaksInSong) TimeSignature.Tick();
+                if (Settings.SpeaksInSong) { TimeSignature.Tick(); StageEvents.Tick(); }
             }
         }
 
@@ -162,7 +164,7 @@ namespace YargAccess
 
         public void Reset()
         {
-            Highway.Reset(); Drums.Reset(); ProKeys.Reset(); Vocals.Reset(); BeatTicks.Reset(); TimeSignature.Reset();
+            Highway.Reset(); Drums.Reset(); ProKeys.Reset(); Vocals.Reset(); BeatTicks.Reset(); TimeSignature.Reset(); StageEvents.Reset();
         }
 
         // In a song: makes a layer for each human player other than player one that has none yet.

@@ -32,7 +32,6 @@ namespace YargAccess
             SettingsPanel.Reset();
             KeyEditor.Reset();
             CueLayer.ResetAll();
-            StageEventSpeech.Reset();
             PracticeSectionNavigator.Reset();
             ScoreScreenNavigator.Reset();
             SongLog.Reset();

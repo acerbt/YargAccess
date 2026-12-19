@@ -906,7 +906,7 @@ namespace YargAccess
                 .Page(Loc.T("Speech for each player"),
                     Loc.T("A player's own announcements, such as star power ready, star power on and off, and the game's pop-ups, are spoken for that player. "
                     + "With In-game Speech Mode on SAPI, they come out of that player's own device, in their own voice. "
-                    + "Announcements about the whole song, such as a change of time signature, are spoken on every SAPI player's device. "
+                    + "Announcements about the whole song, such as a change of time signature or, with Speak Stage Events on, the stage show, are spoken on every SAPI player's device. "
                     + "The Speech modes page of the Settings tutorial explains the settings.")));
 
             list.Add(new Tutorial { Name = Loc.T("Five-Fret Guitar and Bass"), Practice = "fivefret" }
