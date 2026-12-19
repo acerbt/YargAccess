@@ -37,6 +37,14 @@ namespace YargAccess
         public static List<AccPreset> Stock()
         {
             var list = new List<AccPreset>();
+            // Original YargAccess is listed first, right after Global: the settings as the upstream mod (MichaelJohann1/YargAccess) has them in the latest
+            // release merged here, now 0.1.11. Where this mod has a setting upstream does not, the value that plays as upstream does: beat ticks
+            // off, and the classic sweep for the hit bar. Every setting is listed, so a default changed later here does not change this
+            // preset. Merging a new upstream release updates it to that release's defaults.
+            var original = new AccPreset { Id = AccPreset.StockPrefix + "original", Name = Loc.T("Original YargAccess"), ReadOnly = true };
+            foreach (var kv in OriginalValues) original.Set(kv.Key, kv.Value);
+            list.Add(original);
+
             // The presets from upstream 0.1.11's volume-only Accessibility Preset row, in this mod's format. Each lists every setting, as the
             // defaults were in 0.1.11 (DefaultValues), so a later change to a default does not change them. A cue volume that is not listed is
             // at full. Karaoke cannot lower YARG's own vocals volume, as upstream's did: a preset holds the mod's settings only.
@@ -45,13 +53,6 @@ namespace YargAccess
             list.Add(Built("oneear", Loc.T("One Ear"), P("MonoCues", "true")));
             list.Add(Built("karaoke", Loc.T("Karaoke"), P("Volume_vocalguide", "50"), P("Volume_pitchup", "50"), P("Volume_pitchdown", "50"),
                 P("Volume_vocalperc", "50"), P("Volume_vocaltalk", "50")));
-            // Original YargAccess: the settings as the upstream mod (MichaelJohann1/YargAccess) has them in the latest
-            // release merged here, now 0.1.11. Where this mod has a setting upstream does not, the value that plays as upstream does: beat ticks
-            // off, and the classic sweep for the hit bar. Every setting is listed, so a default changed later here does not change this
-            // preset. Merging a new upstream release updates it to that release's defaults.
-            var original = new AccPreset { Id = AccPreset.StockPrefix + "original", Name = Loc.T("Original YargAccess"), ReadOnly = true };
-            foreach (var kv in OriginalValues) original.Set(kv.Key, kv.Value);
-            list.Add(original);
             return list;
         }
 
