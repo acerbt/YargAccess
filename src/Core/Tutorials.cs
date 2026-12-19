@@ -839,8 +839,12 @@ namespace YargAccess
                     J(Loc.T("Beat Ticks plays a woodblock on every beat, higher and louder on the first beat of each bar, in every mode. It is on at first."),
                     Loc.T("Beat Tick Interval picks where the ticks fall. Chart based follows the chart's own beat lines. Time signature based ticks on every count of the time signature's bottom number, so a bar of 7/8 has seven ticks and a bar of 6/8 has six. It never ticks slower than a quarter note."),
                     Loc.T("Announce Time Signatures says when the song is about to change time signature, for example 7 4 time next bar, or in 2 bars when the bars are short. It is quiet when Speech During Songs is Off. "
-                    + "Cue Repeated Notes is off at first: a run of the same fret or chord plays only its first note and holds its sound through the run. "
-                    + "Turn it on to hear every note. Drums always play every note.")))
+                    + "Cue Repeated Notes is on at first: every note plays its sound. "
+                    + "Turn it off and a run of the same fret or chord plays only its first note and holds its sound through the run. Drums always play every note.")))
+                .Page(Loc.T("Stage events"),
+                    Loc.T("Some charts say what happens on stage: lighting changes, camera shots, effects such as fog, and what each band member is doing. "
+                    + "Speak Stage Events reads these out as they happen, for example Lighting: chorus, or Guitarist: solo. "
+                    + "It is off at first, because it talks over the note sounds, and it is quiet when Speech During Songs is Off. Charts without stage events say nothing."))
                 .Page(Loc.T("Removing barriers"),
                     J(Loc.T("These settings remove barriers. You can stay on a harder difficulty for its rhythms and use of every button, and take away only the one thing in your way, instead of dropping to an easier one. They are for players who can't hold a button down or who need that time to move between fret positions, who can't easily press several buttons at once, who have trouble hearing chord combinations, or who can't play notes that quickly."),
                     Loc.T("Three settings take away one barrier each from your guitar, bass or keys part. "
@@ -920,8 +924,8 @@ namespace YargAccess
                     Loc.T("In a pattern, a held note keeps sounding and the Let go chimes mark its end. When you play it back, hold the fret just as long; letting go late does no harm. "
                     + "Letting go too early plays Hold dropped. On a held star power note, the whammy bar adds to the star power bar."))
                 .Page(Loc.T("Repeated notes"),
-                    Loc.T("A run of the same fret or chord plays only its first note, then holds its sound through the run. Keep the fret down and strum on each hit bar sound. "
-                    + "To hear every note, turn on Cue Repeated Notes on the YargAccess tab."),
+                    Loc.T("Cue Repeated Notes is on at first, so every note plays its sound. "
+                    + "Turn it off on the YargAccess tab and a run of the same fret or chord plays only its first note, then holds its sound through the run. Keep the fret down and strum on each hit bar sound."),
                     Loc.T("With Listen and Repeat on, every note of a pattern plays, repeated notes too, so you hear exactly what to play back."))
                 .Page(Loc.T("Mistakes and bass"),
                     Loc.T("A missed note plays the Miss sound. Strumming when there is no note is an overstrum: a buzz, and your streak breaks. "

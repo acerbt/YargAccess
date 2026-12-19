@@ -58,7 +58,7 @@ namespace YargAccess
             AccessSettings.Tick();
 
             if (inGameplay) UnboundStartPause();
-            if (inGameplay && !paused) { HelpList.Reset(); SettingsPanel.Reset(); CueLayer.SyncPlayers(); YargAccess.Audio.MusicCopy.Tick(); YargAccess.Audio.SfxMirror.Tick(); SongKey.Tick(); foreach (var layer in CueLayer.All) layer.Tick(); ListenRepeat.Tick(); PracticeAssist.TickInSong(); GameplayContext.WatchReplayEnd(); ReplayControls.Tick(); return; }
+            if (inGameplay && !paused) { HelpList.Reset(); SettingsPanel.Reset(); CueLayer.SyncPlayers(); YargAccess.Audio.MusicCopy.Tick(); YargAccess.Audio.SfxMirror.Tick(); SongKey.Tick(); foreach (var layer in CueLayer.All) layer.Tick(); StageEventSpeech.Tick(); ListenRepeat.Tick(); PracticeAssist.TickInSong(); GameplayContext.WatchReplayEnd(); ReplayControls.Tick(); return; }
             CueLayer.SilenceAll();
 
             DialogAnnouncer.Tick();

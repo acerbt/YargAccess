@@ -18,7 +18,7 @@ namespace YargAccess
             { "LookAhead", "300" }, { "LookAheadCount", "1" }, { "DrumLookAhead", "200" }, { "DrumLookAheadCount", "1" },
             { "LargerBars", "compress" }, { "ReducedFrequency", "off" }, { "NoSimultaneous", "off" }, { "NoHolds", "false" },
             { "CueKey", "fixed" }, { "HoldSound", "noise" }, { "LoudnessBalance", "off" }, { "MonoCues", "false" },
-            { "CueRepeats", "false" }, { "CueVolume", "100" },
+            { "CueRepeats", "true" }, { "CueVolume", "100" },
             { "HitBarCue", "lane" }, { "LeadInStart", "20" }, { "LeadInLength", "300" }, { "LeadInNoise", "0" }, { "LeadInClick", "center" },
             { "DrumHitBar", "off" }, { "DrumHitBarCue", "off" }, { "DrumLeadInStart", "20" }, { "DrumLeadInLength", "300" },
             { "DrumLeadInNoise", "0" },
@@ -28,7 +28,7 @@ namespace YargAccess
             { "NoteDecay", "100" }, { "GlideDistance", "12" }, { "GlideTime", "100" }, { "PreemptiveTaps", "true" },
             { "TapGap", "50" }, { "DrumDecay", "70" }, { "CymbalShimmer", "100" },
             { "PitchGuide", "true" }, { "PitchFeedback", "true" },
-            { "InSongSpeech", "important" }, { "TimeSignatureSpeech", "true" },
+            { "InSongSpeech", "important" }, { "TimeSignatureSpeech", "true" }, { "StageEventSpeech", "false" },
             { "InGameSpeechMode", "auto" }, { "InGameVoiceFollowsMenu", "false" }, { "SapiVoice", "default" }, { "SapiRate", "50" },
             { "SapiPitch", "50" }, { "SapiVolume", "100" }, { "VisibleCuesSpeech", "false" },
         };

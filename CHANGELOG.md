@@ -1,5 +1,11 @@
 # Changelog
 
+12/19/2026 (0.1.11.1, the build from the acerbt/YargAccess fork, with upstream 0.1.11 merged in):
+
+- New, from upstream 0.1.11: Speak Stage Events. When a chart has stage events, it says them as they happen: lighting changes, camera shots, effects such as fog, spotlights, the crowd singing along, and what each band member is doing, for example "Lighting: chorus" or "Guitarist: solo". It is off at first, because it talks over the note sounds, and it stays quiet when Speech During Songs is Off. In this build it is part of a preset, so each profile's preset decides it, and it is spoken on player one's output. The Settings tutorial has a Stage events page.
+- Changed, from upstream 0.1.11: Cue Repeated Notes now starts on, so every note plays its sound. If you already have it set, you keep your choice. The Original YargAccess preset keeps it off, as the first version had it. The tutorial pages on repeated notes say so.
+- Not taken from upstream 0.1.11: its volume-only Accessibility Preset row (Default, Follow the Music, One Ear, Karaoke, Custom). This build's own Accessibility Presets, which cover every setting and every profile, take its place.
+
 12/17/2026 (0.1.10.5, the build from the acerbt/YargAccess fork):
 
 - Fixed: choosing a SAPI voice and then Default Voice again, as when trying the first voice in the list, could leave SAPI silent until the game was restarted. Default Voice is now the voice the system had when the game started, and the mod no longer remakes its speech engine.

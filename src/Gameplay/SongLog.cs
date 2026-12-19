@@ -49,6 +49,7 @@ namespace YargAccess
                 + ", hit bar " + (AccessSettings.Current.LaneLeadIn ? "lane lead-in " + AccessSettings.Current.LeadInSeconds * 1000 + " ms from " + AccessSettings.Current.LeadInStartPercent + "%, noise " + AccessSettings.Current.LeadInNoisePercent + "%, click " + (AccessSettings.Current.LeadInClickInLane ? "in lane" : "centred") : "classic sweep")
                 + ", Mono Sound " + OnOff(AccessSettings.Current.MonoCues)
                 + ", Announce Time Signatures " + OnOff(AccessSettings.Current.TimeSignatureSpeech)
+                + ", Speak Stage Events " + OnOff(AccessSettings.Current.StageEventSpeech)
                 + ", Pitch Guide " + OnOff(AccessSettings.Current.PitchGuide)
                 + ", Pitch Feedback " + OnOff(AccessSettings.Current.PitchFeedback)
                 + ", Speech During Songs " + AccessSettings.Current.InSongSpeech

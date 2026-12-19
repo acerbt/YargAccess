@@ -109,6 +109,7 @@ namespace YargAccess
 
         public static NamedDropdown LeadInClick { get; private set; }
         public static ToggleSetting TimeSignatureSpeech { get; private set; }
+        public static ToggleSetting StageEventSpeech { get; private set; }
         public static ToggleSetting PitchGuide { get; private set; }
         public static ToggleSetting PitchFeedback { get; private set; }
 
@@ -412,7 +413,13 @@ namespace YargAccess
             Register("TimeSignatureSpeech", Loc.T("Announce Time Signatures"),
                 Loc.T("A bar before the song changes time signature, says the new one, for example \"7 4 time next bar\". Not said when Speech During Songs is Off."), TimeSignatureSpeech);
 
-            var repeats = _category.CreateEntry("CueRepeats", false);
+            // Speak Stage Events (user, 2026-12-15): off by default, it talks over the note sounds.
+            var stage = _category.CreateEntry("StageEventSpeech", false);
+            StageEventSpeech = new ToggleSetting(stage.Value, v => { stage.Value = v; Save(); });
+            Register("StageEventSpeech", Loc.T("Speak Stage Events"),
+                Loc.T("During a song, says the stage show when the chart has one: lighting changes, camera shots, screen effects, fog, spotlights, and when each band member rests, plays or takes a solo. Charts without venue data say nothing. Not said when Speech During Songs is Off."), StageEventSpeech);
+
+            var repeats = _category.CreateEntry("CueRepeats", true);
             CueRepeats = new ToggleSetting(repeats.Value, v => { repeats.Value = v; Save(); });
             Register("CueRepeats", Loc.T("Cue Repeated Notes"),
                 Loc.T("On: every note plays its sound ahead. Off: a run of the same fret or chord plays only the first one and holds its sound through the run, so busy passages stay readable: keep the fret down and strum on the hit bar sounds. Drums always play every note."), CueRepeats);
