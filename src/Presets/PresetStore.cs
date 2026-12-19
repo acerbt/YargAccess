@@ -45,9 +45,10 @@ namespace YargAccess
             list.Add(Built("oneear", Loc.T("One Ear"), P("MonoCues", "true")));
             list.Add(Built("karaoke", Loc.T("Karaoke"), P("Volume_vocalguide", "50"), P("Volume_pitchup", "50"), P("Volume_pitchdown", "50"),
                 P("Volume_vocalperc", "50"), P("Volume_vocaltalk", "50")));
-            // Original YargAccess: the settings as the upstream mod (MichaelJohann1/YargAccess, release 0.1.10) has them. Where this mod has
-            // a setting upstream does not, the value that plays as upstream does: beat ticks off, and the classic sweep for the hit bar. Every
-            // setting is listed, so a default changed later does not change this preset.
+            // Original YargAccess: the settings as the upstream mod (MichaelJohann1/YargAccess) has them in the latest
+            // release merged here, now 0.1.11. Where this mod has a setting upstream does not, the value that plays as upstream does: beat ticks
+            // off, and the classic sweep for the hit bar. Every setting is listed, so a default changed later here does not change this
+            // preset. Merging a new upstream release updates it to that release's defaults.
             var original = new AccPreset { Id = AccPreset.StockPrefix + "original", Name = Loc.T("Original YargAccess"), ReadOnly = true };
             foreach (var kv in OriginalValues) original.Set(kv.Key, kv.Value);
             list.Add(original);
@@ -87,7 +88,7 @@ namespace YargAccess
             P("LookAhead", "300"), P("LookAheadCount", "1"), P("DrumLookAhead", "200"), P("DrumLookAheadCount", "1"),
             P("LargerBars", "compress"), P("ReducedFrequency", "off"), P("NoSimultaneous", "off"), P("NoHolds", "false"),
             P("CueKey", "fixed"), P("HoldSound", "noise"), P("LoudnessBalance", "off"), P("MonoCues", "false"),
-            P("CueRepeats", "false"), P("CueVolume", "100"),
+            P("CueRepeats", "true"), P("CueVolume", "100"),
             P("HitBarCue", "classic"), P("LeadInStart", "20"), P("LeadInLength", "300"), P("LeadInNoise", "0"), P("LeadInClick", "center"),
             P("DrumHitBar", "off"), P("DrumHitBarCue", "off"), P("DrumLeadInStart", "20"), P("DrumLeadInLength", "300"), P("DrumLeadInNoise", "0"),
             P("BeatTicks", "false"), P("BeatTickInterval", "chart"),

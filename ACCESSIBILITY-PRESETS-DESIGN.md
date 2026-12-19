@@ -274,7 +274,7 @@ category holds Profile (which profile) and Accessibility Preset (the preset it p
 below edit; it does not bind anything. Rename, Import and Export are not built yet: they need a text entry and a file chooser the panel
 does not have (PresetStore already has Rename, Export and Import).
 
-**Stock presets.** One: Original YargAccess (`stock:original`), the upstream mod's settings, with every setting upstream lacks set to
+**Stock presets.** Original YargAccess (`stock:original`) is the upstream mod's settings as its latest merged release has them (updated with each upstream merge), plus Default, Follow the Music, One Ear and Karaoke from 0.1.11. Original is with every setting upstream lacks set to
 off or neutral (classic sweep as the hit bar, no lane lead-ins, no drum hit bar, no beat ticks). All settings are written out. New ones
 are proposed as issues (PRESET-PROPOSALS.md). The Visible Cues play style now exists (built 2026-12-16), so a play-by-sight preset can be proposed.
 
