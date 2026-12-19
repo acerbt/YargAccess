@@ -1,7 +1,9 @@
 # Proposing a stock accessibility preset
 
-YargAccess ships very few built-in presets on purpose. Today there is one, **Original YargAccess**: the settings as the upstream mod
-(MichaelJohann1/YargAccess) has them, with every setting upstream does not have set to off or neutral.
+YargAccess ships very few built-in presets on purpose. Today there are five. **Original YargAccess** is the settings as the upstream mod
+(MichaelJohann1/YargAccess) had them in 0.1.10, with every setting upstream did not have set to off or neutral. **Default**, **Follow the
+Music**, **One Ear** and **Karaoke** are upstream 0.1.11's volume presets, written as presets: Default is every setting as 0.1.11 starts it,
+and the others change only the Hit volume, Mono Sound, or the vocal volumes.
 
 Anyone can make their own presets (Copy Preset in the Accessibility Settings panel, or the YargAccess tab in YARG's Settings). A preset
 is worth building in when many players would pick it for a clear need. Proposals are welcome, and most should start as an **issue**
@@ -20,7 +22,7 @@ rather than a pull request.
 ## What makes a good stock preset
 
 - It has one clear purpose that its name says. "Quiet cues for screen reader users who play by sight" is a purpose; "my settings" is not.
-- It lists every setting. A stock preset never depends on what a default happens to be today.
+- It lists every setting. A stock preset never depends on what a default happens to be today. (A cue volume left out is at full.)
 - It is read-only for players, who copy it to change it.
 - It does not need a setting that does not exist yet. A preset for play by sight needs the Visible cues play style, which is not built.
 
