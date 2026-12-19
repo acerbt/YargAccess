@@ -40,15 +40,14 @@ namespace YargAccess
             // Original YargAccess is listed first, right after Global: the settings as the upstream mod (MichaelJohann1/YargAccess) has them in the latest
             // release merged here, now 0.1.11. Where this mod has a setting upstream does not, the value that plays as upstream does: beat ticks
             // off, and the classic sweep for the hit bar. Every setting is listed, so a default changed later here does not change this
-            // preset. Merging a new upstream release updates it to that release's defaults.
+            // preset. Merging a new upstream release updates it to that release's defaults, and the presets below follow it. There is no separate Default preset: Original is it.
             var original = new AccPreset { Id = AccPreset.StockPrefix + "original", Name = Loc.T("Original YargAccess"), ReadOnly = true };
             foreach (var kv in OriginalValues) original.Set(kv.Key, kv.Value);
             list.Add(original);
 
-            // The presets from upstream 0.1.11's volume-only Accessibility Preset row, in this mod's format. Each lists every setting, as the
-            // defaults were in 0.1.11 (DefaultValues), so a later change to a default does not change them. A cue volume that is not listed is
+            // The presets from upstream 0.1.11's volume-only Accessibility Preset row, in this mod's format. Each is Original YargAccess with
+            // its changes on top, so they follow it when it is updated, as upstream's presets followed its defaults. A cue volume that is not listed is
             // at full. Karaoke cannot lower YARG's own vocals volume, as upstream's did: a preset holds the mod's settings only.
-            list.Add(Built("default", Loc.T("Default")));
             list.Add(Built("music", Loc.T("Follow the Music"), P("Volume_hit", "0")));
             list.Add(Built("oneear", Loc.T("One Ear"), P("MonoCues", "true")));
             list.Add(Built("karaoke", Loc.T("Karaoke"), P("Volume_vocalguide", "50"), P("Volume_pitchup", "50"), P("Volume_pitchdown", "50"),
@@ -56,32 +55,14 @@ namespace YargAccess
             return list;
         }
 
-        // A built-in preset: every setting at its 0.1.11 default, with the given values on top.
+        // A built-in preset: Original YargAccess (the upstream mod's settings), with the given values on top.
         static AccPreset Built(string name, string shown, params KeyValuePair<string, string>[] changes)
         {
             var p = new AccPreset { Id = AccPreset.StockPrefix + name, Name = shown, ReadOnly = true };
-            foreach (var kv in DefaultValues) p.Set(kv.Key, kv.Value);
+            foreach (var kv in OriginalValues) p.Set(kv.Key, kv.Value);
             foreach (var kv in changes) p.Set(kv.Key, kv.Value);
             return p;
         }
-
-        // Every setting as release 0.1.11 starts it (cue volumes are all 100 and are not listed).
-        static readonly KeyValuePair<string, string>[] DefaultValues =
-        {
-            P("PlayStyle", "hear"), P("CallLength", "2"), P("DuckMusic", "false"), P("DuckAmount", "50"), P("LookAhead", "300"),
-            P("LookAheadCount", "1"), P("DrumLookAhead", "200"), P("DrumLookAheadCount", "1"), P("LargerBars", "compress"),
-            P("ReducedFrequency", "off"), P("NoSimultaneous", "off"), P("NoHolds", "false"), P("CueKey", "fixed"), P("HoldSound", "noise"),
-            P("LoudnessBalance", "off"), P("MonoCues", "false"), P("CueRepeats", "true"), P("CueVolume", "100"), P("HitBarCue", "lane"),
-            P("LeadInStart", "20"), P("LeadInLength", "300"), P("LeadInNoise", "0"), P("LeadInClick", "center"), P("DrumHitBar", "off"),
-            P("DrumHitBarCue", "off"), P("DrumLeadInStart", "20"), P("DrumLeadInLength", "300"), P("DrumLeadInNoise", "0"),
-            P("BeatTicks", "true"), P("BeatTickInterval", "chart"), P("DefaultWave", "regular"), P("WaveFiveFret", "default"),
-            P("WaveProKeys", "default"), P("WaveDrums", "default"), P("WaveVocals", "default"), P("WaveHit", "default"),
-            P("NoteDecay", "100"), P("GlideDistance", "12"), P("GlideTime", "100"), P("PreemptiveTaps", "true"), P("TapGap", "50"),
-            P("DrumDecay", "70"), P("CymbalShimmer", "100"), P("PitchGuide", "true"), P("PitchFeedback", "true"),
-            P("InSongSpeech", "important"), P("TimeSignatureSpeech", "true"), P("StageEventSpeech", "false"), P("InGameSpeechMode", "auto"),
-            P("InGameVoiceFollowsMenu", "false"), P("SapiVoice", "default"), P("SapiRate", "50"), P("SapiPitch", "50"),
-            P("SapiVolume", "100"), P("VisibleCuesSpeech", "false"),
-        };
 
         static readonly KeyValuePair<string, string>[] OriginalValues =
         {

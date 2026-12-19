@@ -1,9 +1,9 @@
 # Proposing a stock accessibility preset
 
-YargAccess ships very few built-in presets on purpose. Today there are five. **Original YargAccess** is the settings as the upstream mod
-(MichaelJohann1/YargAccess) has them in its latest release merged here (0.1.11), with every setting upstream does not have set to off or neutral. **Default**, **Follow the
-Music**, **One Ear** and **Karaoke** are upstream 0.1.11's volume presets, written as presets: Default is every setting as 0.1.11 starts it,
-and the others change only the Hit volume, Mono Sound, or the vocal volumes.
+YargAccess ships very few built-in presets on purpose. Today there are four. **Original YargAccess** is the settings as the upstream mod
+(MichaelJohann1/YargAccess) has them in its latest release merged here (0.1.11), with every setting upstream does not have set to off or neutral. **Follow the
+Music**, **One Ear** and **Karaoke** are upstream 0.1.11's volume presets, written as presets: each is Original YargAccess,
+and changes only the Hit volume, Mono Sound, or the vocal volumes.
 
 Anyone can make their own presets (Copy Preset in the Accessibility Settings panel, or the YargAccess tab in YARG's Settings). A preset
 is worth building in when many players would pick it for a clear need. Proposals are welcome, and most should start as an **issue**
