@@ -843,7 +843,8 @@ namespace YargAccess.Audio
             }
             int ms = (int) Math.Round(seconds * 100) * 10;
             if (ms < 10) return 0;
-            string key = padId + ":" + ms;
+            // The pad's pitch is part of the key: it changes with the song's key, and a swell made for the old key must not be reused.
+            string key = padId + ":" + Math.Round(padHz * 100) + ":" + ms;
             int sample;
             if (!_drumLeadIns.TryGetValue(key, out sample))
                 _drumLeadIns[key] = sample = LoadOn(Shaped("hit", () => Synth.Swell(padHz * 2, ms / 1000.0, startPct / 100.0, noisePct / 100.0, 0.5)));
