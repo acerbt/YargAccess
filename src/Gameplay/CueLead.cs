@@ -159,7 +159,7 @@ namespace YargAccess
                 // do not fit are taken out of the chart, see BarClips). Around a one-off bar the main bar's
                 // look-ahead is kept instead, and nothing is squeezed or clipped (see OneOff).
                 double main;
-                double cue = OneOff(sync, i, count, out main) ? at - count * main
+                double cue = AccessSettings.Current.SmartBars && OneOff(sync, i, count, out main) ? at - count * main
                     : bj + (li <= lj || AccessSettings.Current.ClipLargerBars ? offset : offset * lj / li);
                 return Math.Max(0.0, sync.TickToTime(at) - TimeAt(sync, cue, res));
             }

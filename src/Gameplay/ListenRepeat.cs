@@ -48,8 +48,8 @@ namespace YargAccess
         public static bool ClipUsed { get; private set; }
         static readonly HashSet<Guid> _clipProfiles = new HashSet<Guid>();
         static int _clipG, _clipD;
-        // Whether the clip rule for one-off bars applies: the live settings do; a replay saved before it was made does not.
-        static bool _clipOneOff = true;
+        // Whether Smart Bar Handling applies to the clip: the live setting, or a replay's own (an "o" in its clip file; an older replay has none).
+        static bool _clipOneOff;
 
         // The bars of the Look-ahead to clip with for this part, or 0 for none: the live settings, or a replay's.
         static int ClipBarsFor(YARG.Core.Game.YargProfile profile, bool drums)
@@ -62,8 +62,8 @@ namespace YargAccess
                 if (replay != null && !(state.PlayingWithReplay && IsLive(profile))) return ReadClip(replay.FilePath, drums);
             }
             catch { }
-            _clipOneOff = true;
             var mine = AccessSettings.For(profile);
+            _clipOneOff = mine.SmartBars;
             if (mine.ListenAndRepeat || !mine.ClipLargerBars || !CueLead.IsBar(drums, mine) || !IsPlayerOne(profile)) return 0;
             return CueLead.Count(drums, mine);
         }
@@ -585,7 +585,7 @@ namespace YargAccess
             BarrierRemoval.Save(replayPath);
             if (ClipUsed)
             {
-                try { File.WriteAllText(replayPath + ".yargaccess.clip", "BarClip g" + _clipG + " d" + _clipD + " o"); }
+                try { File.WriteAllText(replayPath + ".yargaccess.clip", "BarClip g" + _clipG + " d" + _clipD + (_clipOneOff ? " o" : "")); }
                 catch (Exception ex) { ModLog.Warn("ListenRepeat.SaveReplay clip", ex); }
             }
             if (!SongUsed) return;

@@ -2,7 +2,7 @@
 
 12/20/2026 (0.1.11.2, the build from the acerbt/YargAccess fork):
 
-- Changed: a Bar Look-ahead no longer squeezes or clips the sounds around a single odd bar in a steady song, such as one bar of 3/4 or 5/4 among bars of 4/4. The sounds in that bar and in the bars just after it play one main bar ahead, keeping their spacing, so every note keeps its sound, in order, and no notes are taken out with Clip. It applies to bars that are a whole number of the main bar's beats long (a 7/8 bar in 4/4 is handled as before), and to two or more odd bars in a row not at all. Larger Bar Handling still decides the other cases. A replay of a Clip run saved before this change is analysed as it was then.
+- New: Smart Bar Handling, a setting for a Bar Look-ahead, on at first. It does not squeeze or clip the sounds around a single odd bar in a steady song, such as one bar of 3/4 or 5/4 among bars of 4/4: the sounds in that bar and in the bars just after it play one main bar ahead, keeping their spacing, so every note keeps its sound, in order, and no notes are taken out with Clip. It applies when the odd bar's time signature reduces to the same denominator as the bars around it (6/8 in 4/4 counts as 3/4; 7/8 and 15/16 do not), and only to a single bar: two bars or more in the new time signature are handled by Larger Bar Handling, as before. It is a preset setting, off in Original YargAccess. A replay of a Clip run saved before this setting existed is analysed as it was then.
 
 12/19/2026 (0.1.11.1, the build from the acerbt/YargAccess fork, with upstream 0.1.11 merged in):
 

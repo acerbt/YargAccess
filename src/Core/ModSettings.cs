@@ -66,6 +66,7 @@ namespace YargAccess
         public static NamedDropdown DrumLookAhead { get; private set; }
         // How many of the Look-ahead's note value, 1 to 8.
         public static NamedDropdown LargerBars { get; private set; }
+        public static ToggleSetting SmartBars { get; private set; }
         // Barrier-removing settings for guitar, bass and keys (see BarrierRemoval).
         public static ToggleSetting NoHolds { get; private set; }
         public static NamedDropdown NoSimultaneous { get; private set; }
@@ -292,7 +293,11 @@ namespace YargAccess
             LargerBars.Add("compress", Loc.T("Compress"));
             LargerBars.Add("clip", Loc.T("Clip"));
             Register("LargerBars", Loc.T("Larger Bar Handling"),
-                Loc.T("What a Bar Look-ahead does when a bar is longer than the bar before it, such as a 4/4 bar after a 7/8 bar. Compress squeezes the sounds a little closer together to fit, and keeps every note. Clip keeps the sounds' spacing and takes out of the chart the notes at the end of the longer bar that do not fit. A song played with notes taken out cannot be a full combo, and its score is lower because there are fewer notes. Take effect from the next song. A single odd bar in a steady song, such as one bar of 3/4 or 5/4 among bars of 4/4, is not handled this way: the sounds in it and just after it play one main bar ahead, and none are squeezed or taken out."), LargerBars);
+                Loc.T("What a Bar Look-ahead does when a bar is longer than the bar before it, such as a 4/4 bar after a 7/8 bar. Compress squeezes the sounds a little closer together to fit, and keeps every note. Clip keeps the sounds' spacing and takes out of the chart the notes at the end of the longer bar that do not fit. A song played with notes taken out cannot be a full combo, and its score is lower because there are fewer notes. Take effect from the next song."), LargerBars);
+            var smartBars = _category.CreateEntry("SmartBars", true);
+            SmartBars = new ToggleSetting(smartBars.Value, v => { smartBars.Value = v; Save(); });
+            Register("SmartBars", Loc.T("Smart Bar Handling"),
+                Loc.T("On: a single odd bar between bars of the same length, such as one bar of 3/4 or 5/4 in a song in 4/4, is not squeezed or clipped: the sounds in it and just after it play one main bar ahead, so every note keeps its sound, in order. It applies when the odd bar's time signature reduces to the same denominator as the bars around it, so 6/8 in 4/4 counts as 3/4, but 7/8 and 15/16 do not, and only to a single bar: a stretch of two bars or more in the new time signature is handled by Larger Bar Handling. Off: Larger Bar Handling decides every bar. Takes effect from the next song."), SmartBars);
 
             var reduced = _category.CreateEntry("ReducedFrequency", "off");
             if (reduced.Value != "off" && reduced.Value != "light" && reduced.Value != "medium" && reduced.Value != "heavy") reduced.Value = "off";
@@ -331,6 +336,7 @@ namespace YargAccess
             Disable("DrumLookAheadCount", hearOnly);
             Disable("BeatTickInterval", () => BeatTicks.Value ? null : Loc.T("Beat Ticks is off"));
             Disable("LargerBars", () => hearOnly() ?? (CueLead.IsBar(false) || CueLead.IsBar(true) ? null : Loc.T("needs a Bar Look-ahead")));
+            Disable("SmartBars", () => hearOnly() ?? (CueLead.IsBar(false) || CueLead.IsBar(true) ? null : Loc.T("needs a Bar Look-ahead")));
             Disable("HitBarCue", hearOnly);
             Disable("DrumHitBar", hearOnly);
             Disable("DrumHitBarCue", hearOnly);
