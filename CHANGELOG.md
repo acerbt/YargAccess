@@ -1,5 +1,9 @@
 # Changelog
 
+12/20/2026 (0.1.11.2, the build from the acerbt/YargAccess fork):
+
+- Changed: a Bar Look-ahead no longer squeezes or clips the sounds around a single odd bar in a steady song, such as one bar of 3/4 or 5/4 among bars of 4/4. The sounds in that bar and in the bars just after it play one main bar ahead, keeping their spacing, so every note keeps its sound, in order, and no notes are taken out with Clip. It applies to bars that are a whole number of the main bar's beats long (a 7/8 bar in 4/4 is handled as before), and to two or more odd bars in a row not at all. Larger Bar Handling still decides the other cases. A replay of a Clip run saved before this change is analysed as it was then.
+
 12/19/2026 (0.1.11.1, the build from the acerbt/YargAccess fork, with upstream 0.1.11 merged in):
 
 - Fixed: the drum lane lead-ins kept the pitch of the song before when the next song was in another key, so a song in C could use the lead-ins of the one before in D sharp minor. They now follow the key.

@@ -292,7 +292,7 @@ namespace YargAccess
             LargerBars.Add("compress", Loc.T("Compress"));
             LargerBars.Add("clip", Loc.T("Clip"));
             Register("LargerBars", Loc.T("Larger Bar Handling"),
-                Loc.T("What a Bar Look-ahead does when a bar is longer than the bar before it, such as a 4/4 bar after a 7/8 bar. Compress squeezes the sounds a little closer together to fit, and keeps every note. Clip keeps the sounds' spacing and takes out of the chart the notes at the end of the longer bar that do not fit. A song played with notes taken out cannot be a full combo, and its score is lower because there are fewer notes. Take effect from the next song."), LargerBars);
+                Loc.T("What a Bar Look-ahead does when a bar is longer than the bar before it, such as a 4/4 bar after a 7/8 bar. Compress squeezes the sounds a little closer together to fit, and keeps every note. Clip keeps the sounds' spacing and takes out of the chart the notes at the end of the longer bar that do not fit. A song played with notes taken out cannot be a full combo, and its score is lower because there are fewer notes. Take effect from the next song. A single odd bar in a steady song, such as one bar of 3/4 or 5/4 among bars of 4/4, is not handled this way: the sounds in it and just after it play one main bar ahead, and none are squeezed or taken out."), LargerBars);
 
             var reduced = _category.CreateEntry("ReducedFrequency", "off");
             if (reduced.Value != "off" && reduced.Value != "light" && reduced.Value != "medium" && reduced.Value != "heavy") reduced.Value = "off";

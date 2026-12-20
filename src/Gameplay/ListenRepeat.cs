@@ -48,6 +48,8 @@ namespace YargAccess
         public static bool ClipUsed { get; private set; }
         static readonly HashSet<Guid> _clipProfiles = new HashSet<Guid>();
         static int _clipG, _clipD;
+        // Whether the clip rule for one-off bars applies: the live settings do; a replay saved before it was made does not.
+        static bool _clipOneOff = true;
 
         // The bars of the Look-ahead to clip with for this part, or 0 for none: the live settings, or a replay's.
         static int ClipBarsFor(YARG.Core.Game.YargProfile profile, bool drums)
@@ -60,6 +62,7 @@ namespace YargAccess
                 if (replay != null && !(state.PlayingWithReplay && IsLive(profile))) return ReadClip(replay.FilePath, drums);
             }
             catch { }
+            _clipOneOff = true;
             var mine = AccessSettings.For(profile);
             if (mine.ListenAndRepeat || !mine.ClipLargerBars || !CueLead.IsBar(drums, mine) || !IsPlayerOne(profile)) return 0;
             return CueLead.Count(drums, mine);
@@ -71,7 +74,10 @@ namespace YargAccess
             {
                 var path = replayPath + ".yargaccess.clip";
                 if (!File.Exists(path)) return 0;
-                foreach (var part in File.ReadAllText(path).Trim().Split(' '))
+                var parts = File.ReadAllText(path).Trim().Split(' ');
+                // "o" marks a replay saved with the one-off bar rule; an older replay has none.
+                _clipOneOff = Array.IndexOf(parts, "o") >= 0;
+                foreach (var part in parts)
                 {
                     int n;
                     if (part.Length > 1 && part[0] == (drums ? 'd' : 'g') && int.TryParse(part.Substring(1), out n) && n > 0 && n <= 8) return n;
@@ -94,7 +100,7 @@ namespace YargAccess
             var keep = new bool[n];
             for (int i = 0; i < n; i++)
             {
-                keep[i] = notes[i].IsBigRockEnding || !CueLead.BarClips(sync, count, notes[i].Tick);
+                keep[i] = notes[i].IsBigRockEnding || !CueLead.BarClips(sync, count, notes[i].Tick, _clipOneOff);
                 if (!keep[i]) dropped++;
             }
             if (dropped == 0) return false;
@@ -579,7 +585,7 @@ namespace YargAccess
             BarrierRemoval.Save(replayPath);
             if (ClipUsed)
             {
-                try { File.WriteAllText(replayPath + ".yargaccess.clip", "BarClip g" + _clipG + " d" + _clipD); }
+                try { File.WriteAllText(replayPath + ".yargaccess.clip", "BarClip g" + _clipG + " d" + _clipD + " o"); }
                 catch (Exception ex) { ModLog.Warn("ListenRepeat.SaveReplay clip", ex); }
             }
             if (!SongUsed) return;

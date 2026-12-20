@@ -127,7 +127,7 @@ namespace YargAccess
 
         // The tallied bar a tick falls in, its length, the tick's offset into it, and the bar `count` bars before
         // (its start and length; before the first bar it carries on at the first bar's length).
-        static bool BarsAt(SyncTrack sync, int count, uint at, out double li, out double offset, out double bj, out double lj)
+        static bool BarsAt(SyncTrack sync, int count, uint at, out int i, out double li, out double offset, out double bj, out double lj)
         {
             uint res = sync.Resolution > 0 ? sync.Resolution : 480;
             if (!ReferenceEquals(sync, _barSync) || _bars == null || at + res >= _bars[_bars.Count - 1])
@@ -135,7 +135,7 @@ namespace YargAccess
                 _bars = Tally(ListenRepeat.BarTicks(sync, 0, at + res * 400, 1), res);
                 _barSync = sync;
             }
-            int i = ListenRepeat.BarOf(_bars, at);
+            i = ListenRepeat.BarOf(_bars, at);
             li = offset = bj = lj = 0;
             if (i + 1 >= _bars.Count) return false;
             li = _bars[i + 1] - _bars[i];
@@ -152,11 +152,15 @@ namespace YargAccess
             {
                 uint res = sync.Resolution > 0 ? sync.Resolution : 480;
                 uint at = TickAt(sync, time);
+                int i;
                 double li, offset, bj, lj;
-                if (!BarsAt(sync, count, at, out li, out offset, out bj, out lj)) return 2.0 * count;
+                if (!BarsAt(sync, count, at, out i, out li, out offset, out bj, out lj)) return 2.0 * count;
                 // A longer bar's sounds are squeezed to fit, or with Clip kept at their spacing (the notes that
-                // do not fit are taken out of the chart, see BarClips).
-                double cue = bj + (li <= lj || AccessSettings.Current.ClipLargerBars ? offset : offset * lj / li);
+                // do not fit are taken out of the chart, see BarClips). Around a one-off bar the main bar's
+                // look-ahead is kept instead, and nothing is squeezed or clipped (see OneOff).
+                double main;
+                double cue = OneOff(sync, i, count, out main) ? at - count * main
+                    : bj + (li <= lj || AccessSettings.Current.ClipLargerBars ? offset : offset * lj / li);
                 return Math.Max(0.0, sync.TickToTime(at) - TimeAt(sync, cue, res));
             }
             catch (Exception ex)
@@ -167,19 +171,67 @@ namespace YargAccess
         }
 
         // With Clip: whether the note at `tick` does not fit, because its bar is longer than the bar `count`
-        // bars before and the note falls past the end of that bar.
-        public static bool BarClips(SyncTrack sync, int count, uint tick)
+        // bars before and the note falls past the end of that bar. oneOffBars is whether the rule for one-off
+        // bars applies (see OneOff); a replay saved before it was made is analysed without it.
+        public static bool BarClips(SyncTrack sync, int count, uint tick, bool oneOffBars = true)
         {
             try
             {
+                int i;
                 double li, offset, bj, lj;
-                if (!BarsAt(sync, count, tick, out li, out offset, out bj, out lj)) return false;
-                uint res = sync.Resolution > 0 ? sync.Resolution : 480;
+                if (!BarsAt(sync, count, tick, out i, out li, out offset, out bj, out lj)) return false;
                 // Before the first bar there is nothing to compare with.
                 if (bj < 0) return false;
+                double main;
+                if (oneOffBars && OneOff(sync, i, count, out main)) return false;
                 return li > lj && offset >= lj;
             }
             catch (Exception ex) { ModLog.Warn("CueLead.BarClips", ex); return false; }
+        }
+
+        // A one-off bar is a single bar of another length between bars of the same length, the main bar, that carry
+        // on before and after it (a 3/4 or 5/4 bar in a song in 4/4), and whose length is a whole number of the main
+        // bar's beats, so a 7/8 bar in 4/4 is not one. Bar i is one of a one-off bar's bars when it is that bar or one
+        // of the `count` bars after it, the bars whose sounds fall in or after it. Those bars' sounds play the main
+        // bar's length ahead (count times it), keeping their spacing, instead of being squeezed or clipped to the odd
+        // bar. Every bar's sounds are then still in order and none run into another bar's, because the shift is the
+        // same for the whole stretch. `main` is the main bar's length in ticks.
+        static bool OneOff(SyncTrack sync, int i, int count, out double main)
+        {
+            main = 0;
+            var bars = _bars;
+            if (bars == null) return false;
+            uint res = sync.Resolution > 0 ? sync.Resolution : 480;
+            for (int k = i; k >= i - count && k >= 1; k--)
+            {
+                if (k + 2 >= bars.Count) continue;
+                long m = (long) bars[k] - bars[k - 1];
+                long odd = (long) bars[k + 1] - bars[k];
+                if (odd == m || (long) bars[k + 2] - bars[k + 1] != m) continue;
+                // The main bar carries on both sides: two bars before and after, where there are bars.
+                if (k >= 2 && (long) bars[k - 1] - bars[k - 2] != m) continue;
+                if (k + 3 < bars.Count && (long) bars[k + 3] - bars[k + 2] != m) continue;
+                uint den = DenominatorAt(sync, bars[k - 1]);
+                if (den == 0 || (4 * res) % den != 0) continue;
+                long beat = 4 * res / den;
+                if (odd % beat != 0 || m % beat != 0) continue;
+                main = m;
+                return true;
+            }
+            return false;
+        }
+
+        // The time signature's denominator in force at a tick, 0 when there is none.
+        static uint DenominatorAt(SyncTrack sync, uint tick)
+        {
+            uint den = 0;
+            var ts = sync.TimeSignatures;
+            for (int n = 0; ts != null && n < ts.Count; n++)
+            {
+                if (ts[n].Tick > tick) break;
+                den = ts[n].Denominator;
+            }
+            return den;
         }
 
         // Short bars are tallied: bars run together until they add up to at least three quarter notes, and
