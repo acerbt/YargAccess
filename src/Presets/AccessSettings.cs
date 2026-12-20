@@ -386,7 +386,8 @@ namespace YargAccess
         public string LookAheadCount(bool drums) { return Str(drums ? "DrumLookAheadCount" : "LookAheadCount"); }
 
         public bool ClipLargerBars { get { return Str("LargerBars") == "clip"; } }
-        public bool SmartBars { get { return Bool("SmartBars"); } }
+        // Smart Bar Handling: "off", "strict" or "broad".
+        public string SmartBarMode { get { var v = Str("SmartBarMode"); return v == "strict" || v == "broad" ? v : "off"; } }
         public bool NoHolds { get { return Bool("NoHolds"); } }
         public int NoSimultaneousMode { get { string v = Str("NoSimultaneous"); return v == "high" ? 1 : v == "low" ? 2 : 0; } }
         public int ReducedFrequencyLevel { get { string v = Str("ReducedFrequency"); return v == "light" ? 1 : v == "medium" ? 2 : v == "heavy" ? 3 : 0; } }

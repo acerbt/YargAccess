@@ -48,8 +48,8 @@ namespace YargAccess
         public static bool ClipUsed { get; private set; }
         static readonly HashSet<Guid> _clipProfiles = new HashSet<Guid>();
         static int _clipG, _clipD;
-        // Whether Smart Bar Handling applies to the clip: the live setting, or a replay's own (an "o" in its clip file; an older replay has none).
-        static bool _clipOneOff;
+        // Smart Bar Handling for the clip: the live setting, or a replay's own ("o" for broad and "s" for strict in its clip file; an older replay has none, so off).
+        static string _clipSmart = "off";
 
         // The bars of the Look-ahead to clip with for this part, or 0 for none: the live settings, or a replay's.
         static int ClipBarsFor(YARG.Core.Game.YargProfile profile, bool drums)
@@ -63,7 +63,7 @@ namespace YargAccess
             }
             catch { }
             var mine = AccessSettings.For(profile);
-            _clipOneOff = mine.SmartBars;
+            _clipSmart = mine.SmartBarMode;
             if (mine.ListenAndRepeat || !mine.ClipLargerBars || !CueLead.IsBar(drums, mine) || !IsPlayerOne(profile)) return 0;
             return CueLead.Count(drums, mine);
         }
@@ -75,8 +75,8 @@ namespace YargAccess
                 var path = replayPath + ".yargaccess.clip";
                 if (!File.Exists(path)) return 0;
                 var parts = File.ReadAllText(path).Trim().Split(' ');
-                // "o" marks a replay saved with the one-off bar rule; an older replay has none.
-                _clipOneOff = Array.IndexOf(parts, "o") >= 0;
+                // "o" marks a replay saved with Smart Bar Handling Broad, "s" with Strict; an older replay has none.
+                _clipSmart = Array.IndexOf(parts, "o") >= 0 ? "broad" : Array.IndexOf(parts, "s") >= 0 ? "strict" : "off";
                 foreach (var part in parts)
                 {
                     int n;
@@ -100,7 +100,7 @@ namespace YargAccess
             var keep = new bool[n];
             for (int i = 0; i < n; i++)
             {
-                keep[i] = notes[i].IsBigRockEnding || !CueLead.BarClips(sync, count, notes[i].Tick, _clipOneOff);
+                keep[i] = notes[i].IsBigRockEnding || !CueLead.BarClips(sync, count, notes[i].Tick, _clipSmart);
                 if (!keep[i]) dropped++;
             }
             if (dropped == 0) return false;
@@ -585,7 +585,7 @@ namespace YargAccess
             BarrierRemoval.Save(replayPath);
             if (ClipUsed)
             {
-                try { File.WriteAllText(replayPath + ".yargaccess.clip", "BarClip g" + _clipG + " d" + _clipD + (_clipOneOff ? " o" : "")); }
+                try { File.WriteAllText(replayPath + ".yargaccess.clip", "BarClip g" + _clipG + " d" + _clipD + (_clipSmart == "broad" ? " o" : _clipSmart == "strict" ? " s" : "")); }
                 catch (Exception ex) { ModLog.Warn("ListenRepeat.SaveReplay clip", ex); }
             }
             if (!SongUsed) return;

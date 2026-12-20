@@ -159,7 +159,8 @@ namespace YargAccess
                 // do not fit are taken out of the chart, see BarClips). Around a one-off bar the main bar's
                 // look-ahead is kept instead, and nothing is squeezed or clipped (see OneOff).
                 double main;
-                double cue = AccessSettings.Current.SmartBars && OneOff(sync, i, count, out main) ? at - count * main
+                string smart = AccessSettings.Current.SmartBarMode;
+                double cue = smart != "off" && OneOff(sync, i, count, smart == "broad", out main) ? at - count * main
                     : bj + (li <= lj || AccessSettings.Current.ClipLargerBars ? offset : offset * lj / li);
                 return Math.Max(0.0, sync.TickToTime(at) - TimeAt(sync, cue, res));
             }
@@ -171,9 +172,9 @@ namespace YargAccess
         }
 
         // With Clip: whether the note at `tick` does not fit, because its bar is longer than the bar `count`
-        // bars before and the note falls past the end of that bar. oneOffBars is whether the rule for one-off
-        // bars applies (see OneOff); a replay saved before it was made is analysed without it.
-        public static bool BarClips(SyncTrack sync, int count, uint tick, bool oneOffBars = true)
+        // bars before and the note falls past the end of that bar. smart is Smart Bar Handling ("off", "strict" or
+        // "broad", see OneOff); a replay saved before it was made is analysed without it.
+        public static bool BarClips(SyncTrack sync, int count, uint tick, string smart = "broad")
         {
             try
             {
@@ -183,7 +184,7 @@ namespace YargAccess
                 // Before the first bar there is nothing to compare with.
                 if (bj < 0) return false;
                 double main;
-                if (oneOffBars && OneOff(sync, i, count, out main)) return false;
+                if (smart != "off" && OneOff(sync, i, count, smart == "broad", out main)) return false;
                 return li > lj && offset >= lj;
             }
             catch (Exception ex) { ModLog.Warn("CueLead.BarClips", ex); return false; }
@@ -196,7 +197,7 @@ namespace YargAccess
         // bar's length ahead (count times it), keeping their spacing, instead of being squeezed or clipped to the odd
         // bar. Every bar's sounds are then still in order and none run into another bar's, because the shift is the
         // same for the whole stretch. `main` is the main bar's length in ticks.
-        static bool OneOff(SyncTrack sync, int i, int count, out double main)
+        static bool OneOff(SyncTrack sync, int i, int count, bool broad, out double main)
         {
             main = 0;
             var bars = _bars;
@@ -213,6 +214,8 @@ namespace YargAccess
                 if (k + 3 < bars.Count && (long) bars[k + 3] - bars[k + 2] != m) continue;
                 uint den = DenominatorAt(sync, bars[k - 1]);
                 if (den == 0 || (4 * res) % den != 0) continue;
+                // Strict: the odd bar has the main bar's denominator itself, without converting.
+                if (!broad && DenominatorAt(sync, bars[k]) != den) continue;
                 long beat = 4 * res / den;
                 if (odd % beat != 0 || m % beat != 0) continue;
                 main = m;
