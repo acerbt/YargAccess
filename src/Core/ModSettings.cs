@@ -91,6 +91,8 @@ namespace YargAccess
         public static NamedDropdown DrumHitBar { get; private set; }
         // The drum hit bar cue: Off, or a lane lead-in into the hit bar sound. Its settings are its own, not the guitar's.
         public static NamedDropdown DrumHitBarCue { get; private set; }
+        // What marks the end of a drum roll, tremolo or swell: a rattle ending in a pop, the classic Let go chime, or nothing.
+        public static NamedDropdown DrumRollEnd { get; private set; }
         public static NamedDropdown DrumLeadInStart { get; private set; }
         public static NamedDropdown DrumLeadInLength { get; private set; }
         public static NamedDropdown DrumLeadInNoise { get; private set; }
@@ -365,6 +367,7 @@ namespace YargAccess
             Disable("HitBarCue", hearOnly);
             Disable("DrumHitBar", hearOnly);
             Disable("DrumHitBarCue", hearOnly);
+            Disable("DrumRollEnd", hearOnly);
             Disable("DrumLeadInStart", hearOnly);
             Disable("DrumLeadInLength", hearOnly);
             Disable("DrumLeadInNoise", hearOnly);
@@ -478,6 +481,21 @@ namespace YargAccess
             DrumHitBarCue.Add("lane", Loc.T("Lane lead-in"));
             Register("DrumHitBarCue", Loc.T("Drum Hit Bar Cue"),
                 Loc.T("What leads you into the moment to hit a drum note, in Play What You Hear. Lane lead-in: the pad's own sound, an octave above the note, fades in from just before the hit, in the pad's lane, and is cut off at the moment to hit by the drum hit bar sound: hit on it. If Drum Hit Bar Sounds is Off, a click cuts it off. Notes too close together get a shorter lead-in, or none. Its settings are separate from the guitar, bass and keys Hit Bar Cue. Listen and Repeat does not use it."), DrumHitBarCue);
+
+            var rollEnd = _category.CreateEntry("DrumRollEnd", "rattle");
+            if (rollEnd.Value != "off" && rollEnd.Value != "rattle" && rollEnd.Value != "chime") rollEnd.Value = "rattle";
+            DrumRollEnd = new NamedDropdown(rollEnd.Value, v =>
+            {
+                rollEnd.Value = v; Save();
+                if (Bulk) return;
+                if (v == "rattle") CueLayer.One.Bank.PlayRollEnd(0.4, 1f);
+                else if (v == "chime") CueLayer.One.Bank.Play("release", 0.5f);
+            });
+            DrumRollEnd.Add("rattle", Loc.T("Rattle and pop"));
+            DrumRollEnd.Add("chime", Loc.T("Let go chime"));
+            DrumRollEnd.Add("off", Loc.T("Off"));
+            Register("DrumRollEnd", Loc.T("Roll End Sound"),
+                Loc.T("What marks the end of a drum roll, tremolo or swell, in Play What You Hear. Rattle and pop: a rattle that gets faster and louder and ends in a pop at the moment the roll ends, in the centre. Let go chime: the same chime that ends a held note on guitar, bass and keys. Off: nothing. Either way the roll's own sound stops one look-ahead before its end, as a hold's tone does, so it is cued as far ahead as the notes are. Its volume is on the Drum Volumes page. Listen and Repeat does not use it."), DrumRollEnd);
 
             var dStart = _category.CreateEntry("DrumLeadInStart", "20");
             int dStartPct;

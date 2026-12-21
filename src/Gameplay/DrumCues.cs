@@ -47,7 +47,7 @@ namespace YargAccess
             public bool HasCall => !double.IsNaN(Call);
         }
 
-        class Lane { public double Start, End, Cue, Gap, LeadLen, LeadAt; public bool Swell; public List<int> Pads = new List<int>(); }
+        class Lane { public double Start, End, Cue, Gap, LeadLen, LeadAt, Stop, EndAt, Rise; public bool Swell; public List<int> Pads = new List<int>(); }
         readonly List<Lane> _lanes = new List<Lane>();
         class Fill { public double Start, End, Cue, EndCue; }
         readonly List<Fill> _fills = new List<Fill>();
@@ -62,7 +62,8 @@ namespace YargAccess
         bool _fiveLane, _pro;
         // Drum hit bar sounds: Expert Plus splits the kick between the feet; Lefty Flip swaps the sides.
         bool _splitKick, _lefty;
-        int _hi, _ldi, _lhi, _lldi;
+        int _hi, _ldi, _lhi, _lldi, _lei;
+        readonly List<int> _laneEnd = new List<int>();
         readonly List<int> _laneLead = new List<int>();
         readonly List<int> _leadOrder = new List<int>();
         double _lastHbTime = -999;
@@ -376,6 +377,7 @@ namespace YargAccess
             for (int i = 0; i < _events.Count; i++) _order.Add(i);
             _order.Sort((a, b) => { int c = _events[a].Cue.CompareTo(_events[b].Cue); return c != 0 ? c : a.CompareTo(b); });
             _laneLead.Clear();
+            _laneEnd.Clear();
             for (int k = 0; k < _lanes.Count; k++)
             {
                 var l = _lanes[k];
@@ -393,7 +395,20 @@ namespace YargAccess
                 }
                 l.LeadAt = l.Start - l.LeadLen;
                 if (l.LeadLen > 0) _laneLead.Add(k);
+                // The roll's own sound stops one look-ahead before its end, as a hold's tone does (Hold Releases Follow Look-ahead).
+                l.Stop = _layer.Settings.HoldReleasesFollowLookAhead ? Math.Max(l.End - (l.Start - l.Cue), l.Cue + 0.1) : l.End;
+                // The end sound: the Let go chime at the end, or a rattle that starts as long before it as it takes to build to the pop.
+                l.Rise = 0;
+                l.EndAt = double.PositiveInfinity;
+                string endMode = _layer.Settings.DrumRollEndMode;
+                if (endMode != "off" && l.End - l.Start >= 0.25)
+                {
+                    l.Rise = endMode == "rattle" ? Math.Min(0.4, (l.End - l.Start) / speed * 0.8) : 0;
+                    l.EndAt = l.End - l.Rise * speed;
+                    _laneEnd.Add(k);
+                }
             }
+            _laneEnd.Sort((a, b) => { int c = _lanes[a].EndAt.CompareTo(_lanes[b].EndAt); return c != 0 ? c : a.CompareTo(b); });
             _laneLead.Sort((a, b) => { int c = _lanes[a].LeadAt.CompareTo(_lanes[b].LeadAt); return c != 0 ? c : a.CompareTo(b); });
             foreach (var f in _fills)
             {
@@ -408,7 +423,7 @@ namespace YargAccess
                     break;
                 }
             }
-            _li = _fi = _hi = _ldi = _lhi = _lldi = 0;
+            _li = _fi = _hi = _ldi = _lhi = _lldi = _lei = 0;
             _builtLook = LookKey();
             _builtSpeed = speed;
             _ei = 0;
@@ -473,7 +488,12 @@ namespace YargAccess
                 while (_li < _lanes.Count && _lanes[_li].Cue <= now)
                 {
                     var l = _lanes[_li++];
-                    if (l.End > now) StartLane(l);
+                    if (l.Stop > now) StartLane(l);
+                }
+                while (_lei < _laneEnd.Count && _lanes[_laneEnd[_lei]].EndAt <= now)
+                {
+                    var l = _lanes[_laneEnd[_lei++]];
+                    if (l.EndAt > now - 0.05) PlayRollEnd(l);
                 }
                 while (_fi < _fills.Count && _fills[_fi].Cue <= now)
                 {
@@ -502,6 +522,8 @@ namespace YargAccess
             while (_lhi < _lanes.Count && _lanes[_lhi].Start <= now) _lhi++;
             _lldi = 0;
             while (_lldi < _laneLead.Count && _lanes[_laneLead[_lldi]].LeadAt <= now) _lldi++;
+            _lei = 0;
+            while (_lei < _laneEnd.Count && _lanes[_laneEnd[_lei]].EndAt <= now) _lei++;
             _fi = 0;
             while (_fi < _fills.Count && _fills[_fi].Cue <= now) _fi++;
             _lastCueMask = 0;
@@ -521,7 +543,7 @@ namespace YargAccess
             for (int i = 0; i < l.Pads.Count; i++)
             {
                 int ch = _layer.Bank.StartRoll(SoundOf(l.Pads[i]), l.Swell, i == 1, PanOf(l.Pads[i]), 0.7f);
-                if (ch != 0) _holds.Add(new Hold { Channel = ch, StopAt = l.End });
+                if (ch != 0) _holds.Add(new Hold { Channel = ch, StopAt = l.Stop });
             }
         }
 
@@ -602,6 +624,13 @@ namespace YargAccess
                     }
                 _layer.Bank.PlayDrumHitBar(SoundOf(pad), perPad, pan, volume, rank * PadStaggerMs);
             }
+        }
+
+        // The end of a roll, tremolo or swell: the rattle that builds to a pop on the end, or the classic Let go chime on it.
+        void PlayRollEnd(Lane l)
+        {
+            if (l.Rise > 0) _layer.Bank.PlayRollEnd(l.Rise, 0.8f);
+            else _layer.Bank.Play("release", 0.5f);
         }
 
         // The lane lead-in of a roll or tremolo: its first pad's sound swelling in, cut off by the hit bar sound at its start.

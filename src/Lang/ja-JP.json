@@ -2022,5 +2022,11 @@
   "Beat Tick Sound": "ビートティックの音",
   "What Beat Ticks sound like: the stock woodblock, or a metronome made in the launcher's Beat Tick Editor, which has four sounds and says which plays on each count of a bar for each time signature. Choosing one plays its four sounds in turn. A name with no file is the woodblock. Takes effect from the next song.": "ビートティックの音です。標準のウッドブロック、またはランチャーのビートティックエディターで作ったメトロノームを選べます。メトロノームには4つの音があり、拍子ごとに、小節のどの拍でどの音を鳴らすかを決めます。選ぶと、その4つの音が順に鳴ります。ファイルのない名前はウッドブロックになります。次の曲から有効になります。",
   "Woodblock": "ウッドブロック",
-  "{0} (not found)": "{0}(見つかりません)"
+  "{0} (not found)": "{0}(見つかりません)",
+  "Roll end": "ロールの終わり",
+  "a rattle that gets faster and louder and ends in a pop, in the centre: the end of a roll or swell. The pop is the moment it ends; stop hitting then": "だんだん速く大きくなり、ポンという音で終わるガラガラ音(中央):ロールまたはスウェルの終わり。ポンがロールの終わる瞬間です。そこで叩くのをやめてください",
+  "Roll End Sound": "ロール終了サウンド",
+  "What marks the end of a drum roll, tremolo or swell, in Play What You Hear. Rattle and pop: a rattle that gets faster and louder and ends in a pop at the moment the roll ends, in the centre. Let go chime: the same chime that ends a held note on guitar, bass and keys. Off: nothing. Either way the roll's own sound stops one look-ahead before its end, as a hold's tone does, so it is cued as far ahead as the notes are. Its volume is on the Drum Volumes page. Listen and Repeat does not use it.": "聴いたとおりに演奏で、ドラムのロール、トレモロ、スウェルの終わりを知らせる音です。ガラガラとポン:だんだん速く大きくなるガラガラ音が、ロールが終わる瞬間に中央でポンという音で終わります。離すチャイム:ギター、ベース、キーズの長い音の終わりと同じチャイムです。オフ:何も鳴りません。どちらの場合も、ロール自体の音は長い音のトーンと同じく終わりの先読み1つ分前に止まるので、音符と同じだけ前もって知らせます。音量はドラム音量ページにあります。聴いて繰り返すでは使いません。",
+  "Rattle and pop": "ガラガラとポン",
+  "Let go chime": "離すチャイム"
 }

@@ -2022,5 +2022,11 @@
   "Beat Tick Sound": "Som da Marcação de tempos",
   "What Beat Ticks sound like: the stock woodblock, or a metronome made in the launcher's Beat Tick Editor, which has four sounds and says which plays on each count of a bar for each time signature. Choosing one plays its four sounds in turn. A name with no file is the woodblock. Takes effect from the next song.": "Como soa a Marcação de tempos: o bloco de madeira de origem, ou um metrónomo feito no Editor da Marcação de tempos do lançador, que tem quatro sons e diz qual toca em cada tempo de um compasso, para cada fórmula de compasso. Escolher um toca os seus quatro sons em sequência. Um nome sem ficheiro é o bloco de madeira. Tem efeito a partir da próxima música.",
   "Woodblock": "Bloco de madeira",
-  "{0} (not found)": "{0} (não encontrado)"
+  "{0} (not found)": "{0} (não encontrado)",
+  "Roll end": "Fim do rufo",
+  "a rattle that gets faster and louder and ends in a pop, in the centre: the end of a roll or swell. The pop is the moment it ends; stop hitting then": "um chocalhar que fica mais rápido e mais forte e termina num estalido, ao centro: o fim de um rufo ou swell. O estalido é o momento em que termina; pare de bater então",
+  "Roll End Sound": "Som de fim do rufo",
+  "What marks the end of a drum roll, tremolo or swell, in Play What You Hear. Rattle and pop: a rattle that gets faster and louder and ends in a pop at the moment the roll ends, in the centre. Let go chime: the same chime that ends a held note on guitar, bass and keys. Off: nothing. Either way the roll's own sound stops one look-ahead before its end, as a hold's tone does, so it is cued as far ahead as the notes are. Its volume is on the Drum Volumes page. Listen and Repeat does not use it.": "O que marca o fim de um rufo, tremolo ou swell da bateria, em Tocar o que ouve. Chocalhar e estalido: um chocalhar cada vez mais rápido e forte que termina num estalido no momento em que o rufo acaba, ao centro. Sino de soltar: o mesmo sino que termina uma nota sustentada na guitarra, baixo e teclas. Desligado: nada. Nos dois casos o som do próprio rufo pára uma antecipação antes do fim, como o tom de uma nota sustentada, por isso é anunciado tão cedo como as notas. O volume está na página de volumes da bateria. Ouvir e repetir não o usa.",
+  "Rattle and pop": "Chocalhar e estalido",
+  "Let go chime": "Sino de soltar"
 }

@@ -20,7 +20,7 @@ namespace YargAccess
             { "CueKey", "fixed" }, { "HoldSound", "noise" }, { "LoudnessBalance", "off" }, { "MonoCues", "false" },
             { "CueRepeats", "true" }, { "CueVolume", "100" },
             { "HitBarCue", "lane" }, { "LeadInStart", "20" }, { "LeadInLength", "300" }, { "LeadInNoise", "0" }, { "LeadInClick", "center" },
-            { "DrumHitBar", "off" }, { "DrumHitBarCue", "off" }, { "DrumLeadInStart", "20" }, { "DrumLeadInLength", "300" },
+            { "DrumHitBar", "off" }, { "DrumHitBarCue", "off" }, { "DrumRollEnd", "rattle" }, { "DrumLeadInStart", "20" }, { "DrumLeadInLength", "300" },
             { "DrumLeadInNoise", "0" },
             { "BeatTicks", "true" }, { "BeatTickInterval", "chart" }, { "BeatTickSound", "woodblock" },
             { "DefaultWave", "regular" }, { "WaveFiveFret", "default" }, { "WaveProKeys", "default" }, { "WaveDrums", "default" },

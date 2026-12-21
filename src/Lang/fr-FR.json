@@ -2022,5 +2022,11 @@
   "Beat Tick Sound": "Son des tics de temps",
   "What Beat Ticks sound like: the stock woodblock, or a metronome made in the launcher's Beat Tick Editor, which has four sounds and says which plays on each count of a bar for each time signature. Choosing one plays its four sounds in turn. A name with no file is the woodblock. Takes effect from the next song.": "À quoi ressemblent les tics de temps : le bloc de bois d'origine, ou un métronome créé dans l'éditeur de tics de temps du lanceur, qui a quatre sons et dit lequel joue sur chaque temps d'une mesure pour chaque signature rythmique. En choisir un fait jouer ses quatre sons à la suite. Un nom sans fichier est le bloc de bois. Prend effet à partir de la prochaine chanson.",
   "Woodblock": "Bloc de bois",
-  "{0} (not found)": "{0} (introuvable)"
+  "{0} (not found)": "{0} (introuvable)",
+  "Roll end": "Fin du roulement",
+  "a rattle that gets faster and louder and ends in a pop, in the centre: the end of a roll or swell. The pop is the moment it ends; stop hitting then": "un cliquetis qui devient plus rapide et plus fort et se termine par un claquement, au centre : la fin d'un roulement ou d'un swell. Le claquement est le moment où cela se termine ; arrêtez de frapper à ce moment",
+  "Roll End Sound": "Son de fin de roulement",
+  "What marks the end of a drum roll, tremolo or swell, in Play What You Hear. Rattle and pop: a rattle that gets faster and louder and ends in a pop at the moment the roll ends, in the centre. Let go chime: the same chime that ends a held note on guitar, bass and keys. Off: nothing. Either way the roll's own sound stops one look-ahead before its end, as a hold's tone does, so it is cued as far ahead as the notes are. Its volume is on the Drum Volumes page. Listen and Repeat does not use it.": "Ce qui marque la fin d'un roulement, d'un trémolo ou d'un swell de batterie, dans Jouer ce que vous entendez. Cliquetis et claquement : un cliquetis de plus en plus rapide et fort qui se termine par un claquement au moment où le roulement finit, au centre. Carillon de relâchement : le même carillon qui termine une note tenue à la guitare, à la basse et aux claviers. Désactivé : rien. Dans les deux cas, le son du roulement s'arrête une anticipation avant sa fin, comme le son d'une note tenue, donc il est annoncé aussi tôt que les notes. Son volume est sur la page des volumes de batterie. Écouter et répéter ne l'utilise pas.",
+  "Rattle and pop": "Cliquetis et claquement",
+  "Let go chime": "Carillon de relâchement"
 }

@@ -2022,5 +2022,11 @@
   "Beat Tick Sound": "Suono dei Tic del Battito",
   "What Beat Ticks sound like: the stock woodblock, or a metronome made in the launcher's Beat Tick Editor, which has four sounds and says which plays on each count of a bar for each time signature. Choosing one plays its four sounds in turn. A name with no file is the woodblock. Takes effect from the next song.": "Come suonano i Tic del Battito: il wood block di serie, oppure un metronomo creato nell'Editor dei Tic del Battito del launcher, che ha quattro suoni e indica quale suona su ogni movimento di una battuta per ogni tempo in chiave. Scegliendone uno si sentono i suoi quattro suoni in sequenza. Un nome senza file è il wood block. Ha effetto dal prossimo brano.",
   "Woodblock": "Wood block",
-  "{0} (not found)": "{0} (non trovato)"
+  "{0} (not found)": "{0} (non trovato)",
+  "Roll end": "Fine del rullo",
+  "a rattle that gets faster and louder and ends in a pop, in the centre: the end of a roll or swell. The pop is the moment it ends; stop hitting then": "un crepitio che diventa più veloce e più forte e termina con uno schiocco, al centro: la fine di un rullo o di uno swell. Lo schiocco è il momento in cui finisce; smetti di colpire allora",
+  "Roll End Sound": "Suono di fine rullo",
+  "What marks the end of a drum roll, tremolo or swell, in Play What You Hear. Rattle and pop: a rattle that gets faster and louder and ends in a pop at the moment the roll ends, in the centre. Let go chime: the same chime that ends a held note on guitar, bass and keys. Off: nothing. Either way the roll's own sound stops one look-ahead before its end, as a hold's tone does, so it is cued as far ahead as the notes are. Its volume is on the Drum Volumes page. Listen and Repeat does not use it.": "Cosa segna la fine di un rullo, tremolo o swell di batteria, in Suona ciò che senti. Crepitio e schiocco: un crepitio sempre più veloce e forte che termina con uno schiocco nel momento in cui finisce il rullo, al centro. Campanello di rilascio: lo stesso campanello che chiude una nota tenuta su chitarra, basso e tastiere. Disattivato: niente. In entrambi i casi il suono del rullo si ferma un anticipo prima della sua fine, come il tono di una nota tenuta, quindi è segnalato in anticipo come le note. Il suo volume è nella pagina dei volumi della batteria. Ascolta e ripeti non lo usa.",
+  "Rattle and pop": "Crepitio e schiocco",
+  "Let go chime": "Campanello di rilascio"
 }

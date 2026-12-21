@@ -2022,5 +2022,11 @@
   "Beat Tick Sound": "Dźwięk tyknięć bitu",
   "What Beat Ticks sound like: the stock woodblock, or a metronome made in the launcher's Beat Tick Editor, which has four sounds and says which plays on each count of a bar for each time signature. Choosing one plays its four sounds in turn. A name with no file is the woodblock. Takes effect from the next song.": "Jak brzmią tyknięcia bitu: wbudowany drewniany klocek albo metronom zrobiony w Edytorze tyknięć bitu w launcherze, który ma cztery dźwięki i określa, który z nich gra na każdy bit taktu, osobno dla każdego metrum. Wybranie jednego odtwarza jego cztery dźwięki po kolei. Nazwa bez pliku oznacza drewniany klocek. Działa od następnego utworu.",
   "Woodblock": "Drewniany klocek",
-  "{0} (not found)": "{0} (nie znaleziono)"
+  "{0} (not found)": "{0} (nie znaleziono)",
+  "Roll end": "Koniec tremola",
+  "a rattle that gets faster and louder and ends in a pop, in the centre: the end of a roll or swell. The pop is the moment it ends; stop hitting then": "terkot, który robi się szybszy i głośniejszy i kończy się trzaskiem, pośrodku: koniec tremola lub swellu. Trzask to moment zakończenia; wtedy przestań uderzać",
+  "Roll End Sound": "Dźwięk końca tremola",
+  "What marks the end of a drum roll, tremolo or swell, in Play What You Hear. Rattle and pop: a rattle that gets faster and louder and ends in a pop at the moment the roll ends, in the centre. Let go chime: the same chime that ends a held note on guitar, bass and keys. Off: nothing. Either way the roll's own sound stops one look-ahead before its end, as a hold's tone does, so it is cued as far ahead as the notes are. Its volume is on the Drum Volumes page. Listen and Repeat does not use it.": "Co oznacza koniec tremola, rolki lub swellu na perkusji, w Graj to, co słyszysz. Terkot i trzask: terkot coraz szybszy i głośniejszy, który kończy się trzaskiem w chwili końca tremola, pośrodku. Dzwonek puszczenia: ten sam dzwonek, który kończy przytrzymaną nutę na gitarze, basie i klawiszach. Wyłączone: nic. W obu przypadkach dźwięk samego tremola cichnie o jedno wyprzedzenie przed jego końcem, jak ton przytrzymanej nuty, więc jest zapowiadany tak wcześnie jak nuty. Jego głośność jest na stronie głośności perkusji. Słuchaj i powtarzaj go nie używa.",
+  "Rattle and pop": "Terkot i trzask",
+  "Let go chime": "Dzwonek puszczenia"
 }

@@ -2022,5 +2022,11 @@
   "Beat Tick Sound": "Sonido de los Tics de Pulso",
   "What Beat Ticks sound like: the stock woodblock, or a metronome made in the launcher's Beat Tick Editor, which has four sounds and says which plays on each count of a bar for each time signature. Choosing one plays its four sounds in turn. A name with no file is the woodblock. Takes effect from the next song.": "Cómo suenan los Tics de Pulso: el bloque de madera de serie, o un metrónomo hecho en el Editor de Tics de Pulso del lanzador, que tiene cuatro sonidos e indica cuál suena en cada tiempo de un compás para cada compás de la canción. Al elegir uno suenan sus cuatro sonidos, uno tras otro. Un nombre sin archivo es el bloque de madera. Surte efecto desde la próxima canción.",
   "Woodblock": "Bloque de madera",
-  "{0} (not found)": "{0} (no encontrado)"
+  "{0} (not found)": "{0} (no encontrado)",
+  "Roll end": "Fin del redoble",
+  "a rattle that gets faster and louder and ends in a pop, in the centre: the end of a roll or swell. The pop is the moment it ends; stop hitting then": "un traqueteo que se hace más rápido y más fuerte y termina en un chasquido, en el centro: el final de un redoble o de un swell. El chasquido es el momento en que termina; deja de golpear entonces",
+  "Roll End Sound": "Sonido de fin de redoble",
+  "What marks the end of a drum roll, tremolo or swell, in Play What You Hear. Rattle and pop: a rattle that gets faster and louder and ends in a pop at the moment the roll ends, in the centre. Let go chime: the same chime that ends a held note on guitar, bass and keys. Off: nothing. Either way the roll's own sound stops one look-ahead before its end, as a hold's tone does, so it is cued as far ahead as the notes are. Its volume is on the Drum Volumes page. Listen and Repeat does not use it.": "Lo que marca el final de un redoble, trémolo o swell de batería, en Tocar lo que oyes. Traqueteo y chasquido: un traqueteo que se hace más rápido y más fuerte y termina en un chasquido en el momento en que acaba el redoble, en el centro. Campanilla de soltar: la misma campanilla que termina una nota sostenida en guitarra, bajo y teclas. Apagado: nada. En ambos casos el sonido del redoble se detiene una anticipación antes de su final, como el tono de una nota sostenida, así que se avisa con la misma antelación que las notas. Su volumen está en la página de volúmenes de batería. Escuchar y repetir no lo usa.",
+  "Rattle and pop": "Traqueteo y chasquido",
+  "Let go chime": "Campanilla de soltar"
 }

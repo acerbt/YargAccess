@@ -119,6 +119,8 @@ namespace YargAccess.Audio
                       Meaning = Loc.T("a fast stream of one pad's sound, in its lane: a drum roll. Keep hitting that pad, fast and steady, until it stops; the exact timing does not matter. Expert, and Hard on some charts") },
             new Cue { Id = "drumswell", Name = Loc.T("Swell"), Group = "drums", Pan = 0f,
                       Meaning = Loc.T("two pads' sounds alternating fast, each in its lane: a swell. Keep hitting the two pads in turn until it stops; the exact timing does not matter. Expert, and Hard on some charts") },
+            new Cue { Id = "drumrollend", Name = Loc.T("Roll end"), Group = "drums", Pan = 0f,
+                      Meaning = Loc.T("a rattle that gets faster and louder and ends in a pop, in the centre: the end of a roll or swell. The pop is the moment it ends; stop hitting then") },
             new Cue { Id = "drumfill", Name = Loc.T("Fill"), Group = "drums", Pan = 0f,
                       Meaning = Loc.T("a slow rise while a fill runs, only when star power can be turned on: play anything, then hit the fill's last note to turn star power on") },
             new Cue { Id = "drumhitbar", Name = Loc.T("Drum hit bar"), Group = "drums", Pan = 0f,
@@ -447,6 +449,7 @@ namespace YargAccess.Audio
             Get("drumswell").Sample = LoadOn(Repeat(Mix(RollLoop("padred", false), RollLoop("padblue", true)), 2));
             double top = Synth.MidiToHz(sc.SpRoot);
             Get("drumfill").Sample = LoadOn(FillRise(1.2));
+            Get("drumrollend").Sample = LoadOn(RollEnd(0.4));
             Get("drumactivator").Sample = LoadOn(Synth.Overlay(Synth.Sequence(new[] { top * 1.5, top * 2, top * 3 }, 0.035, 0.12, 0.3, 0.35),
                                                                      Synth.Glide(top, top * 4, 0.18, "rise", 0.25), 0.1));
         }
@@ -644,6 +647,35 @@ namespace YargAccess.Audio
         {
             double top = Synth.MidiToHz(_scale.SpRoot);
             return Synth.Overlay(Synth.Glide(top / 2, top, seconds, "rise", 0.25), Synth.NoiseRise(800, 3000, seconds, 0.08, 109), 0);
+        }
+
+        // A rattle of short noise bursts that come faster and louder, then a pop: the sound is `seconds` long before the pop,
+        // so the pop lands where the sound ends in time, and the rattle starts that long before.
+        static float[] RollEnd(double seconds)
+        {
+            double t = 0;
+            float[] d = new float[0];
+            for (int k = 0; t < seconds - 0.03; k++)
+            {
+                double x = t / seconds;
+                var burst = Synth.Noise(2400 + 1200 * x, 0.025, 0.0004, 0.009, 1.0, 300 + k);
+                float g = (float) (0.12 + 0.6 * x * x);
+                for (int i = 0; i < burst.Length; i++) burst[i] *= g;
+                d = Synth.Overlay(d, burst, t);
+                t += 0.075 * (1 - 0.65 * x);
+            }
+            var pop = Synth.Overlay(Synth.Noise(1800, 0.06, 0.0002, 0.02, 1.0, 399), Synth.Glide(320, 110, 0.06, "fall", 0.7), 0);
+            return Synth.Level(Synth.Overlay(d, pop, seconds), 0.9);
+        }
+
+        // The roll end sound, its rattle `seconds` long before the pop. Lengths in 50 ms steps are made once each.
+        public int PlayRollEnd(double seconds, float volume)
+        {
+            if (!EnsureLoaded()) return 0;
+            int ms = (int) Math.Round(Math.Max(0.1, Math.Min(0.6, seconds)) * 20) * 50;
+            int sample;
+            if (!_fillRises.TryGetValue(100000 + ms, out sample)) _fillRises[100000 + ms] = sample = LoadOn(RollEnd(ms / 1000.0));
+            return PlayOn(sample, 0f, volume * Get("drumrollend").Volume * MasterVolume);
         }
 
         public int PlayFill(double seconds, float volume)

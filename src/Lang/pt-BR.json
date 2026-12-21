@@ -2022,5 +2022,11 @@
   "Beat Tick Sound": "Som dos Tiques de Tempo",
   "What Beat Ticks sound like: the stock woodblock, or a metronome made in the launcher's Beat Tick Editor, which has four sounds and says which plays on each count of a bar for each time signature. Choosing one plays its four sounds in turn. A name with no file is the woodblock. Takes effect from the next song.": "Como soam os Tiques de Tempo: o wood block de série, ou um metrônomo feito no Editor de Tiques de Tempo do launcher, que tem quatro sons e diz qual toca em cada tempo de um compasso, para cada fórmula de compasso. Escolher um toca seus quatro sons em sequência. Um nome sem arquivo é o wood block. Vale a partir da próxima música.",
   "Woodblock": "Wood block",
-  "{0} (not found)": "{0} (não encontrado)"
+  "{0} (not found)": "{0} (não encontrado)",
+  "Roll end": "Fim do rufar",
+  "a rattle that gets faster and louder and ends in a pop, in the centre: the end of a roll or swell. The pop is the moment it ends; stop hitting then": "um chocalhar que fica mais rápido e mais forte e termina num estalo, no centro: o fim de um rufar ou swell. O estalo é o momento em que termina; pare de bater então",
+  "Roll End Sound": "Som de fim do rufar",
+  "What marks the end of a drum roll, tremolo or swell, in Play What You Hear. Rattle and pop: a rattle that gets faster and louder and ends in a pop at the moment the roll ends, in the centre. Let go chime: the same chime that ends a held note on guitar, bass and keys. Off: nothing. Either way the roll's own sound stops one look-ahead before its end, as a hold's tone does, so it is cued as far ahead as the notes are. Its volume is on the Drum Volumes page. Listen and Repeat does not use it.": "O que marca o fim de um rufar, tremolo ou swell da bateria, em Toque o que você ouve. Chocalhar e estalo: um chocalhar cada vez mais rápido e forte que termina num estalo no momento em que o rufar acaba, no centro. Sino de soltar: o mesmo sino que encerra uma nota sustentada na guitarra, baixo e teclas. Desligado: nada. Nos dois casos o som do próprio rufar para uma antecipação antes do fim, como o tom de uma nota sustentada, então é avisado tão cedo quanto as notas. O volume está na página de volumes da bateria. Ouvir e repetir não usa.",
+  "Rattle and pop": "Chocalhar e estalo",
+  "Let go chime": "Sino de soltar"
 }

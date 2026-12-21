@@ -61,7 +61,7 @@ namespace YargAccess
             // Cue sounds: what the cues are and how they sound.
             P(SettingGroup.CueSounds, "CueKey", "HoldSound", "LoudnessBalance", "MonoCues", "CueRepeats", "CueVolume",
                 "HitBarCue", "LeadInStart", "LeadInLength", "LeadInNoise", "LeadInClick",
-                "DrumHitBar", "DrumHitBarCue", "DrumLeadInStart", "DrumLeadInLength", "DrumLeadInNoise",
+                "DrumHitBar", "DrumHitBarCue", "DrumRollEnd", "DrumLeadInStart", "DrumLeadInLength", "DrumLeadInNoise",
                 "BeatTicks", "BeatTickInterval", "BeatTickSound",
                 "DefaultWave", "WaveFiveFret", "WaveProKeys", "WaveDrums", "WaveVocals", "WaveHit",
                 "NoteDecay", "GlideDistance", "GlideTime", "PreemptiveTaps", "TapGap", "DrumDecay", "CymbalShimmer");
@@ -117,7 +117,7 @@ namespace YargAccess
             switch (id)
             {
                 case "HitBarCue": case "LeadInStart": case "LeadInLength": case "LeadInNoise": case "LeadInClick":
-                case "DrumHitBar": case "DrumHitBarCue": case "DrumLeadInStart": case "DrumLeadInLength": case "DrumLeadInNoise":
+                case "DrumHitBar": case "DrumHitBarCue": case "DrumRollEnd": case "DrumLeadInStart": case "DrumLeadInLength": case "DrumLeadInNoise":
                     return "HitBars";
                 case "BeatTicks": case "BeatTickInterval": case "BeatTickSound":
                     return "BeatTicks";

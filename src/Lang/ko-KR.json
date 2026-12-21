@@ -2022,5 +2022,11 @@
   "Beat Tick Sound": "박자 틱 소리",
   "What Beat Ticks sound like: the stock woodblock, or a metronome made in the launcher's Beat Tick Editor, which has four sounds and says which plays on each count of a bar for each time signature. Choosing one plays its four sounds in turn. A name with no file is the woodblock. Takes effect from the next song.": "박자 틱의 소리입니다. 기본 우드블록이나 런처의 박자 틱 편집기에서 만든 메트로놈을 고를 수 있습니다. 메트로놈에는 네 가지 소리가 있고, 박자표마다 마디의 어느 박에서 어떤 소리가 나는지 정합니다. 고르면 네 소리가 차례로 들립니다. 파일이 없는 이름은 우드블록입니다. 다음 곡부터 적용됩니다.",
   "Woodblock": "우드블록",
-  "{0} (not found)": "{0}(찾을 수 없음)"
+  "{0} (not found)": "{0}(찾을 수 없음)",
+  "Roll end": "롤 끝",
+  "a rattle that gets faster and louder and ends in a pop, in the centre: the end of a roll or swell. The pop is the moment it ends; stop hitting then": "점점 빠르고 커지다가 퍽 소리로 끝나는 달그락 소리(중앙): 롤 또는 스웰의 끝. 퍽 소리가 끝나는 순간입니다. 그때 치기를 멈추세요",
+  "Roll End Sound": "롤 끝 소리",
+  "What marks the end of a drum roll, tremolo or swell, in Play What You Hear. Rattle and pop: a rattle that gets faster and louder and ends in a pop at the moment the roll ends, in the centre. Let go chime: the same chime that ends a held note on guitar, bass and keys. Off: nothing. Either way the roll's own sound stops one look-ahead before its end, as a hold's tone does, so it is cued as far ahead as the notes are. Its volume is on the Drum Volumes page. Listen and Repeat does not use it.": "들리는 대로 연주에서 드럼 롤, 트레몰로, 스웰의 끝을 알리는 소리입니다. 달그락과 퍽: 점점 빠르고 커지는 달그락 소리가 롤이 끝나는 순간 중앙에서 퍽 소리로 끝납니다. 손 떼기 차임: 기타, 베이스, 키에서 길게 누른 음이 끝날 때 나는 것과 같은 차임입니다. 끔: 아무 소리도 나지 않습니다. 어느 쪽이든 롤 자체의 소리는 길게 누른 음의 톤처럼 끝보다 룩어헤드 하나만큼 먼저 멈추므로, 음표와 같은 만큼 미리 알려 줍니다. 볼륨은 드럼 볼륨 페이지에 있습니다. 듣고 따라하기에서는 사용하지 않습니다.",
+  "Rattle and pop": "달그락과 퍽",
+  "Let go chime": "손 떼기 차임"
 }

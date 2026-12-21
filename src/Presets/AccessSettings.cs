@@ -424,6 +424,8 @@ namespace YargAccess
         public bool DrumLaneLeadIn { get { return Str("DrumHitBarCue") == "lane" && !ListenAndRepeat && AudioOn; } }
         // The hit bar sound also plays when only the lane lead-in is on, as the click that cuts it off.
         public bool DrumHitBarOn { get { return (Str("DrumHitBar") != "off" || DrumLaneLeadIn) && !ListenAndRepeat && AudioOn; } }
+        // What marks the end of a roll, tremolo or swell: "rattle", "chime" or "off".
+        public string DrumRollEndMode { get { return ListenAndRepeat || !AudioOn ? "off" : Str("DrumRollEnd"); } }
         public bool DrumHitBarPerPad { get { return Str("DrumHitBar") == "pad"; } }
         public int DrumLeadInStartPercent { get { return Int("DrumLeadInStart", 20); } }
         public int DrumLeadInNoisePercent { get { return Int("DrumLeadInNoise", 0); } }

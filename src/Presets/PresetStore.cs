@@ -72,7 +72,7 @@ namespace YargAccess
             P("CueKey", "fixed"), P("HoldSound", "noise"), P("LoudnessBalance", "off"), P("MonoCues", "false"),
             P("CueRepeats", "true"), P("CueVolume", "100"),
             P("HitBarCue", "classic"), P("LeadInStart", "20"), P("LeadInLength", "300"), P("LeadInNoise", "0"), P("LeadInClick", "center"),
-            P("DrumHitBar", "off"), P("DrumHitBarCue", "off"), P("DrumLeadInStart", "20"), P("DrumLeadInLength", "300"), P("DrumLeadInNoise", "0"),
+            P("DrumHitBar", "off"), P("DrumHitBarCue", "off"), P("DrumRollEnd", "off"), P("DrumLeadInStart", "20"), P("DrumLeadInLength", "300"), P("DrumLeadInNoise", "0"),
             P("BeatTicks", "false"), P("BeatTickInterval", "chart"), P("BeatTickSound", "woodblock"),
             P("DefaultWave", "regular"), P("WaveFiveFret", "default"), P("WaveProKeys", "default"), P("WaveDrums", "default"),
             P("WaveVocals", "default"), P("WaveHit", "default"),
