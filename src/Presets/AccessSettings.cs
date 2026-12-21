@@ -409,6 +409,7 @@ namespace YargAccess
         public float Volume(string cueId) { return Float("Volume_" + cueId); }
         public bool BeatTicks { get { return AudioOn && Bool("BeatTicks"); } }
         public bool BeatBySignature { get { return Str("BeatTickInterval") == "signature"; } }
+        public string BeatTickSound { get { var v = Str("BeatTickSound"); return string.IsNullOrEmpty(v) ? "woodblock" : v; } }
 
         // The guitar, bass and keys hit bar cue: the classic sweep, or a lane lead-in (Play What You Hear only).
         public bool LaneLeadIn { get { return Str("HitBarCue") == "lane" && !ListenAndRepeat && AudioOn; } }

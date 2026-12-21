@@ -9,12 +9,14 @@ namespace YargAccess
 {
     public sealed class BeatTickCues
     {
-        struct Tk { public double Time; public bool Bar; }
+        struct Tk { public double Time; public int Slot; }
 
         readonly CueLayer _layer;
         GameManager _gm;
         List<Tk> _ticks;
         bool _bySignature;
+        string _sound;
+        readonly int[] _handles = new int[Metronome.Slots];
         int _bi;
         double _lastTime = double.NaN;
 
@@ -22,10 +24,21 @@ namespace YargAccess
 
         public void Reset()
         {
+            FreeSounds();
             _gm = null;
             _ticks = null;
             _bi = 0;
             _lastTime = double.NaN;
+        }
+
+        void FreeSounds()
+        {
+            for (int i = 0; i < _handles.Length; i++)
+            {
+                if (_handles[i] != 0) CuePlayer.Free(_handles[i]);
+                _handles[i] = 0;
+            }
+            _sound = null;
         }
 
         public void Tick()
@@ -40,13 +53,14 @@ namespace YargAccess
                     _gm = UnityEngine.Object.FindObjectOfType<GameManager>();
                     if (_gm == null) return;
                 }
-                if (_ticks != null && _bySignature != _layer.Settings.BeatBySignature) _ticks = null;
+                if (_ticks != null && (_bySignature != _layer.Settings.BeatBySignature || _sound != _layer.Settings.BeatTickSound)) _ticks = null;
                 if (_ticks == null)
                 {
                     var chart = _gm.Chart;
                     if (chart == null) return;
                     _bySignature = _layer.Settings.BeatBySignature;
-                    _ticks = Build(chart.SyncTrack, _bySignature, SongSeconds());
+                    var metronome = LoadSounds(_layer.Settings.BeatTickSound);
+                    _ticks = Build(chart.SyncTrack, _bySignature, SongSeconds(), metronome);
                     _lastTime = double.NaN;
                 }
                 double now = GameplayContext.CueTime(_gm);
@@ -59,7 +73,7 @@ namespace YargAccess
                 while (_bi < _ticks.Count && _ticks[_bi].Time <= now)
                 {
                     var b = _ticks[_bi];
-                    if (b.Time > now - 0.05) _layer.Bank.Play(b.Bar ? "measure" : "beat", 0.8f);
+                    if (b.Time > now - 0.05) _layer.Bank.PlayTick(_handles[b.Slot], b.Slot == 0, 0.8f);
                     _bi++;
                 }
             }
@@ -79,36 +93,64 @@ namespace YargAccess
             catch { return 7200.0; }
         }
 
-        // The ticks of a song. As the chart specifies: its own beat lines, a bar sound on each measure line and a
-        // beat sound on each strong one. By the time signature: one tick on every count of the signature's bottom
-        // number, so 7/8 has seven, but never slower than a quarter note; the first of each bar has the bar sound.
-        static List<Tk> Build(SyncTrack sync, bool bySignature, double length)
+        // Makes the four sounds of the chosen metronome on this layer's device. A name with no file is the stock woodblock, and says so
+        // once in the log, so a preset made on another computer still ticks.
+        Metronome LoadSounds(string name)
+        {
+            FreeSounds();
+            var m = MetronomeStore.Load(name);
+            if (m == null)
+            {
+                ModLog.Warn("BeatTicks", "There is no beat tick sound named '" + name + "'; the woodblock is used instead.");
+                m = Metronome.Woodblock();
+            }
+            for (int i = 0; i < Metronome.Slots; i++) _handles[i] = _layer.Bank.LoadTick(m.Render(i));
+            _sound = name;
+            return m;
+        }
+
+        // The ticks of a song. As the chart specifies: its own beat lines, one tick on each measure line and each strong one. By the
+        // time signature: one tick on every count of the signature's bottom number, so 7/8 has seven, but never slower than a quarter
+        // note. Either way the metronome's pattern for the bar's time signature says which sound plays on each count, and a count
+        // with a dash has no tick.
+        static List<Tk> Build(SyncTrack sync, bool bySignature, double length, Metronome metronome)
         {
             var list = new List<Tk>();
             if (bySignature)
             {
-                try { BySignature(sync, length, list); }
+                try { BySignature(sync, length, list, metronome); }
                 catch (Exception ex) { ModLog.Warn("BeatTicks.BySignature", ex); list.Clear(); }
             }
             if (list.Count == 0)
             {
+                var ts = sync.TimeSignatures;
+                int ti = 0, count = 0;
                 foreach (var b in sync.Beatlines)
                 {
-                    if (b.Type == BeatlineType.Measure) list.Add(new Tk { Time = b.Time, Bar = true });
-                    else if (b.Type == BeatlineType.Strong) list.Add(new Tk { Time = b.Time, Bar = false });
+                    if (b.Type != BeatlineType.Measure && b.Type != BeatlineType.Strong) continue;
+                    count = b.Type == BeatlineType.Measure ? 0 : count + 1;
+                    while (ts != null && ti + 1 < ts.Count && ts[ti + 1].Tick <= b.Tick) ti++;
+                    int num = 4, den = 4;
+                    if (ts != null && ts.Count > 0)
+                    {
+                        num = ts[ti].Numerator == 0 ? 4 : (int) ts[ti].Numerator;
+                        den = ts[ti].Denominator == 0 ? 4 : (int) ts[ti].Denominator;
+                    }
+                    int slot = metronome.SlotAt(num, den, count);
+                    if (slot >= 0) list.Add(new Tk { Time = b.Time, Slot = slot });
                 }
             }
             return list;
         }
 
-        static void BySignature(SyncTrack sync, double length, List<Tk> list)
+        static void BySignature(SyncTrack sync, double length, List<Tk> list, Metronome metronome)
         {
             var ts = sync.TimeSignatures;
             if (ts == null || ts.Count == 0) return;
             double res = sync.Resolution > 0 ? sync.Resolution : 480;
             for (int i = 0; i < ts.Count; i++)
             {
-                double num = ts[i].Numerator == 0 ? 4 : ts[i].Numerator, den = ts[i].Denominator == 0 ? 4 : ts[i].Denominator;
+                int num = ts[i].Numerator == 0 ? 4 : (int) ts[i].Numerator, den = ts[i].Denominator == 0 ? 4 : (int) ts[i].Denominator;
                 double barLen = Math.Max(1.0, 4.0 * res * num / den);
                 double step = Math.Max(1.0, Math.Min(res, 4.0 * res / den));
                 double end = i + 1 < ts.Count ? ts[i + 1].Tick : double.MaxValue;
@@ -119,7 +161,9 @@ namespace YargAccess
                     double time = sync.TickToTime((uint) Math.Round(at));
                     if (time > length + 2.0) return;
                     double into = (k * step) % barLen;
-                    list.Add(new Tk { Time = time, Bar = into < 0.5 || barLen - into < 0.5 });
+                    int count = barLen - into < 0.5 ? 0 : (int) Math.Round(into / step);
+                    int slot = metronome.SlotAt(num, den, count);
+                    if (slot >= 0) list.Add(new Tk { Time = time, Slot = slot });
                 }
             }
         }

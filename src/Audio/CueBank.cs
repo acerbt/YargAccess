@@ -453,7 +453,7 @@ namespace YargAccess.Audio
 
         // A woodblock knock: the block's main mode, a weaker inharmonic one (2.7 times up, as on a real
         // block), both dying in under 25 ms, and a burst of noise for the strike.
-        static float[] Woodblock(double f, double peak, int seed)
+        public static float[] Woodblock(double f, double peak, int seed)
         {
             var body = Synth.Overlay(Synth.Tone(f, 0.08, 0.0002, 0.018, 0, 0.8),
                                      Synth.Tone(f * 2.7, 0.05, 0.0002, 0.008, 0, 0.35), 0);
@@ -741,6 +741,39 @@ namespace YargAccess.Audio
             }
             var c = Get("drumhitbar");
             return PlayOn(sample, pan, volume * c.Volume * MasterVolume);
+        }
+
+        // ---- beat ticks ----
+
+        // A beat tick sound on this layer's device. The caller frees it with CuePlayer.Free.
+        public int LoadTick(float[] data) { return LoadOn(data); }
+
+        // One beat tick. A bar's first tick takes the Bar cue's volume and the rest the Beat cue's, as they always did.
+        public int PlayTick(int sample, bool bar, float volume)
+        {
+            var c = Get(bar ? "measure" : "beat");
+            if (c == null || sample == 0) return 0;
+            return PlayOn(sample, c.Pan, volume * c.Volume * MasterVolume);
+        }
+
+        int _tickPreview;
+
+        // Heard when Beat Tick Sound changes: the four sounds, A to D, a third of a second apart.
+        public void PlayTickPreview(string name)
+        {
+            if (!EnsureLoaded()) return;
+            try
+            {
+                var m = MetronomeStore.Load(name) ?? Metronome.Woodblock();
+                float[] all = new float[0];
+                for (int i = 0; i < Metronome.Slots; i++) all = Synth.Overlay(all, m.Render(i), 0.33 * i);
+                int old = _tickPreview;
+                _tickPreview = LoadOn(all);
+                if (old != 0) CuePlayer.Free(old);
+                var c = Get("measure");
+                PlayOn(_tickPreview, c.Pan, 0.8f * c.Volume * MasterVolume);
+            }
+            catch (Exception ex) { ModLog.Warn("CueBank.PlayTickPreview", ex); }
         }
 
         // Heard when Drum Hit Bar Sounds changes: the click, or the snare's own sound for Per pad.

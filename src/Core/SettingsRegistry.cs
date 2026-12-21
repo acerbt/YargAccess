@@ -62,7 +62,7 @@ namespace YargAccess
             P(SettingGroup.CueSounds, "CueKey", "HoldSound", "LoudnessBalance", "MonoCues", "CueRepeats", "CueVolume",
                 "HitBarCue", "LeadInStart", "LeadInLength", "LeadInNoise", "LeadInClick",
                 "DrumHitBar", "DrumHitBarCue", "DrumLeadInStart", "DrumLeadInLength", "DrumLeadInNoise",
-                "BeatTicks", "BeatTickInterval",
+                "BeatTicks", "BeatTickInterval", "BeatTickSound",
                 "DefaultWave", "WaveFiveFret", "WaveProKeys", "WaveDrums", "WaveVocals", "WaveHit",
                 "NoteDecay", "GlideDistance", "GlideTime", "PreemptiveTaps", "TapGap", "DrumDecay", "CymbalShimmer");
             Add(new SettingDef("NoteSounds", SettingGroup.CueSounds, true, SettingKind.Setting, false));

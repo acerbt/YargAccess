@@ -76,6 +76,7 @@ namespace YargAccess
             try
             {
                 if (_preset == null) return;
+                ModSettings.RefreshBeatTickSounds();
                 var presets = new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>(AccPreset.GlobalId, Loc.T("Global")) };
                 foreach (var p in PresetStore.All()) presets.Add(new KeyValuePair<string, string>(p.Id, p.Name));
 

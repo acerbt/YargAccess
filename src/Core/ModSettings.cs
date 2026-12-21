@@ -82,6 +82,7 @@ namespace YargAccess
         public static NamedDropdown HoldSound { get; private set; }
         public static NamedDropdown LoudnessBalance { get; private set; }
         public static ToggleSetting BeatTicks { get; private set; }
+        public static NamedDropdown BeatTickSound { get; private set; }
         public static NamedDropdown BeatInterval { get; private set; }
         public static ToggleSetting MonoCues { get; private set; }
         // The hit bar cue: Classic sweep or Lane lead-in (Play What You Hear only; Listen and Repeat keeps the classic sweep).
@@ -180,6 +181,14 @@ namespace YargAccess
             readonly Dictionary<string, string> _names = new Dictionary<string, string>();
             readonly Dictionary<string, Func<string>> _live = new Dictionary<string, Func<string>>();
             public NamedDropdown(string value, Action<string> onChange) : base(value, onChange, localizable: false) { }
+
+            // A dropdown whose choices are files on disk: a value that names a file that is not there is still a value, and shows as
+            // not found, so a preset made on another computer keeps its choice.
+            public bool Open;
+            public void Ensure(string id)
+            {
+                if (Open && !string.IsNullOrEmpty(id) && !_possibleValues.Contains(id)) Add(id, Loc.F("{0} (not found)", id));
+            }
             public void Add(string id, string name) { _names[id] = name; Add(id); }
             public void Add(string id, Func<string> name) { _live[id] = name; Add(id); }
 
@@ -187,6 +196,7 @@ namespace YargAccess
             public NamedDropdown CloneWith(string value, Action<string> onChange)
             {
                 var c = new NamedDropdown(value, onChange);
+                c.Open = Open;
                 foreach (var v in _possibleValues)
                 {
                     string n; Func<string> f;
@@ -194,6 +204,7 @@ namespace YargAccess
                     else if (_names.TryGetValue(v, out n)) c.Add(v, n);
                     else c.Add(v);
                 }
+                c.Ensure(value);
                 return c;
             }
 
@@ -202,6 +213,7 @@ namespace YargAccess
             {
                 _possibleValues.Clear(); _names.Clear(); _live.Clear();
                 foreach (var kv in items) Add(kv.Key, kv.Value);
+                Ensure(value);
                 SetValueWithoutNotify(value);
             }
             public override string ValueToString(string value)
@@ -211,6 +223,14 @@ namespace YargAccess
                 if (value != null && _live.TryGetValue(value, out f)) return f();
                 return value != null && _names.TryGetValue(value, out n) ? n : value;
             }
+        }
+
+        // Brings the Beat Tick Sound choices up to date with the files on disk.
+        public static void RefreshBeatTickSounds()
+        {
+            if (BeatTickSound == null) return;
+            try { BeatTickSound.ReplaceOptions(Audio.MetronomeStore.Options(), BeatTickSound.Value); }
+            catch (Exception ex) { ModLog.Warn("ModSettings.RefreshBeatTickSounds", ex); }
         }
 
         public static void Init()
@@ -339,6 +359,7 @@ namespace YargAccess
             Disable("LookAheadCount", hearOnly);
             Disable("DrumLookAheadCount", hearOnly);
             Disable("BeatTickInterval", () => BeatTicks.Value ? null : Loc.T("Beat Ticks is off"));
+            Disable("BeatTickSound", () => BeatTicks.Value ? null : Loc.T("Beat Ticks is off"));
             Disable("LargerBars", () => hearOnly() ?? (CueLead.IsBar(false) || CueLead.IsBar(true) ? null : Loc.T("needs a Bar Look-ahead")));
             Disable("SmartBarMode", () => hearOnly() ?? (CueLead.IsBar(false) || CueLead.IsBar(true) ? null : Loc.T("needs a Bar Look-ahead")));
             Disable("HitBarCue", hearOnly);
@@ -417,6 +438,13 @@ namespace YargAccess
             BeatInterval.Add("signature", Loc.T("Time signature based"));
             Register("BeatTickInterval", Loc.T("Beat Tick Interval"),
                 Loc.T("Where Beat Ticks fall. Chart based follows the chart's own beat lines, as the highway shows them. Time signature based ticks on every count of the time signature's bottom number, so a bar of 7/8 has seven ticks and a bar of 6/8 has six, which makes an odd-time passage easier to follow. It never ticks slower than a quarter note, so 2/2 still has quarter notes. The first tick of each bar is still the higher one. It follows each time signature as the song changes. Takes effect from the next song."), BeatInterval);
+
+            var tickSound = _category.CreateEntry("BeatTickSound", "woodblock");
+            BeatTickSound = new NamedDropdown(tickSound.Value, v => { tickSound.Value = v; Save(); if (!Bulk) CueLayer.One.Bank.PlayTickPreview(v); });
+            BeatTickSound.Open = true;
+            RefreshBeatTickSounds();
+            Register("BeatTickSound", Loc.T("Beat Tick Sound"),
+                Loc.T("What Beat Ticks sound like: the stock woodblock, or a metronome made in the launcher's Beat Tick Editor, which has four sounds and says which plays on each count of a bar for each time signature. Choosing one plays its four sounds in turn. A name with no file is the woodblock. Takes effect from the next song."), BeatTickSound);
 
             var tsig = _category.CreateEntry("TimeSignatureSpeech", true);
             TimeSignatureSpeech = new ToggleSetting(tsig.Value, v => { tsig.Value = v; Save(); });

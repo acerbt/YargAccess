@@ -22,7 +22,7 @@ namespace YargAccess
             { "HitBarCue", "lane" }, { "LeadInStart", "20" }, { "LeadInLength", "300" }, { "LeadInNoise", "0" }, { "LeadInClick", "center" },
             { "DrumHitBar", "off" }, { "DrumHitBarCue", "off" }, { "DrumLeadInStart", "20" }, { "DrumLeadInLength", "300" },
             { "DrumLeadInNoise", "0" },
-            { "BeatTicks", "true" }, { "BeatTickInterval", "chart" },
+            { "BeatTicks", "true" }, { "BeatTickInterval", "chart" }, { "BeatTickSound", "woodblock" },
             { "DefaultWave", "regular" }, { "WaveFiveFret", "default" }, { "WaveProKeys", "default" }, { "WaveDrums", "default" },
             { "WaveVocals", "default" }, { "WaveHit", "default" },
             { "NoteDecay", "100" }, { "GlideDistance", "12" }, { "GlideTime", "100" }, { "PreemptiveTaps", "true" },
@@ -79,6 +79,7 @@ namespace YargAccess
             var drop = setting as ModSettings.NamedDropdown;
             if (drop != null)
             {
+                if (drop.Open) return text.Length > 0 && text.Length <= 60;
                 foreach (var v in drop.PossibleValues) if (v == text) return true;
                 return false;
             }
@@ -95,7 +96,7 @@ namespace YargAccess
             var slider = setting as SliderSetting;
             if (slider != null) { slider.SetValueWithoutNotify(float.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture)); return true; }
             var drop = setting as ModSettings.NamedDropdown;
-            if (drop != null) { drop.SetValueWithoutNotify(text); return true; }
+            if (drop != null) { drop.Ensure(text); drop.SetValueWithoutNotify(text); return true; }
             return false;
         }
 
