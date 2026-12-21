@@ -636,7 +636,8 @@ namespace YargAccess.Audio
             string key = padId + (late ? "+" : "");
             int sample;
             if (!_rolls.TryGetValue(key, out sample)) _rolls[key] = sample = LoadOn(RollLoop(padId, late), loop: true);
-            return FadeInOn(sample, pan, volume * Get(swell ? "drumswell" : "drumroll").Volume * MasterVolume, 20);
+            // A 1 ms fade only, to avoid a click: a longer one would soften the loop's first strike, which has to be a clear hit.
+            return FadeInOn(sample, pan, volume * Get(swell ? "drumswell" : "drumroll").Volume * MasterVolume, 1);
         }
 
         float[] FillRise(double seconds)
