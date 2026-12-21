@@ -36,6 +36,8 @@ namespace YargAccess
             public bool Gliss;
             // The first note of a glissando: its start gets a hit bar click.
             public bool GlissHead;
+            // Notes, and the first note of a glissando, get the hit bar cues; the rest of a glissando is only the sweep.
+            public bool Cued => !Gliss || GlissHead;
             public double Call = double.NaN, Response = double.NaN;
             public bool HasCall => !double.IsNaN(Call);
             public int GlissSample;
@@ -270,7 +272,7 @@ namespace YargAccess
                 e.Cue = e.HasCall ? e.Call : e.Time - e.Lead;
                 // Lane lead-in: see HighwaySound.Schedule.
                 e.LeadLen = 0;
-                if (lane && !e.HasCall && !e.Gliss)
+                if (lane && !e.HasCall && e.Cued)
                 {
                     double len = Math.Min(wanted * speed, e.Gap);
                     if (len / speed >= MinLeadIn) e.LeadLen = len;
@@ -327,7 +329,7 @@ namespace YargAccess
                         if (e.Gliss) { if (e.GlissSample != 0) _layer.Bank.PlayGliss(e.GlissSample, 0.8f); }
                         else if (_layer.Settings.CueRepeats || !e.Repeat || e.HasCall) Fire(e);
                         if (e.Star) Sparkle(e);
-                        if (!e.Gliss && !e.HasCall && e.LeadLen == 0 && e.Gap >= e.Lead + 0.02) _layer.Bank.PlayRiser(CueLead.RiserSeconds(e.Lead, _builtSpeed), 0.8f);
+                        if (e.Cued && !e.HasCall && e.LeadLen == 0 && e.Gap >= e.Lead + 0.02) _layer.Bank.PlayRiser(CueLead.RiserSeconds(e.Lead, _builtSpeed), 0.8f);
                     }
                     _ei++;
                 }
@@ -340,7 +342,7 @@ namespace YargAccess
                 while (_ci < _events.Count && _events[_ci].Time <= now)
                 {
                     var e = _events[_ci];
-                    if (!e.Gliss && e.Time > now - 0.05 && e.LeadLen > 0)
+                    if (e.Cued && e.Time > now - 0.05 && e.LeadLen > 0)
                     {
                         // Lane lead-in: the fade is cut off by a click at the key's place, at the hit point.
                         if (e.Gap >= MinClickGap)
@@ -350,12 +352,7 @@ namespace YargAccess
                             _layer.Bank.PlayClick(_layer.Settings.LeadInClickInLane && e.Keys.Count > 0 ? sum / e.Keys.Count : 0f, 1f);
                         }
                     }
-                    else if (e.GlissHead && e.Time > now - 0.05 && e.Gap >= MinClickGap)
-                    {
-                        // The start of a glissando: a hit bar click where its first note is, since the sweep itself has no clear start.
-                        _layer.Bank.PlayClick(_layer.Settings.LaneLeadIn && _layer.Settings.LeadInClickInLane && e.Keys.Count > 0 ? PanOf(e.Keys[0]) : 0f, 1f);
-                    }
-                    else if (!e.Gliss && e.Time > now - 0.05 && (e.HasCall || (e.Gap < e.Lead + 0.02 && e.Gap >= MinClickGap)))
+                    else if (e.Cued && e.Time > now - 0.05 && (e.HasCall || (e.Gap < e.Lead + 0.02 && e.Gap >= MinClickGap)))
                         _layer.Bank.Play("click", 1f);
                     _ci++;
                 }

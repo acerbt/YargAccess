@@ -47,7 +47,7 @@ namespace YargAccess
             public bool HasCall => !double.IsNaN(Call);
         }
 
-        class Lane { public double Start, End, Cue; public bool Swell; public List<int> Pads = new List<int>(); }
+        class Lane { public double Start, End, Cue, Gap, LeadLen, LeadAt; public bool Swell; public List<int> Pads = new List<int>(); }
         readonly List<Lane> _lanes = new List<Lane>();
         class Fill { public double Start, End, Cue, EndCue; }
         readonly List<Fill> _fills = new List<Fill>();
@@ -62,7 +62,8 @@ namespace YargAccess
         bool _fiveLane, _pro;
         // Drum hit bar sounds: Expert Plus splits the kick between the feet; Lefty Flip swaps the sides.
         bool _splitKick, _lefty;
-        int _hi, _ldi, _lhi;
+        int _hi, _ldi, _lhi, _lldi;
+        readonly List<int> _laneLead = new List<int>();
         readonly List<int> _leadOrder = new List<int>();
         double _lastHbTime = -999;
         int _lastHbMask;
@@ -374,7 +375,26 @@ namespace YargAccess
             _order.Clear();
             for (int i = 0; i < _events.Count; i++) _order.Add(i);
             _order.Sort((a, b) => { int c = _events[a].Cue.CompareTo(_events[b].Cue); return c != 0 ? c : a.CompareTo(b); });
-            foreach (var l in _lanes) l.Cue = l.Start - CueLead.Before(sync, true, l.Start, speed);
+            _laneLead.Clear();
+            for (int k = 0; k < _lanes.Count; k++)
+            {
+                var l = _lanes[k];
+                l.Cue = l.Start - CueLead.Before(sync, true, l.Start, speed);
+                // The lane lead-in of a roll or tremolo, as for a note: its first pad swelling in to the start, shortened to fit after
+                // whatever comes before it.
+                double before = k > 0 ? _lanes[k - 1].End : double.NegativeInfinity;
+                foreach (var e in _events) if (e.Time < l.Start && e.Time > before) before = e.Time;
+                l.Gap = l.Start - before;
+                l.LeadLen = 0;
+                if (_layer.Settings.DrumLaneLeadIn && l.Pads.Count > 0)
+                {
+                    double len = Math.Min(_layer.Settings.DrumLeadInSeconds * speed, l.Gap);
+                    if (len / speed >= MinLeadIn) l.LeadLen = len;
+                }
+                l.LeadAt = l.Start - l.LeadLen;
+                if (l.LeadLen > 0) _laneLead.Add(k);
+            }
+            _laneLead.Sort((a, b) => { int c = _lanes[a].LeadAt.CompareTo(_lanes[b].LeadAt); return c != 0 ? c : a.CompareTo(b); });
             foreach (var f in _fills)
             {
                 f.Cue = f.Start - CueLead.Before(sync, true, f.Start, speed);
@@ -388,7 +408,7 @@ namespace YargAccess
                     break;
                 }
             }
-            _li = _fi = _hi = _ldi = _lhi = 0;
+            _li = _fi = _hi = _ldi = _lhi = _lldi = 0;
             _builtLook = LookKey();
             _builtSpeed = speed;
             _ei = 0;
@@ -439,6 +459,11 @@ namespace YargAccess
                     var e = _events[_hi++];
                     if (e.Time > now - 0.05 && _layer.Settings.DrumHitBarOn && !e.HasCall) HitBar(e);
                 }
+                while (_lldi < _laneLead.Count && _lanes[_laneLead[_lldi]].LeadAt <= now)
+                {
+                    var l = _lanes[_laneLead[_lldi++]];
+                    if (l.Start > now + 0.02 && l.LeadAt > now - 0.05 && _layer.Settings.DrumLaneLeadIn) PlayLaneLeadIn(l);
+                }
                 // The hit bar sound at the start of a roll or tremolo, where its first note is.
                 while (_lhi < _lanes.Count && _lanes[_lhi].Start <= now)
                 {
@@ -475,6 +500,8 @@ namespace YargAccess
             while (_li < _lanes.Count && _lanes[_li].End <= now) _li++;
             _lhi = 0;
             while (_lhi < _lanes.Count && _lanes[_lhi].Start <= now) _lhi++;
+            _lldi = 0;
+            while (_lldi < _laneLead.Count && _lanes[_laneLead[_lldi]].LeadAt <= now) _lldi++;
             _fi = 0;
             while (_fi < _fills.Count && _fills[_fi].Cue <= now) _fi++;
             _lastCueMask = 0;
@@ -575,6 +602,13 @@ namespace YargAccess
                     }
                 _layer.Bank.PlayDrumHitBar(SoundOf(pad), perPad, pan, volume, rank * PadStaggerMs);
             }
+        }
+
+        // The lane lead-in of a roll or tremolo: its first pad's sound swelling in, cut off by the hit bar sound at its start.
+        void PlayLaneLeadIn(Lane l)
+        {
+            int pad = l.Pads[0];
+            _layer.Bank.PlayDrumLeadIn(SoundOf(pad), pad == 0 ? KickPan(false) : PanOf(pad), l.LeadLen / (_builtSpeed > 0 ? _builtSpeed : 1.0), 0.8f);
         }
 
         // The hit bar sound of a roll or tremolo's first note, which is on its first pad.
