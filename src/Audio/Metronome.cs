@@ -14,30 +14,36 @@ namespace YargAccess.Audio
     //
     // A metronome is a small text file, UserData\YargAccessBeatTicks\<name>.txt, in the style of the mod's other text files:
     //
-    //   A=woodblock hz=1050 db=0
-    //   B=sine hz=700 db=-6 ms=20
-    //   C=sample file=click.wav db=-3
+    //   wave=sine
+    //   ms=20
+    //   A=frequency hz=1050 db=0
+    //   B=frequency hz=700 db=-6
+    //   C=sample db=-3 file=click.wav
     //   default=AB
     //   7/8=ABCBCBC
     //
-    // File names for samples are looked for in UserData\YargAccessBeatTicks\Samples. A Beat Tick Sound setting holds the metronome's
+    // As in a DAW's metronome settings, each of the four sounds is a frequency or a sample, and every frequency has the one wave
+    // (woodblock, sine, square, triangle or triangle plus square) and the one length. File names for samples are looked for in UserData\YargAccessBeatTicks\Samples. A Beat Tick Sound setting holds the metronome's
     // name only, so any number of presets can use the same one.
     public sealed class Metronome
     {
         public const string Builtin = "woodblock";
-        public static readonly string[] Sources = { "woodblock", "sine", "square", "triangle", "trisquare", "sample" };
+        public static readonly string[] Waves = { "woodblock", "sine", "square", "triangle", "trisquare" };
         public const int Slots = 4;
         public const int MaxPattern = 32;
 
         public sealed class Sound
         {
-            public string Source = "woodblock";
-            public double Hz = 700, Db = 0, Ms = 20;
+            public bool Sample;
+            public double Hz = 700, Db = 0;
             public string File = "";
             public Sound Copy() { return (Sound) MemberwiseClone(); }
         }
 
         public string Name = Builtin;
+        // The wave of every frequency sound and their length in milliseconds (a woodblock has a length of its own).
+        public string Wave = "woodblock";
+        public double Ms = 20;
         public readonly Sound[] Sounds = new Sound[Slots];
         public string Default = "";
         public readonly Dictionary<string, string> Patterns = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -53,16 +59,16 @@ namespace YargAccess.Audio
         {
             var m = new Metronome();
             m.Name = Builtin;
-            Set(m.Sounds[0], "woodblock", 1050, 0, 20);
-            Set(m.Sounds[1], "woodblock", 700, -3.3, 20);
-            Set(m.Sounds[2], "woodblock", 850, -2, 20);
-            Set(m.Sounds[3], "woodblock", 500, -4, 20);
+            Set(m.Sounds[0], 1050, 0);
+            Set(m.Sounds[1], 700, -3.3);
+            Set(m.Sounds[2], 850, -2);
+            Set(m.Sounds[3], 500, -4);
             return m;
         }
 
-        static void Set(Sound s, string source, double hz, double db, double ms)
+        static void Set(Sound s, double hz, double db)
         {
-            s.Source = source; s.Hz = hz; s.Db = db; s.Ms = ms;
+            s.Sample = false; s.Hz = hz; s.Db = db;
         }
 
         // ---- patterns ----
@@ -109,6 +115,12 @@ namespace YargAccess.Audio
                 if (eq <= 0) continue;
                 string key = line.Substring(0, eq).Trim().ToUpperInvariant(), val = line.Substring(eq + 1).Trim();
                 if (key.Length == 1 && key[0] >= 'A' && key[0] <= 'D') ParseSound(m.Sounds[key[0] - 'A'], val);
+                else if (key == "WAVE") { if (Array.IndexOf(Waves, val.ToLowerInvariant()) >= 0) m.Wave = val.ToLowerInvariant(); }
+                else if (key == "MS")
+                {
+                    double ms;
+                    if (double.TryParse(val, NumberStyles.Float, CultureInfo.InvariantCulture, out ms)) m.Ms = Math.Max(2, Math.Min(250, ms));
+                }
                 else if (key == "DEFAULT") { val = val.ToUpperInvariant(); m.Default = IsPattern(val) ? val : ""; }
                 else
                 {
@@ -131,7 +143,7 @@ namespace YargAccess.Audio
             return num >= 1 && num <= 99 && den >= 1 && den <= 64;
         }
 
-        // A sound's line: the source, then hz=, db=, ms= and file= in any order. The file name is last and runs to the end of the line.
+        // A sound's line: frequency or sample, then hz= and db= in any order. The file name is last and runs to the end of the line.
         static void ParseSound(Sound s, string val)
         {
             string file = "";
@@ -139,9 +151,9 @@ namespace YargAccess.Audio
             if (f >= 0) { file = val.Substring(f + 5).Trim(); val = val.Substring(0, f); }
             var parts = val.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
             if (parts.Length == 0) return;
-            string source = parts[0].ToLowerInvariant();
-            if (Array.IndexOf(Sources, source) < 0) return;
-            s.Source = source;
+            string kind = parts[0].ToLowerInvariant();
+            if (kind != "frequency" && kind != "sample") return;
+            s.Sample = kind == "sample";
             s.File = file;
             for (int i = 1; i < parts.Length; i++)
             {
@@ -152,7 +164,6 @@ namespace YargAccess.Audio
                 if (!double.TryParse(parts[i].Substring(eq + 1), NumberStyles.Float, CultureInfo.InvariantCulture, out v)) continue;
                 if (k == "hz") s.Hz = Math.Max(40, Math.Min(12000, v));
                 else if (k == "db") s.Db = Math.Max(-60, Math.Min(3, v));
-                else if (k == "ms") s.Ms = Math.Max(2, Math.Min(250, v));
             }
         }
 
@@ -160,16 +171,15 @@ namespace YargAccess.Audio
         {
             var sb = new StringBuilder();
             sb.Append("# A beat tick sound: four sounds, A to D, and which plays on each count of a bar.\n");
+            sb.Append("wave=").Append(Wave).Append('\n');
+            sb.Append("ms=").Append(Ms.ToString("0.##", CultureInfo.InvariantCulture)).Append('\n');
             for (int i = 0; i < Slots; i++)
             {
                 var s = Sounds[i];
-                sb.Append((char) ('A' + i)).Append('=').Append(s.Source);
-                if (s.Source != "sample")
-                    sb.Append(" hz=").Append(s.Hz.ToString("0.##", CultureInfo.InvariantCulture));
+                sb.Append((char) ('A' + i)).Append('=').Append(s.Sample ? "sample" : "frequency");
+                if (!s.Sample) sb.Append(" hz=").Append(s.Hz.ToString("0.##", CultureInfo.InvariantCulture));
                 sb.Append(" db=").Append(s.Db.ToString("0.##", CultureInfo.InvariantCulture));
-                if (s.Source != "sample" && s.Source != "woodblock")
-                    sb.Append(" ms=").Append(s.Ms.ToString("0.##", CultureInfo.InvariantCulture));
-                if (s.Source == "sample") sb.Append(" file=").Append(s.File);
+                if (s.Sample) sb.Append(" file=").Append(s.File);
                 sb.Append('\n');
             }
             if (Default.Length > 0) sb.Append("default=").Append(Default).Append('\n');
@@ -194,9 +204,9 @@ namespace YargAccess.Audio
             var s = Sounds[slot];
             double peak = Math.Min(0.98, 0.8 * Math.Pow(10.0, s.Db / 20.0));
             float[] d = null;
-            if (s.Source == "sample") d = ReadWav(MetronomeStore.SamplePath(s.File), peak);
-            else if (s.Source == "woodblock") d = CueBank.Woodblock(s.Hz, peak, 63 + slot);
-            else d = Wave(s.Source, s.Hz, s.Ms / 1000.0, peak);
+            if (s.Sample) d = ReadWav(MetronomeStore.SamplePath(s.File), peak);
+            else if (Wave == "woodblock") d = CueBank.Woodblock(s.Hz, peak, 63 + slot);
+            else d = Tone(Wave, s.Hz, Ms / 1000.0, peak);
             if (d != null) return d;
             var w = Woodblock().Sounds[slot];
             return CueBank.Woodblock(w.Hz, Math.Min(0.98, 0.8 * Math.Pow(10.0, w.Db / 20.0)), 63 + slot);
@@ -204,7 +214,7 @@ namespace YargAccess.Audio
 
         // A plain wave at a flat level for its length, with a short fade in and out against clicks, as a DAW's metronome beep is. The
         // levels of the waves are roughly matched to the ear: a square wave is much louder than a sine at the same peak.
-        static float[] Wave(string shape, double hz, double seconds, double peak)
+        static float[] Tone(string shape, double hz, double seconds, double peak)
         {
             int rate = CuePlayer.SampleRate;
             int n = Math.Max(8, (int) Math.Round(seconds * rate));
