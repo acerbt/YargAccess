@@ -34,6 +34,8 @@ namespace YargAccess
             public int Mask;
             public bool Star, StarStart, Repeat;
             public bool Gliss;
+            // The first note of a glissando: its start gets a hit bar click.
+            public bool GlissHead;
             public double Call = double.NaN, Response = double.NaN;
             public bool HasCall => !double.IsNaN(Call);
             public int GlissSample;
@@ -228,6 +230,7 @@ namespace YargAccess
                 int j = i;
                 while (j + 1 < _events.Count && _events[j + 1].Gliss) j++;
                 var head = _events[i];
+                head.GlissHead = true;
                 head.GlissFrom = MidiOf(head.Keys[0]);
                 head.GlissTo = MidiOf(_events[j].Keys[0]);
                 head.GlissEnd = _events[j].Time;
@@ -346,6 +349,11 @@ namespace YargAccess
                             foreach (int key in e.Keys) sum += PanOf(key);
                             _layer.Bank.PlayClick(_layer.Settings.LeadInClickInLane && e.Keys.Count > 0 ? sum / e.Keys.Count : 0f, 1f);
                         }
+                    }
+                    else if (e.GlissHead && e.Time > now - 0.05 && e.Gap >= MinClickGap)
+                    {
+                        // The start of a glissando: a hit bar click where its first note is, since the sweep itself has no clear start.
+                        _layer.Bank.PlayClick(_layer.Settings.LaneLeadIn && _layer.Settings.LeadInClickInLane && e.Keys.Count > 0 ? PanOf(e.Keys[0]) : 0f, 1f);
                     }
                     else if (!e.Gliss && e.Time > now - 0.05 && (e.HasCall || (e.Gap < e.Lead + 0.02 && e.Gap >= MinClickGap)))
                         _layer.Bank.Play("click", 1f);

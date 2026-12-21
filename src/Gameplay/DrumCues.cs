@@ -62,7 +62,7 @@ namespace YargAccess
         bool _fiveLane, _pro;
         // Drum hit bar sounds: Expert Plus splits the kick between the feet; Lefty Flip swaps the sides.
         bool _splitKick, _lefty;
-        int _hi, _ldi;
+        int _hi, _ldi, _lhi;
         readonly List<int> _leadOrder = new List<int>();
         double _lastHbTime = -999;
         int _lastHbMask;
@@ -388,7 +388,7 @@ namespace YargAccess
                     break;
                 }
             }
-            _li = _fi = _hi = _ldi = 0;
+            _li = _fi = _hi = _ldi = _lhi = 0;
             _builtLook = LookKey();
             _builtSpeed = speed;
             _ei = 0;
@@ -439,6 +439,12 @@ namespace YargAccess
                     var e = _events[_hi++];
                     if (e.Time > now - 0.05 && _layer.Settings.DrumHitBarOn && !e.HasCall) HitBar(e);
                 }
+                // The hit bar sound at the start of a roll or tremolo, where its first note is.
+                while (_lhi < _lanes.Count && _lanes[_lhi].Start <= now)
+                {
+                    var l = _lanes[_lhi++];
+                    if (l.Start > now - 0.05 && _layer.Settings.DrumHitBarOn) LaneHitBar(l);
+                }
                 while (_li < _lanes.Count && _lanes[_li].Cue <= now)
                 {
                     var l = _lanes[_li++];
@@ -467,6 +473,8 @@ namespace YargAccess
             _lastHbMask = 0;
             _li = 0;
             while (_li < _lanes.Count && _lanes[_li].End <= now) _li++;
+            _lhi = 0;
+            while (_lhi < _lanes.Count && _lanes[_lhi].Start <= now) _lhi++;
             _fi = 0;
             while (_fi < _fills.Count && _fills[_fi].Cue <= now) _fi++;
             _lastCueMask = 0;
@@ -481,6 +489,8 @@ namespace YargAccess
 
         void StartLane(Lane l)
         {
+            // The first pad's note sound, once, so the start of the roll is a clear note and not only the loop fading in.
+            if (l.Pads.Count > 0) _layer.Bank.PlayDrum(SoundOf(l.Pads[0]), PanOf(l.Pads[0]), 0.75f);
             for (int i = 0; i < l.Pads.Count; i++)
             {
                 int ch = _layer.Bank.StartRoll(SoundOf(l.Pads[i]), l.Swell, i == 1, PanOf(l.Pads[i]), 0.7f);
@@ -565,6 +575,14 @@ namespace YargAccess
                     }
                 _layer.Bank.PlayDrumHitBar(SoundOf(pad), perPad, pan, volume, rank * PadStaggerMs);
             }
+        }
+
+        // The hit bar sound of a roll or tremolo's first note, which is on its first pad.
+        void LaneHitBar(Lane l)
+        {
+            if (l.Pads.Count == 0) return;
+            int pad = l.Pads[0];
+            _layer.Bank.PlayDrumHitBar(SoundOf(pad), _layer.Settings.DrumHitBarPerPad, pad == 0 ? KickPan(false) : PanOf(pad), 1f, 0);
         }
 
         void LogSummary()
