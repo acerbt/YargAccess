@@ -20,7 +20,7 @@ namespace YargAccess
     // same place in the next beat or bar. Alt+Shift+Left and Right move by a musical unit, a part of a beat that the number keys set.
     // Alt+Home and Alt+End go to the start of the current and of the next bar, Home and End to the first and last marker, and Shift+
     // Semicolon and Shift+Apostrophe to the previous and next marker. Control+G goes to a bar and beat, a time or a tick. B drops a
-    // bar line at the cursor and N a beat marker (on a marker, they turn it into one); the bracket keys move the marker at the cursor
+    // bar line at the cursor and N a beat marker (on a marker, they turn it into one); the comma and period keys (or the brackets) move the marker at the cursor
     // by a pixel, and Delete removes it. Space plays from the cursor, or stops and returns it; Control+Space plays, or pauses and
     // leaves the cursor where playback is. Moving the cursor moves playback with it. Control+Z and Control+Y undo and redo, Control+S
     // saves, F5 or Control+R reloads the saved edits and Control+Q leaves. Escape opens the menu.
@@ -918,7 +918,7 @@ namespace YargAccess
                 L(Loc.T("Control G"), Loc.T("go to a bar and beat, a time or a tick"));
                 L(Loc.T("B"), Loc.T("drop a bar line at the cursor, or make the marker there a bar line"));
                 L(Loc.T("N"), Loc.T("drop a beat marker at the cursor, or make the marker there a beat marker"));
-                L(Loc.T("Left and Right Bracket"), Loc.T("move the marker at the cursor earlier or later by a pixel, with Shift by a millisecond"));
+                L(Loc.T("Comma and Period, or Left and Right Bracket"), Loc.T("move the marker at the cursor earlier or later by a pixel, with Shift by a millisecond"));
                 L(Loc.T("Delete"), Loc.T("remove the marker at the cursor"));
                 L(Loc.T("P"), Loc.T("say the position again"));
                 L(Loc.T("Space"), Loc.T("play from the cursor, or stop and return to where you started"));
@@ -951,8 +951,8 @@ namespace YargAccess
             if (ctrl && kb.gKey.wasPressedThisFrame) { OpenGoTo(); return; }
             if (ctrl && kb.spaceKey.wasPressedThisFrame) { CtrlSpace(); return; }
             if (kb.spaceKey.wasPressedThisFrame) { Space(); return; }
-            if (EditorNav.Rep(kb.leftBracketKey)) { Nudge(-StepMs(kb)); return; }
-            if (EditorNav.Rep(kb.rightBracketKey)) { Nudge(StepMs(kb)); return; }
+            if (EditorNav.Rep(kb.leftBracketKey) || EditorNav.Rep(kb.commaKey)) { Nudge(-StepMs(kb)); return; }
+            if (EditorNav.Rep(kb.rightBracketKey) || EditorNav.Rep(kb.periodKey)) { Nudge(StepMs(kb)); return; }
             if (EditorNav.Rep(kb.pageDownKey)) { if (ctrl) ByBeat(1); else ByBar(1); return; }
             if (EditorNav.Rep(kb.pageUpKey)) { if (ctrl) ByBeat(-1); else ByBar(-1); return; }
             if (ctrl && shift)

@@ -2042,7 +2042,6 @@
   "Control Page Up and Page Down": "Ctrl Page UpとPage Down",
   "Edited": "編集済み",
   "Go to. Type a bar, a bar and beat such as 12 3, a time such as 1:23.4 or 83.4s, or a tick such as t4800. Enter goes, Escape cancels.": "移動先。小節、12 3のような小節と拍、1:23.4や83.4sのような時間、t4800のようなティックを入力します。Enterで移動、Escでキャンセルします。",
-  "Left and Right Bracket": "左角括弧と右角括弧",
   "Marker removed": "マーカーを削除しました",
   "N": "N",
   "No bar line after this": "この後に小節線はありません",
@@ -2111,5 +2110,6 @@
   "an eighth note triplet": "8分3連符",
   "go to that section of the song, 0 for the tenth": "曲のそのセクションへ移動、0は10番目",
   "set the musical unit: whole note, half, thirty-second, quarter, quarter triplet, sixteenth, sixteenth triplet, eighth, eighth triplet, thirty-second triplet": "音楽単位を設定: 全音符、2分、32分、4分、4分3連、16分、16分3連、8分、8分3連、32分3連",
-  "the previous and next section of the song": "曲の前後のセクション"
+  "the previous and next section of the song": "曲の前後のセクション",
+  "Comma and Period, or Left and Right Bracket": "カンマとピリオド、または左右の角括弧"
 }

@@ -2042,7 +2042,6 @@
   "Control Page Up and Page Down": "Control Re Pág y Av Pág",
   "Edited": "Editado",
   "Go to. Type a bar, a bar and beat such as 12 3, a time such as 1:23.4 or 83.4s, or a tick such as t4800. Enter goes, Escape cancels.": "Ir a. Escribe un compás, un compás y pulso como 12 3, un tiempo como 1:23.4 u 83.4s, o un tick como t4800. Intro va, Escape cancela.",
-  "Left and Right Bracket": "Corchete izquierdo y derecho",
   "Marker removed": "Marcador eliminado",
   "N": "N",
   "No bar line after this": "No hay línea de compás después de esta",
@@ -2111,5 +2110,6 @@
   "an eighth note triplet": "una corchea con tresillo",
   "go to that section of the song, 0 for the tenth": "ir a esa sección de la canción, 0 para la décima",
   "set the musical unit: whole note, half, thirty-second, quarter, quarter triplet, sixteenth, sixteenth triplet, eighth, eighth triplet, thirty-second triplet": "fijar la unidad musical: redonda, blanca, fusa, negra, tresillo de negra, semicorchea, tresillo de semicorchea, corchea, tresillo de corchea, tresillo de fusa",
-  "the previous and next section of the song": "la sección anterior y la siguiente de la canción"
+  "the previous and next section of the song": "la sección anterior y la siguiente de la canción",
+  "Comma and Period, or Left and Right Bracket": "Coma y Punto, o Corchete izquierdo y derecho"
 }

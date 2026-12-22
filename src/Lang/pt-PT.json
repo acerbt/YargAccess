@@ -2042,7 +2042,6 @@
   "Control Page Up and Page Down": "Control Page Up e Page Down",
   "Edited": "Editado",
   "Go to. Type a bar, a bar and beat such as 12 3, a time such as 1:23.4 or 83.4s, or a tick such as t4800. Enter goes, Escape cancels.": "Ir para. Escreva um compasso, um compasso e batida como 12 3, um tempo como 1:23.4 ou 83.4s, ou um tick como t4800. Enter vai, Escape cancela.",
-  "Left and Right Bracket": "Parêntese reto esquerdo e direito",
   "Marker removed": "Marcador removido",
   "N": "N",
   "No bar line after this": "Não há linha de compasso depois desta",
@@ -2111,5 +2110,6 @@
   "an eighth note triplet": "uma tercina de colcheia",
   "go to that section of the song, 0 for the tenth": "ir para essa secção da música, 0 para a décima",
   "set the musical unit: whole note, half, thirty-second, quarter, quarter triplet, sixteenth, sixteenth triplet, eighth, eighth triplet, thirty-second triplet": "definir a unidade musical: semibreve, mínima, fusa, semínima, tercina de semínima, semicolcheia, tercina de semicolcheia, colcheia, tercina de colcheia, tercina de fusa",
-  "the previous and next section of the song": "a secção anterior e a seguinte da música"
+  "the previous and next section of the song": "a secção anterior e a seguinte da música",
+  "Comma and Period, or Left and Right Bracket": "Vírgula e Ponto, ou Parêntese reto esquerdo e direito"
 }

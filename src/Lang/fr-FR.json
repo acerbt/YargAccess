@@ -2042,7 +2042,6 @@
   "Control Page Up and Page Down": "Ctrl Page précédente et Page suivante",
   "Edited": "Modifié",
   "Go to. Type a bar, a bar and beat such as 12 3, a time such as 1:23.4 or 83.4s, or a tick such as t4800. Enter goes, Escape cancels.": "Aller à. Tapez une mesure, une mesure et un temps comme 12 3, une durée comme 1:23.4 ou 83.4s, ou un tick comme t4800. Entrée valide, Échap annule.",
-  "Left and Right Bracket": "Crochet gauche et droit",
   "Marker removed": "Marqueur supprimé",
   "N": "N",
   "No bar line after this": "Pas de barre de mesure après celle-ci",
@@ -2111,5 +2110,6 @@
   "an eighth note triplet": "un triolet de croches",
   "go to that section of the song, 0 for the tenth": "aller à cette section du morceau, 0 pour la dixième",
   "set the musical unit: whole note, half, thirty-second, quarter, quarter triplet, sixteenth, sixteenth triplet, eighth, eighth triplet, thirty-second triplet": "choisir l'unité musicale : ronde, blanche, triple croche, noire, triolet de noires, double croche, triolet de doubles croches, croche, triolet de croches, triolet de triples croches",
-  "the previous and next section of the song": "la section précédente et la suivante du morceau"
+  "the previous and next section of the song": "la section précédente et la suivante du morceau",
+  "Comma and Period, or Left and Right Bracket": "Virgule et Point, ou Crochet gauche et droit"
 }

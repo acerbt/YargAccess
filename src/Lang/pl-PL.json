@@ -2042,7 +2042,6 @@
   "Control Page Up and Page Down": "Control Page Up i Page Down",
   "Edited": "Edytowane",
   "Go to. Type a bar, a bar and beat such as 12 3, a time such as 1:23.4 or 83.4s, or a tick such as t4800. Enter goes, Escape cancels.": "Idź do. Wpisz takt, takt i uderzenie, na przykład 12 3, czas, na przykład 1:23.4 lub 83.4s, albo tick, na przykład t4800. Enter przechodzi, Escape anuluje.",
-  "Left and Right Bracket": "Lewy i prawy nawias kwadratowy",
   "Marker removed": "Znacznik usunięty",
   "N": "N",
   "No bar line after this": "Brak kreski taktu dalej",
@@ -2111,5 +2110,6 @@
   "an eighth note triplet": "triola ósemkowa",
   "go to that section of the song, 0 for the tenth": "przejdź do tej sekcji utworu, 0 dla dziesiątej",
   "set the musical unit: whole note, half, thirty-second, quarter, quarter triplet, sixteenth, sixteenth triplet, eighth, eighth triplet, thirty-second triplet": "ustaw jednostkę muzyczną: cała nuta, półnuta, trzydziestodwójka, ćwierćnuta, triola ćwierćnutowa, szesnastka, triola szesnastkowa, ósemka, triola ósemkowa, triola trzydziestodwójkowa",
-  "the previous and next section of the song": "poprzednia i następna sekcja utworu"
+  "the previous and next section of the song": "poprzednia i następna sekcja utworu",
+  "Comma and Period, or Left and Right Bracket": "Przecinek i Kropka, albo Lewy i Prawy nawias kwadratowy"
 }

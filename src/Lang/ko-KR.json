@@ -2042,7 +2042,6 @@
   "Control Page Up and Page Down": "Ctrl Page Up과 Page Down",
   "Edited": "편집됨",
   "Go to. Type a bar, a bar and beat such as 12 3, a time such as 1:23.4 or 83.4s, or a tick such as t4800. Enter goes, Escape cancels.": "이동. 마디, 12 3 같은 마디와 박, 1:23.4나 83.4s 같은 시간, t4800 같은 틱을 입력하세요. Enter는 이동, Esc는 취소입니다.",
-  "Left and Right Bracket": "왼쪽 대괄호와 오른쪽 대괄호",
   "Marker removed": "마커를 삭제했습니다",
   "N": "N",
   "No bar line after this": "이후에 마디선이 없습니다",
@@ -2111,5 +2110,6 @@
   "an eighth note triplet": "8분음표 셋잇단음표",
   "go to that section of the song, 0 for the tenth": "곡의 해당 섹션으로 이동, 0은 열 번째",
   "set the musical unit: whole note, half, thirty-second, quarter, quarter triplet, sixteenth, sixteenth triplet, eighth, eighth triplet, thirty-second triplet": "음악 단위 설정: 온음표, 2분, 32분, 4분, 4분 셋잇단, 16분, 16분 셋잇단, 8분, 8분 셋잇단, 32분 셋잇단",
-  "the previous and next section of the song": "곡의 이전 섹션과 다음 섹션"
+  "the previous and next section of the song": "곡의 이전 섹션과 다음 섹션",
+  "Comma and Period, or Left and Right Bracket": "쉼표와 마침표, 또는 왼쪽·오른쪽 대괄호"
 }
