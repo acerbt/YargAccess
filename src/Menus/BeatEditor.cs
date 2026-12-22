@@ -313,12 +313,15 @@ namespace YargAccess
 
         static string Pct2(double p) { return p.ToString("0.##", CultureInfo.InvariantCulture); }
 
+        // How many pixels make a beat: 100 divided by the pixel's percent. Equals raises it (a finer pixel), Minus lowers it.
+        static string PerBeat() { return Pct2(100.0 / Pixels[_pixel]); }
+
         static void Zoom(int dir)
         {
             int to = Math.Max(0, Math.Min(Pixels.Length - 1, _pixel + dir));
-            if (to == _pixel) { Say(Loc.F("Pixel is {0} percent of a beat, the {1} possible", Pct2(Pixels[_pixel]), dir < 0 ? Loc.T("smallest") : Loc.T("largest"))); return; }
+            if (to == _pixel) { Say(Loc.F("{0} pixels per beat, the {1} possible", PerBeat(), dir < 0 ? Loc.T("most") : Loc.T("fewest"))); return; }
             _pixel = to;
-            Say(Loc.F("Pixel is {0} percent of a beat", Pct2(Pixels[_pixel])));
+            Say(Loc.F("{0} pixels per beat", PerBeat()));
         }
 
         // The musical unit, set with Control+Shift and a number: the note value the grid steps by. A beat marker stands for the chart's
@@ -1028,7 +1031,7 @@ namespace YargAccess
             }
             else
             {
-                L(Loc.T("Left and Right"), Loc.T("move the cursor by a pixel, a percent of a beat, with Shift by a tenth of a pixel"));
+                L(Loc.T("Left and Right"), Loc.T("move the cursor by a pixel, with Shift by a tenth of a pixel"));
                 L(Loc.T("Equals and Minus"), Loc.T("make the pixel smaller and larger"));
                 L(Loc.T("Control Page Up and Page Down"), Loc.T("the same place in the previous and next beat"));
                 L(Loc.T("Page Up and Page Down"), Loc.T("the same place in the previous and next bar"));
