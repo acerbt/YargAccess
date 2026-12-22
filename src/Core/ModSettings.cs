@@ -328,13 +328,14 @@ namespace YargAccess
             Register("SmartBarMode", Loc.T("Smart Bar Handling"),
                 Loc.T("Off: Larger Bar Handling decides every bar. Strict: a single odd bar between bars of the same length, such as one bar of 3/4 or 5/4 in a song in 4/4, is not squeezed or clipped: the sounds in it and just after it play one main bar ahead, so every note keeps its sound, in order. It applies only when the odd bar has the same denominator as the bars around it. Broad: also when the odd bar's time signature can be written with that denominator without a fraction, so 6/8 in 4/4 counts as 3/4, but 7/8 and 15/16 do not. Both apply only to a single bar: a stretch of two bars or more in the new time signature is handled by Larger Bar Handling. Takes effect from the next song."), SmartBarMode);
 
-            var barSource = _category.CreateEntry("BarLineSource", "lines");
-            if (barSource.Value != "lines" && barSource.Value != "signature") barSource.Value = "lines";
+            var barSource = _category.CreateEntry("BarLineSource", "auto");
+            if (barSource.Value != "auto" && barSource.Value != "lines" && barSource.Value != "signature") barSource.Value = "auto";
             BarLineSource = new NamedDropdown(barSource.Value, v => { barSource.Value = v; Save(); });
+            BarLineSource.Add("auto", Loc.T("Automatic"));
             BarLineSource.Add("lines", Loc.T("Chart's bar lines"));
             BarLineSource.Add("signature", Loc.T("Time signatures"));
             Register("BarLineSource", Loc.T("Look-ahead Bar Source (advanced)"),
-                Loc.T("Where a Bar Look-ahead takes its bars from. Chart's bar lines uses the bar lines the chart draws, as the highway shows them, and works out bars from the time signatures only for a song with no bar lines. Time signatures works the bars out from the chart's time signatures, and uses the bar lines only for a song that has no time signatures. Use the second for a chart whose bar lines sit in the wrong places against its time signatures, such as The Spirit of Radio (Live). Takes effect from the next song."), BarLineSource);
+                Loc.T("Where a Bar Look-ahead takes its bars from. Chart's bar lines uses the bar lines the chart draws, as the highway shows them, and works out bars from the time signatures only for a song with no bar lines. Time signatures works the bars out from the chart's time signatures, and uses the bar lines only for a song that has no time signatures. Automatic uses the bar lines, unless more than three in ten of them fall away from the starts of the time signatures' bars, as in The Spirit of Radio (Live), and then the time signatures. Bar lines that fall on every second or third bar of the time signatures, a half time feel, are not a disagreement, so those are kept. Takes effect from the next song."), BarLineSource);
 
             var reduced = _category.CreateEntry("ReducedFrequency", "off");
             if (reduced.Value != "off" && reduced.Value != "light" && reduced.Value != "medium" && reduced.Value != "heavy") reduced.Value = "off";

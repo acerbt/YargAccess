@@ -405,7 +405,8 @@ namespace YargAccess
             try
             {
                 // Time signatures first: the bar lines are left unread (they come back below when the chart has no time signatures).
-                bool bySignature = AccessSettings.Current.BarsFromSignature && sync.TimeSignatures != null && sync.TimeSignatures.Count > 0;
+                string source = AccessSettings.Current.BarLineSource;
+                bool bySignature = (source == "signature" || (source == "auto" && LinesDisagree(sync))) && sync.TimeSignatures != null && sync.TimeSignatures.Count > 0;
                 int cut = bySignature ? 0 : BeatGrid.GeneratedFrom(sync), at = 0;
                 foreach (var b in sync.Beatlines)
                 {
@@ -442,6 +443,51 @@ namespace YargAccess
             int lastBar = BarOf(bars, last);
             while (bars.Count <= lastBar + extra + 1) bars.Add(bars[bars.Count - 1] + ExtensionLength(sync, bars[bars.Count - 1], lastReal, lastLen, res));
             return bars;
+        }
+
+        static SyncTrack _disagreeSync;
+        static bool _disagree;
+
+        // Whether the chart's bar lines mostly disagree with its time signatures: more than three in ten of its measure lines are not on
+        // the start of a bar the time signatures make (each time signature change starts a bar). A line on every second bar, as in a
+        // half time feel, is on a start and so agrees. Worked out once per song, and written to the log when it says yes.
+        internal static bool LinesDisagree(SyncTrack sync)
+        {
+            if (ReferenceEquals(sync, _disagreeSync)) return _disagree;
+            _disagreeSync = sync;
+            _disagree = false;
+            try
+            {
+                var ts = sync.TimeSignatures;
+                uint res = sync.Resolution > 0 ? sync.Resolution : 480;
+                var lines = new List<uint>();
+                int cut = BeatGrid.GeneratedFrom(sync), at = 0;
+                foreach (var b in sync.Beatlines)
+                {
+                    if (cut >= 0 && at++ >= cut) break;
+                    if (b.Type == BeatlineType.Measure && (lines.Count == 0 || b.Tick > lines[lines.Count - 1])) lines.Add(b.Tick);
+                }
+                if (ts == null || ts.Count == 0 || lines.Count < 8) return false;
+                var starts = new HashSet<uint>();
+                uint end = lines[lines.Count - 1];
+                uint t = 0;
+                int ti = 0;
+                for (int guard = 0; t <= end && guard < 200000; guard++)
+                {
+                    while (ti + 1 < ts.Count && ts[ti + 1].Tick <= t) ti++;
+                    starts.Add(t);
+                    uint next = t + BarLength(ts[ti].Numerator, ts[ti].Denominator, res);
+                    if (ti + 1 < ts.Count && ts[ti + 1].Tick < next) next = ts[ti + 1].Tick;
+                    t = next > t ? next : t + res;
+                }
+                int off = 0;
+                foreach (var l in lines) if (!starts.Contains(l)) off++;
+                _disagree = off * 10 > lines.Count * 3;
+                if (_disagree)
+                    MelonLoader.MelonLogger.Msg("Bars: " + off + " of " + lines.Count + " bar lines are off the time signatures' bars; using the time signatures for the Look-ahead.");
+            }
+            catch { _disagree = false; }
+            return _disagree;
         }
 
         // The length in ticks of a bar carried on past the chart's last bar line. The last real bar's length stands, since the bar lines

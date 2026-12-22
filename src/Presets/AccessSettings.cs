@@ -387,7 +387,7 @@ namespace YargAccess
 
         public bool ClipLargerBars { get { return Str("LargerBars") == "clip"; } }
         // Smart Bar Handling: "off", "strict" or "broad".
-        public bool BarsFromSignature { get { return Str("BarLineSource") == "signature"; } }
+        public string BarLineSource { get { var v = Str("BarLineSource"); return v == "lines" || v == "signature" ? v : "auto"; } }
         public string SmartBarMode { get { var v = Str("SmartBarMode"); return v == "strict" || v == "broad" ? v : "off"; } }
         public bool NoHolds { get { return Bool("NoHolds"); } }
         public int NoSimultaneousMode { get { string v = Str("NoSimultaneous"); return v == "high" ? 1 : v == "low" ? 2 : 0; } }

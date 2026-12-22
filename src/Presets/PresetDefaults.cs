@@ -16,7 +16,7 @@ namespace YargAccess
         {
             { "PlayStyle", "hear" }, { "CallLength", "2" }, { "DuckMusic", "false" }, { "DuckAmount", "50" },
             { "LookAhead", "300" }, { "LookAheadCount", "1" }, { "DrumLookAhead", "200" }, { "DrumLookAheadCount", "1" },
-            { "LargerBars", "compress" }, { "SmartBarMode", "broad" }, { "BarLineSource", "lines" }, { "ReducedFrequency", "off" }, { "NoSimultaneous", "off" }, { "NoHolds", "false" },
+            { "LargerBars", "compress" }, { "SmartBarMode", "broad" }, { "BarLineSource", "auto" }, { "ReducedFrequency", "off" }, { "NoSimultaneous", "off" }, { "NoHolds", "false" },
             { "CueKey", "fixed" }, { "HoldSound", "noise" }, { "LoudnessBalance", "off" }, { "MonoCues", "false" },
             { "CueRepeats", "true" }, { "CueVolume", "100" },
             { "HitBarCue", "lane" }, { "LeadInStart", "20" }, { "LeadInLength", "300" }, { "LeadInNoise", "0" }, { "LeadInClick", "center" },
