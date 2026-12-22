@@ -404,7 +404,9 @@ namespace YargAccess
             var bars = new List<uint>();
             try
             {
-                int cut = BeatGrid.GeneratedFrom(sync), at = 0;
+                // Time signatures first: the bar lines are left unread (they come back below when the chart has no time signatures).
+                bool bySignature = AccessSettings.Current.BarsFromSignature && sync.TimeSignatures != null && sync.TimeSignatures.Count > 0;
+                int cut = bySignature ? 0 : BeatGrid.GeneratedFrom(sync), at = 0;
                 foreach (var b in sync.Beatlines)
                 {
                     if (cut >= 0 && at++ >= cut) break;

@@ -68,7 +68,7 @@ namespace YargAccess
         {
             P("PlayStyle", "hear"), P("CallLength", "2"), P("DuckMusic", "false"), P("DuckAmount", "50"),
             P("LookAhead", "300"), P("LookAheadCount", "1"), P("DrumLookAhead", "200"), P("DrumLookAheadCount", "1"),
-            P("LargerBars", "compress"), P("SmartBarMode", "off"), P("ReducedFrequency", "off"), P("NoSimultaneous", "off"), P("NoHolds", "false"),
+            P("LargerBars", "compress"), P("SmartBarMode", "off"), P("BarLineSource", "lines"), P("ReducedFrequency", "off"), P("NoSimultaneous", "off"), P("NoHolds", "false"),
             P("CueKey", "fixed"), P("HoldSound", "noise"), P("LoudnessBalance", "off"), P("MonoCues", "false"),
             P("CueRepeats", "true"), P("CueVolume", "100"),
             P("HitBarCue", "classic"), P("LeadInStart", "20"), P("LeadInLength", "300"), P("LeadInNoise", "0"), P("LeadInClick", "center"),

@@ -56,7 +56,7 @@ namespace YargAccess
         {
             // Playing: how the song is played and what the chart is.
             P(SettingGroup.Playing, "PlayStyle", "CallLength", "DuckMusic", "DuckAmount", "LookAhead", "LookAheadCount",
-                "DrumLookAhead", "DrumLookAheadCount", "LargerBars", "SmartBarMode", "ReducedFrequency", "NoSimultaneous", "NoHolds");
+                "DrumLookAhead", "DrumLookAheadCount", "LargerBars", "SmartBarMode", "BarLineSource", "ReducedFrequency", "NoSimultaneous", "NoHolds");
 
             // Cue sounds: what the cues are and how they sound.
             P(SettingGroup.CueSounds, "CueKey", "HoldSound", "LoudnessBalance", "MonoCues", "CueRepeats", "CueVolume",
