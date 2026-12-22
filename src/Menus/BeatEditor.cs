@@ -298,16 +298,17 @@ namespace YargAccess
 
         // ---- the pixel and the musical unit ----
 
-        // The pixel is a percent of a beat, so the same step is the same part of every beat at any tempo.
-        static readonly double[] Pixels = { 0.1, 0.25, 0.5, 1, 2, 5, 10, 25, 50 };
-        static int _pixel = 3;
+        // The pixel is a part of a beat, never finer than a MIDI tick (480 to a beat, 100 per beat is the usual), so the same step is the same part of every beat at any tempo.
+        static readonly double[] Pixels = { 100.0 / 480, 0.5, 1, 2, 5, 10, 25, 50 };
+        static int _pixel = 2;
 
         // The pixel in milliseconds at the cursor's beat (Shift: a tenth of it), at least a millisecond.
         static int PixelMs(bool fine)
         {
             int at = LastAt(_cursor);
             double gap = at >= 0 ? Gap(at) : 0.5;
-            double ms = gap * 1000.0 * Pixels[_pixel] / 100.0 * (fine ? 0.1 : 1.0);
+            double tick = gap * 1000.0 / 480.0; // the MIDI's own precision: 480 ticks to a quarter note
+            double ms = Math.Max(tick, gap * 1000.0 * Pixels[_pixel] / 100.0 * (fine ? 0.1 : 1.0));
             return Math.Max(1, (int) Math.Round(ms));
         }
 
