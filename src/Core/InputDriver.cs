@@ -86,6 +86,7 @@ namespace YargAccess
             if (HelpList.Tick()) return;
             if (SettingsPanel.Tick()) return;
             if (KeyEditor.Tick()) return;
+            if (BeatEditor.Tick()) return;
             if (ButtonTest.Tick()) return;
             if (DrumButtonTest.Tick()) return;
             if (KeysButtonTest.Tick()) return;
@@ -151,8 +152,9 @@ namespace YargAccess
                 if (kb.f3Key.wasPressedThisFrame && (!inGameplay || paused) && !typing && !FileBrowserNavigator.IsActive
                     && !DialogNavigator.IsActive) SettingsPanel.Open();
 
-                // F10 in a song's pause menu: the key change editor.
-                if (kb.f10Key.wasPressedThisFrame && inGameplay && paused && !typing && !DialogNavigator.IsActive) KeyEditor.Open();
+                // F10 in a song's pause menu: the key change editor; with Control, the beat editor.
+                bool ctrlHeld = kb.leftCtrlKey.isPressed || kb.rightCtrlKey.isPressed;
+                if (kb.f10Key.wasPressedThisFrame && inGameplay && paused && !typing && !DialogNavigator.IsActive) { if (ctrlHeld) BeatEditor.Open(); else KeyEditor.Open(); }
 
                 if (!paused)
                 {

@@ -19,7 +19,7 @@ namespace YargAccess
     // YARG's own Back rebuilds the main list, and the patch below turns that into "one level back".
     public static class AccessibilityModifiers
     {
-        enum Level { None, List, Call, Key, Editor, Mode, Output }
+        enum Level { None, List, Call, Key, Editor, Beats, Mode, Output }
 
         const BindingFlags BF = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
         static readonly Type MenuType = typeof(DifficultySelectMenu);
@@ -165,6 +165,7 @@ namespace YargAccess
                 lines.Add(Loc.T("Tone Key") + ": " + KeyText(SongModifiers.Key(hash)));
             }
             lines.Add(Loc.T("Key change editor (advanced)") + ": " + EditorText(hash));
+            lines.Add(Loc.T("Beat editor (advanced)") + ": " + BeatText(hash));
             return string.Join(".\n", lines.ToArray());
         }
 
@@ -189,6 +190,7 @@ namespace YargAccess
                     Create(menu, Loc.T("Tone Key"), KeyText(SongModifiers.Key(hash)), _from == Level.Key, () => ShowChoices(menu, Level.Key));
                 }
                 Create(menu, Loc.T("Key change editor (advanced)"), EditorText(hash), _from == Level.Editor, () => OpenEditor());
+                Create(menu, Loc.T("Beat editor (advanced)"), BeatText(hash), _from == Level.Beats, () => OpenBeatEditor());
                 CreateDone(menu, () => ToMain(menu));
                 var group = Group(menu);
                 if (_from == Level.None) group.SelectFirst();
@@ -326,13 +328,23 @@ namespace YargAccess
             KeyEditor.OpenFor(YARG.GlobalVariables.State.CurrentSong);
         }
 
-        public static void EditorClosed()
+        static void OpenBeatEditor()
+        {
+            BeatEditor.OpenFor(YARG.GlobalVariables.State.CurrentSong);
+        }
+
+        static string BeatText(string hash)
+        {
+            return hash != null && BeatOverrides.For(hash) != null ? Loc.T("Edited") : Loc.T("The chart's own beats");
+        }
+
+        public static void EditorClosed(bool beats = false)
         {
             try
             {
                 var menu = UnityEngine.Object.FindObjectOfType<DifficultySelectMenu>();
                 if (menu == null || !menu.gameObject.activeInHierarchy || _level != Level.List) return;
-                _from = Level.Editor;
+                _from = beats ? Level.Beats : Level.Editor;
                 ShowList(menu);
                 var nb = Group(menu).SelectedBehaviour;
                 if (nb != null) MenuAnnouncer.Announce(nb, true);

@@ -386,7 +386,7 @@ namespace YargAccess
             if (IsOpen || inGameplay || typing) return;
             try
             {
-                if (FileBrowserNavigator.IsActive || DialogNavigator.IsActive || HelpList.IsOpen || KeyEditor.IsOpen) return;
+                if (FileBrowserNavigator.IsActive || DialogNavigator.IsActive || HelpList.IsOpen || KeyEditor.IsOpen || BeatEditor.IsOpen) return;
                 foreach (var dev in UnityEngine.InputSystem.InputSystem.devices)
                 {
                     if (dev == null || dev is Keyboard || dev is UnityEngine.InputSystem.Mouse) continue;

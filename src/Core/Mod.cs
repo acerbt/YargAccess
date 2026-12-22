@@ -31,6 +31,7 @@ namespace YargAccess
             HelpList.Reset();
             SettingsPanel.Reset();
             KeyEditor.Reset();
+            BeatEditor.Reset();
             CueLayer.ResetAll();
             PracticeSectionNavigator.Reset();
             ScoreScreenNavigator.Reset();

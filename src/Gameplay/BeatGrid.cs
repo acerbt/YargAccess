@@ -1,0 +1,227 @@
+using System;
+using System.Collections.Generic;
+using YARG.Core.Chart;
+
+namespace YargAccess
+{
+    // A chart's bar lines and beats as the mod uses them: the chart's own, unless the player has edited them in the beat
+    // editor (BeatOverrides). A marker is a time in seconds and whether it is the first beat of a bar. The chart itself is never
+    // changed, so the highway, the scoring and the chart's own beat lines stay as they are. A bar Look-ahead (CueLead) and the
+    // beat ticks (BeatTickCues) read the edited markers when the song has edits.
+    public static class BeatGrid
+    {
+        public struct Mark
+        {
+            public double Time;
+            public bool Bar;
+        }
+
+        // The bars of an edited grid, tallied (see CueLead.Tally): a run of short bars counts as one bar of at least three beats.
+        // Starts are the bar lines in seconds, with a line past the last bar, then the last bar's length carried on for 400 bars.
+        // Counts are the beats in each bar.
+        public sealed class Bars
+        {
+            public readonly List<double> Starts = new List<double>();
+            public readonly List<int> Counts = new List<int>();
+
+            public double Len(int x) { return Starts[x + 1] - Starts[x]; }
+
+            // Two bars are the same when they have the same number of beats and the same length, to within a small part of it.
+            public bool Same(int x, int y)
+            {
+                double a = Len(x), b = Len(y);
+                return Counts[x] == Counts[y] && Math.Abs(a - b) <= 0.03 * Math.Max(a, b);
+            }
+        }
+
+        // The chart's own bar lines and strong beats in order. When it has none, bars worked out from its time signatures with a
+        // marker on each quarter note, up to `length` seconds; with no length, an empty list.
+        public static List<Mark> Own(SyncTrack sync, double length)
+        {
+            var list = new List<Mark>();
+            try
+            {
+                foreach (var b in sync.Beatlines)
+                {
+                    if (b.Type != BeatlineType.Measure && b.Type != BeatlineType.Strong) continue;
+                    if (list.Count > 0 && b.Time <= list[list.Count - 1].Time) continue;
+                    list.Add(new Mark { Time = b.Time, Bar = b.Type == BeatlineType.Measure });
+                }
+            }
+            catch { list.Clear(); }
+            bool anyBar = false;
+            foreach (var m in list) anyBar |= m.Bar;
+            if (list.Count >= 2 && anyBar) return list;
+            list.Clear();
+            if (length <= 0) return list;
+            try
+            {
+                uint res = sync.Resolution > 0 ? sync.Resolution : 480;
+                uint last = CueLead.TickAt(sync, length);
+                var bars = ListenRepeat.BarTicks(sync, 0, last, 0);
+                for (int i = 0; i < bars.Count; i++)
+                {
+                    uint stop = i + 1 < bars.Count ? bars[i + 1] : bars[i] + 4 * res;
+                    for (uint t = bars[i]; t < stop; t += res)
+                    {
+                        double time = sync.TickToTime(t);
+                        if (list.Count > 0 && time <= list[list.Count - 1].Time) continue;
+                        list.Add(new Mark { Time = time, Bar = t == bars[i] });
+                    }
+                }
+            }
+            catch (Exception ex) { ModLog.Warn("BeatGrid.Own", ex); list.Clear(); }
+            return list;
+        }
+
+        public static int Ms(double seconds) { return (int) Math.Round(seconds * 1000.0); }
+
+        // The chart's own markers with the saved edits applied: in each stretch the edits cover, only the edits' own markers.
+        public static List<Mark> Resolve(List<Mark> own, List<BeatOverrides.Entry> entries)
+        {
+            var starts = new List<double>();
+            var ends = new List<double>();
+            var marks = new List<Mark>();
+            bool open = false;
+            foreach (var e in entries)
+            {
+                double t = e.Ms;
+                if (e.Kind == BeatOverrides.Kind.Follow)
+                {
+                    if (open) { ends[ends.Count - 1] = t; open = false; }
+                    continue;
+                }
+                if (!open) { starts.Add(t); ends.Add(double.MaxValue); open = true; }
+                if (e.Kind == BeatOverrides.Kind.Bar || e.Kind == BeatOverrides.Kind.Beat)
+                    marks.Add(new Mark { Time = t / 1000.0, Bar = e.Kind == BeatOverrides.Kind.Bar });
+            }
+            var res = new List<Mark>();
+            foreach (var m in own)
+            {
+                double ms = m.Time * 1000.0;
+                bool inside = false;
+                for (int r = 0; r < starts.Count && !inside; r++) inside = ms >= starts[r] - 0.6 && ms < ends[r] - 0.6;
+                if (!inside) res.Add(m);
+            }
+            res.AddRange(marks);
+            res.Sort((a, b) => a.Time.CompareTo(b.Time));
+            return res;
+        }
+
+        static bool Same(Mark a, Mark b) { return Math.Abs(a.Time - b.Time) < 0.0015 && a.Bar == b.Bar; }
+
+        // The edits that turn the chart's own markers into `edited`: a stretch for each place they differ, listing the edited
+        // markers there and handing back to the chart's own at the first marker the two agree on again. Nothing for what is the same.
+        public static List<BeatOverrides.Entry> Encode(List<Mark> own, List<Mark> edited)
+        {
+            var res = new List<BeatOverrides.Entry>();
+            var run = new List<Mark>();
+            bool inRun = false;
+            double runStart = 0;
+            int i = 0, j = 0;
+            while (i < own.Count || j < edited.Count)
+            {
+                bool haveO = i < own.Count, haveE = j < edited.Count;
+                if (haveO && haveE && Same(own[i], edited[j]))
+                {
+                    if (inRun) { Flush(res, run, runStart, own[i].Time); inRun = false; run.Clear(); }
+                    i++;
+                    j++;
+                    continue;
+                }
+                if (!inRun)
+                {
+                    inRun = true;
+                    runStart = haveO && haveE ? Math.Min(own[i].Time, edited[j].Time) : (haveO ? own[i].Time : edited[j].Time);
+                }
+                if (haveO && haveE && Math.Abs(own[i].Time - edited[j].Time) < 0.0015) { run.Add(edited[j]); i++; j++; }
+                else if (haveE && (!haveO || edited[j].Time < own[i].Time)) { run.Add(edited[j]); j++; }
+                else i++;
+            }
+            if (inRun) Flush(res, run, runStart, double.NaN);
+            return res;
+        }
+
+        static void Flush(List<BeatOverrides.Entry> res, List<Mark> run, double start, double follow)
+        {
+            int s = Ms(start);
+            if (run.Count == 0 || Ms(run[0].Time) > s) res.Add(new BeatOverrides.Entry { Ms = s, Kind = BeatOverrides.Kind.Start });
+            foreach (var m in run) res.Add(new BeatOverrides.Entry { Ms = Ms(m.Time), Kind = m.Bar ? BeatOverrides.Kind.Bar : BeatOverrides.Kind.Beat });
+            if (!double.IsNaN(follow)) res.Add(new BeatOverrides.Entry { Ms = Ms(follow), Kind = BeatOverrides.Kind.Follow });
+        }
+
+        // ---- the edited grid of the song that is playing ----
+
+        static SyncTrack _sync;
+        static string _hash;
+        static int _stamp = -1;
+        static List<Mark> _grid;
+        static Bars _bars;
+
+        static void Load(SyncTrack sync)
+        {
+            string hash = SongKey.CurrentHash();
+            if (ReferenceEquals(sync, _sync) && hash == _hash && _stamp == BeatOverrides.Stamp) return;
+            _sync = sync;
+            _hash = hash;
+            _stamp = BeatOverrides.Stamp;
+            _grid = null;
+            _bars = null;
+            try
+            {
+                var edits = hash != null ? BeatOverrides.For(hash) : null;
+                if (edits == null) return;
+                var own = Own(sync, 0);
+                if (own.Count < 2) return;
+                var g = Resolve(own, edits);
+                if (g.Count < 2) return;
+                _grid = g;
+                _bars = MakeBars(g);
+            }
+            catch (Exception ex) { ModLog.Warn("BeatGrid.Load", ex); _grid = null; _bars = null; }
+        }
+
+        // The song's markers when it has beat edits, else null.
+        public static List<Mark> ForSync(SyncTrack sync) { Load(sync); return _grid; }
+
+        // The song's tallied bars when it has beat edits, else null.
+        public static Bars BarsFor(SyncTrack sync) { Load(sync); return _bars; }
+
+        public static Bars MakeBars(List<Mark> g)
+        {
+            var rawT = new List<double>();
+            var rawN = new List<int>();
+            for (int k = 0; k < g.Count; k++)
+            {
+                if (k == 0 || g[k].Bar) { rawT.Add(g[k].Time); rawN.Add(1); }
+                else rawN[rawN.Count - 1]++;
+            }
+            var lines = new List<double>();
+            var counts = new List<int>();
+            for (int k = 0; k < rawT.Count; k++)
+            {
+                if (lines.Count == 0 || counts[counts.Count - 1] >= 3) { lines.Add(rawT[k]); counts.Add(rawN[k]); }
+                else counts[counts.Count - 1] += rawN[k];
+            }
+            // The last bar's length: its beats' spacing times their number, else the bar before it.
+            double len;
+            int lastN = rawN[rawN.Count - 1];
+            if (lastN >= 2) len = (g[g.Count - 1].Time - rawT[rawT.Count - 1]) / (lastN - 1) * lastN;
+            else if (rawT.Count >= 2) len = rawT[rawT.Count - 1] - rawT[rawT.Count - 2];
+            else len = 2.0;
+            if (len <= 0.05) len = 2.0;
+            var bars = new Bars();
+            bars.Starts.AddRange(lines);
+            bars.Counts.AddRange(counts);
+            int carry = counts[counts.Count - 1];
+            double at = lines[lines.Count - 1];
+            for (int k = 0; k < 401; k++)
+            {
+                at += len;
+                bars.Starts.Add(at);
+                bars.Counts.Add(carry);
+            }
+            return bars;
+        }
+    }
+}

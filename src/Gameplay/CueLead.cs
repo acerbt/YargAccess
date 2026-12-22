@@ -150,6 +150,8 @@ namespace YargAccess
         {
             try
             {
+                double gridLead;
+                if (GridBarBefore(sync, count, time, out gridLead)) return gridLead;
                 uint res = sync.Resolution > 0 ? sync.Resolution : 480;
                 uint at = TickAt(sync, time);
                 int i;
@@ -171,6 +173,82 @@ namespace YargAccess
             }
         }
 
+        // A song with beat edits (the beat editor, BeatGrid): the same Look-ahead, worked out in seconds on the edited bars, so a note
+        // keeps its place in the bar by time. The chart's tempo can change inside a bar, or run at twice its real speed in a count-in,
+        // and the sounds still fall where the beats do. Bars are the same when they have the same beats and length, so no denominator
+        // is looked at. False when the song has no edits.
+        static bool GridBarsAt(SyncTrack sync, int count, double time, out BeatGrid.Bars g, out int i, out double li, out double offset, out double bj, out double lj)
+        {
+            g = BeatGrid.BarsFor(sync);
+            i = 0;
+            li = offset = bj = lj = 0;
+            if (g == null) return false;
+            var b = g.Starts;
+            int lo = 0, hi = b.Count - 1;
+            while (lo < hi)
+            {
+                int mid = (lo + hi + 1) / 2;
+                if (b[mid] <= time) lo = mid; else hi = mid - 1;
+            }
+            i = lo;
+            if (i + 1 >= b.Count) return false;
+            li = b[i + 1] - b[i];
+            offset = time - b[i];
+            int j = i - count;
+            if (j >= 0) { bj = b[j]; lj = b[j + 1] - b[j]; }
+            else { lj = b[1] - b[0]; bj = b[0] + j * lj; }
+            return true;
+        }
+
+        static bool GridBarBefore(SyncTrack sync, int count, double time, out double lead)
+        {
+            lead = 0;
+            BeatGrid.Bars g;
+            int i;
+            double li, offset, bj, lj;
+            if (BeatGrid.BarsFor(sync) == null) return false;
+            if (!GridBarsAt(sync, count, time, out g, out i, out li, out offset, out bj, out lj)) { lead = 2.0 * count; return true; }
+            double main;
+            string smart = AccessSettings.Current.SmartBarMode;
+            double cue = smart != "off" && GridOneOff(g, i, count, out main) ? time - count * main
+                : bj + (li <= lj || AccessSettings.Current.ClipLargerBars ? offset : offset * lj / li);
+            lead = Math.Max(0.0, time - cue);
+            return true;
+        }
+
+        static bool GridBarClips(SyncTrack sync, int count, uint tick, string smart, out bool clips)
+        {
+            clips = false;
+            BeatGrid.Bars g;
+            int i;
+            double li, offset, bj, lj;
+            if (BeatGrid.BarsFor(sync) == null) return false;
+            if (!GridBarsAt(sync, count, sync.TickToTime(tick), out g, out i, out li, out offset, out bj, out lj)) return true;
+            if (bj < 0) return true;
+            double main;
+            if (smart != "off" && GridOneOff(g, i, count, out main)) return true;
+            clips = li > lj && offset >= lj;
+            return true;
+        }
+
+        // OneOff on the edited bars: a single bar that is not the same as the main bar before it, between bars that are, with two
+        // main bars on each side where there are bars. `main` is the main bar's length in seconds.
+        static bool GridOneOff(BeatGrid.Bars g, int i, int count, out double main)
+        {
+            main = 0;
+            var b = g.Starts;
+            for (int k = i; k >= i - count && k >= 1; k--)
+            {
+                if (k + 2 >= b.Count) continue;
+                if (g.Same(k, k - 1) || !g.Same(k + 1, k - 1)) continue;
+                if (k >= 2 && !g.Same(k - 2, k - 1)) continue;
+                if (k + 3 < b.Count && !g.Same(k + 2, k - 1)) continue;
+                main = g.Len(k - 1);
+                return true;
+            }
+            return false;
+        }
+
         // With Clip: whether the note at `tick` does not fit, because its bar is longer than the bar `count`
         // bars before and the note falls past the end of that bar. smart is Smart Bar Handling ("off", "strict" or
         // "broad", see OneOff); a replay saved before it was made is analysed without it.
@@ -178,6 +256,8 @@ namespace YargAccess
         {
             try
             {
+                bool gridClips;
+                if (GridBarClips(sync, count, tick, smart, out gridClips)) return gridClips;
                 int i;
                 double li, offset, bj, lj;
                 if (!BarsAt(sync, count, tick, out i, out li, out offset, out bj, out lj)) return false;

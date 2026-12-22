@@ -20,7 +20,7 @@ namespace YargAccess.Patches
             try
             {
                 if (VirtualKeyboard.IsOpen) return false;
-                if (HelpList.IsOpen || SettingsPanel.IsOpen || KeyEditor.IsOpen) return false;
+                if (HelpList.IsOpen || SettingsPanel.IsOpen || KeyEditor.IsOpen || BeatEditor.IsOpen) return false;
                 if (ButtonTest.IsOpen || DrumButtonTest.IsOpen || KeysButtonTest.IsOpen || VocalButtonTest.IsOpen) return false;
                 if (QuickBindAnnouncer.IsWaiting) return false;
                 // The mod drives the file browser; no menu action may reach the menu behind it.

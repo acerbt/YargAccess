@@ -78,6 +78,7 @@ namespace YargAccess
                 }
                 if (_hash == null) { Captions.Say(Loc.T("This song has no chart hash, so key changes cannot be saved for it"), true); return; }
                 BuildGrid();
+                _sections = EditorNav.Sections(_chart);
                 LoadDraft(true);
                 ClearHistory();
                 _pos = 0;
@@ -255,6 +256,32 @@ namespace YargAccess
             return Loc.F("custom scale, {0}, {1}, {2}, {3}, {4}", Note(c.Tones[0]), Note(c.Tones[1]), Note(c.Tones[2]), Note(c.Tones[3]), Note(c.Tones[4]));
         }
 
+        // ---- the song's sections ----
+
+        static List<EditorNav.Sec> _sections = new List<EditorNav.Sec>();
+
+        static double PosTime() { return _chart.SyncTrack.TickToTime(_beats[_pos]); }
+
+        static void GoSection(int i)
+        {
+            if (i < 0 || i >= _sections.Count) return;
+            Move(BeatAt(CueLead.TickAt(_chart.SyncTrack, _sections[i].Time)), false);
+            Say(Loc.F("Section {0}: {1}", i + 1, _sections[i].Name) + ". " + Where());
+        }
+
+        static void StepSection(int dir)
+        {
+            int to = EditorNav.Step(_sections, PosTime(), dir);
+            if (to < 0) { Say(dir > 0 ? Loc.T("No section after this") : Loc.T("No section before this")); return; }
+            GoSection(to);
+        }
+
+        static void NumberSection(int number)
+        {
+            if (number > _sections.Count) { Say(Loc.F("This song has no section {0}", number)); return; }
+            GoSection(number - 1);
+        }
+
         static void Move(int beat, bool full = true)
         {
             _pos = Math.Max(0, Math.Min(_beats.Count - 1, beat));
@@ -268,7 +295,7 @@ namespace YargAccess
             var here = Exactly(_beats[_pos]);
             string text = Where() + ". " + Describe(At(_beats[_pos]));
             if (here != null) text += ". " + Loc.T("A key change starts here");
-            Say(text);
+            if (full) Say(text);
         }
 
         // ---- playback ----
@@ -814,6 +841,8 @@ namespace YargAccess
                 L(Loc.T("Control Q"), Loc.T("exit"));
                 L(Loc.T("Escape"), Loc.T("the editor menu, with quick play, save and exit"));
             }
+            L(Loc.T("Semicolon and Apostrophe"), Loc.T("the previous and next section of the song"));
+            L(Loc.T("1 to 9 and 0"), Loc.T("go to that section of the song, 0 for the tenth"));
             L(Loc.T("F1"), Loc.T("this help"));
             HelpList.Open(lines, "keyboard", true, () => Say(Loc.T("Editing") + ". " + (_mode == Mode.Popup ? RowText() : _mode == Mode.Menu ? MenuText() : Where())));
         }
@@ -844,10 +873,17 @@ namespace YargAccess
             }
             if (ctrl && kb.spaceKey.wasPressedThisFrame) { CtrlSpace(); return; }
             if (kb.spaceKey.wasPressedThisFrame) { Space(); return; }
-            if (kb.leftArrowKey.wasPressedThisFrame) Move(_pos - 1);
-            else if (kb.rightArrowKey.wasPressedThisFrame) Move(_pos + 1);
-            else if (kb.upArrowKey.wasPressedThisFrame) Move(BarStart(BarIndex(_pos) - 1));
-            else if (kb.downArrowKey.wasPressedThisFrame) Move(BarStart(BarIndex(_pos) + 1));
+            if (!ctrl && !shift)
+            {
+                if (EditorNav.Rep(kb.quoteKey)) { StepSection(1); return; }
+                if (EditorNav.Rep(kb.semicolonKey)) { StepSection(-1); return; }
+                int number = EditorNav.DigitPressed(kb);
+                if (number > 0) { NumberSection(number); return; }
+            }
+            if (EditorNav.Rep(kb.leftArrowKey)) Move(_pos - 1);
+            else if (EditorNav.Rep(kb.rightArrowKey)) Move(_pos + 1);
+            else if (EditorNav.Rep(kb.upArrowKey)) Move(BarStart(BarIndex(_pos) - 1));
+            else if (EditorNav.Rep(kb.downArrowKey)) Move(BarStart(BarIndex(_pos) + 1));
             else if (kb.homeKey.wasPressedThisFrame) Move(0);
             else if (kb.endKey.wasPressedThisFrame) Move(_beats.Count - 1);
             else if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) OpenPopup();

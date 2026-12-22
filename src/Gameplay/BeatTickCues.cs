@@ -123,6 +123,9 @@ namespace YargAccess
             }
             if (list.Count == 0)
             {
+                // A song with beat edits: a tick on each edited marker, counted from each bar line.
+                var grid = BeatGrid.ForSync(sync);
+                if (grid != null) { FromGrid(sync, grid, list, metronome); return list; }
                 var ts = sync.TimeSignatures;
                 int ti = 0, count = 0;
                 foreach (var b in sync.Beatlines)
@@ -141,6 +144,28 @@ namespace YargAccess
                 }
             }
             return list;
+        }
+
+        // The edited grid's markers: the number of beats in a bar stands in for the time signature's top number, its bottom number is
+        // the chart's at that place.
+        static void FromGrid(SyncTrack sync, List<BeatGrid.Mark> grid, List<Tk> list, Metronome metronome)
+        {
+            var ts = sync.TimeSignatures;
+            int ti = 0, first = 0;
+            while (first < grid.Count)
+            {
+                int to = first + 1;
+                while (to < grid.Count && !grid[to].Bar) to++;
+                uint tick = CueLead.TickAt(sync, grid[first].Time);
+                while (ts != null && ti + 1 < ts.Count && ts[ti + 1].Tick <= tick) ti++;
+                int den = ts != null && ts.Count > 0 && ts[ti].Denominator != 0 ? (int) ts[ti].Denominator : 4;
+                for (int k = first; k < to; k++)
+                {
+                    int slot = metronome.SlotAt(to - first, den, k - first);
+                    if (slot >= 0) list.Add(new Tk { Time = grid[k].Time, Slot = slot });
+                }
+                first = to;
+            }
         }
 
         static void BySignature(SyncTrack sync, double length, List<Tk> list, Metronome metronome)

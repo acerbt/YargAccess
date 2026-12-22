@@ -1,0 +1,1027 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Reflection;
+using System.Threading.Tasks;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using YARG.Core.Audio;
+using YARG.Core.Chart;
+using YargAccess.Audio;
+
+namespace YargAccess
+{
+    // The beat editor (Control+F10 in a song's pause menu, or from a song's difficulty screen). It edits where one chart's bar lines
+    // and beats fall, for the bar Look-ahead and the beat ticks, and keeps the edits in BeatOverrides. The chart itself is never
+    // changed. It starts from the chart's own markers, and a saved edit covers only the stretches where they differ.
+    //
+    // The cursor is a time in seconds, and the keys follow Reaper with the OSARA keymap. Left and Right move by a pixel, a small step
+    // of time that Equals and Minus make smaller and larger. Control+Page Up and Down move by beat and Page Up and Down by bar, to the
+    // same place in the next beat or bar. Alt+Shift+Left and Right move by a musical unit, a part of a beat that the number keys set.
+    // Alt+Home and Alt+End go to the start of the current and of the next bar, Home and End to the first and last marker, and Shift+
+    // Semicolon and Shift+Apostrophe to the previous and next marker. Control+G goes to a bar and beat, a time or a tick. B drops a
+    // bar line at the cursor and N a beat marker (on a marker, they turn it into one); the bracket keys move the marker at the cursor
+    // by a pixel, and Delete removes it. Space plays from the cursor, or stops and returns it; Control+Space plays, or pauses and
+    // leaves the cursor where playback is. Moving the cursor moves playback with it. Control+Z and Control+Y undo and redo, Control+S
+    // saves, F5 or Control+R reloads the saved edits and Control+Q leaves. Escape opens the menu.
+    public static class BeatEditor
+    {
+        public static bool IsOpen { get; private set; }
+        static int _openedFrame = -1, _closedFrame = -1;
+        public static bool HoldsEscape => IsOpen || Time.frameCount == _closedFrame;
+
+        enum Mode { Main, Menu, GoTo, Confirm }
+        enum Play { Idle, Playing }
+
+        static Mode _mode;
+        static Play _play;
+        static YARG.Gameplay.GameManager _gm;
+        static YARG.Core.Song.SongEntry _song;
+        static bool _fromMenu;
+        static SongChart _chart;
+        static string _hash;
+        static List<BeatGrid.Mark> _own = new List<BeatGrid.Mark>();
+        static List<BeatGrid.Mark> _marks = new List<BeatGrid.Mark>();
+        static double _cursor;
+        static bool _dirty;
+        static bool _pendingExit;
+        static readonly System.Text.StringBuilder _typed = new System.Text.StringBuilder();
+
+        static void Say(string text, bool interrupt = true) { Captions.SayIn(Loc.T("Beat editor"), () => IsOpen, text, interrupt); }
+
+        public static void Reset() { Shut(false); }
+
+        // ---- opening and closing ----
+
+        // From a song's pause menu: the chart that is playing.
+        public static void Open() { OpenFor(null); }
+
+        // From the difficulty menu, for the song picked there: the chart is loaded from the song itself.
+        public static void OpenFor(YARG.Core.Song.SongEntry picked)
+        {
+            if (IsOpen) return;
+            try
+            {
+                _fromMenu = picked != null;
+                if (_fromMenu)
+                {
+                    _gm = null;
+                    _song = picked;
+                    try { _chart = picked.LoadChart(); } catch (Exception ex) { ModLog.Warn("BeatEditor.LoadChart", ex); _chart = null; }
+                    if (_chart == null) { Captions.Say(Loc.T("This song's chart could not be loaded for editing"), true); return; }
+                    _hash = picked.Hash.ToString();
+                }
+                else
+                {
+                    _gm = GameplayContext.Manager;
+                    if (_gm == null || _gm.Chart == null || _gm.Song == null) return;
+                    _song = _gm.Song;
+                    _chart = _gm.Chart;
+                    _hash = SongKey.CurrentHash();
+                }
+                if (_hash == null) { Captions.Say(Loc.T("This song has no chart hash, so beat edits cannot be saved for it"), true); return; }
+                _own = BeatGrid.Own(_chart.SyncTrack, SongSeconds());
+                if (_own.Count < 2) { Captions.Say(Loc.T("This song has no beat markers to edit"), true); return; }
+                Load();
+                _sections = EditorNav.Sections(_chart);
+                _cursor = _marks[0].Time;
+                _mode = Mode.Main;
+                _play = Play.Idle;
+                IsOpen = true;
+                _openedFrame = Time.frameCount;
+                var tk = Keyboard.current;
+                if (tk != null) { tk.onTextInput -= OnText; tk.onTextInput += OnText; }
+                Say(Loc.F("Beat editor. {0}. Basic controls: Left and Right move by a pixel, Page Up and Page Down by bar, B drops a bar line and N a beat marker, Space plays or stops, Escape opens the menu. Press F1 for help.", Describe()));
+            }
+            catch (Exception ex) { ModLog.Warn("BeatEditor.Open", ex); IsOpen = false; }
+        }
+
+        static void Shut(bool say)
+        {
+            bool was = IsOpen;
+            IsOpen = false;
+            try { var tk = Keyboard.current; if (tk != null) tk.onTextInput -= OnText; } catch { }
+            _closedFrame = Time.frameCount;
+            StopAudio();
+            if (was && say) Captions.Say(Loc.T("Beat editor closed"), true);
+            if (was && _fromMenu) { _fromMenu = false; AccessibilityModifiers.EditorClosed(true); }
+        }
+
+        // The saved edits on the chart's own markers, with no history.
+        static void Load()
+        {
+            var saved = BeatOverrides.For(_hash);
+            _marks = saved != null ? BeatGrid.Resolve(_own, saved) : Copy(_own);
+            ClearHistory();
+            _dirty = false;
+        }
+
+        static List<BeatGrid.Mark> Copy(List<BeatGrid.Mark> l) { return new List<BeatGrid.Mark>(l); }
+
+        // ---- where the cursor is ----
+
+        const double Near = 0.0005;
+
+        static string Sec(double t) { return t.ToString("0.000", CultureInfo.InvariantCulture); }
+
+        // The marker at a time, or -1.
+        static int IndexAt(double t)
+        {
+            for (int i = 0; i < _marks.Count; i++)
+            {
+                if (Math.Abs(_marks[i].Time - t) < Near) return i;
+                if (_marks[i].Time > t + Near) break;
+            }
+            return -1;
+        }
+
+        // The last marker at or before a time, or -1.
+        static int LastAt(double t)
+        {
+            int at = -1;
+            for (int i = 0; i < _marks.Count; i++)
+            {
+                if (_marks[i].Time <= t + Near) at = i; else break;
+            }
+            return at;
+        }
+
+        static int BarStart(int idx)
+        {
+            while (idx > 0 && !_marks[idx].Bar) idx--;
+            return idx;
+        }
+
+        static int BeatsIn(int start)
+        {
+            int e = start + 1;
+            while (e < _marks.Count && !_marks[e].Bar) e++;
+            return e - start;
+        }
+
+        // The bar number of a marker: the first marker starts bar 1 whether or not it is a bar line.
+        static int BarNo(int idx)
+        {
+            int n = 0;
+            for (int k = 0; k <= idx; k++) if (k == 0 || _marks[k].Bar) n++;
+            return n;
+        }
+
+        // The index of the first marker of a bar number, or -1.
+        static int StartOfBar(int bar)
+        {
+            int n = 0;
+            for (int k = 0; k < _marks.Count; k++)
+            {
+                if (k == 0 || _marks[k].Bar) n++;
+                if (n == bar) return k;
+            }
+            return -1;
+        }
+
+        static string Where(int idx)
+        {
+            int start = BarStart(idx);
+            return Loc.F("Bar {0}, beat {1}", BarNo(idx), idx - start + 1);
+        }
+
+        static string Describe()
+        {
+            int at = IndexAt(_cursor);
+            if (at >= 0)
+            {
+                var m = _marks[at];
+                string s = Where(at) + ". " + (m.Bar ? Loc.F("Bar line, {0} beats", BeatsIn(at)) : Loc.T("Beat marker")) + ". " + Loc.F("{0} seconds", Sec(m.Time));
+                if (at > 0) s += ". " + Loc.F("{0} milliseconds after the marker before", Math.Round((m.Time - _marks[at - 1].Time) * 1000.0).ToString(CultureInfo.InvariantCulture));
+                return s;
+            }
+            int last = LastAt(_cursor);
+            if (last < 0) return Loc.F("{0} seconds, before the first marker", Sec(_cursor));
+            return Loc.F("{0} seconds", Sec(_cursor)) + ". " + Loc.F("{0} milliseconds after {1}", Math.Round((_cursor - _marks[last].Time) * 1000.0).ToString(CultureInfo.InvariantCulture), Where(last));
+        }
+
+        // Moves the cursor; while playing, playback moves with it.
+        static void MoveTo(double t, bool speak = true)
+        {
+            _cursor = Math.Max(0.0, t);
+            if (_play == Play.Playing && _mixer != null)
+            {
+                _from = _cursor;
+                _startTime = _cursor;
+                Call("SetPosition", _from + Offset());
+            }
+            if (speak) Say(Describe());
+        }
+
+        static void MoveMarker(int idx)
+        {
+            if (idx < 0 || idx >= _marks.Count) return;
+            MoveTo(_marks[idx].Time);
+        }
+
+        static void StepMarker(int dir)
+        {
+            int at = IndexAt(_cursor);
+            if (at < 0)
+            {
+                int last = LastAt(_cursor);
+                at = dir > 0 ? last + 1 : last;
+                if (at < 0 || at >= _marks.Count) { Say(dir > 0 ? Loc.T("No marker after this") : Loc.T("No marker before this")); return; }
+                MoveMarker(at);
+                return;
+            }
+            int to = at + dir;
+            if (to < 0 || to >= _marks.Count) { Say(dir > 0 ? Loc.T("No marker after this") : Loc.T("No marker before this")); return; }
+            MoveMarker(to);
+        }
+
+        // ---- the pixel and the musical unit ----
+
+        static readonly int[] Pixels = { 1, 2, 5, 10, 25, 50, 100, 250, 500, 1000 };
+        static int _pixel = 3;
+
+        static void Zoom(int dir)
+        {
+            int to = Math.Max(0, Math.Min(Pixels.Length - 1, _pixel + dir));
+            if (to == _pixel) { Say(Loc.F("Pixel is {0} milliseconds, the {1} possible", Pixels[_pixel], dir < 0 ? Loc.T("smallest") : Loc.T("largest"))); return; }
+            _pixel = to;
+            Say(Loc.F("Pixel is {0} milliseconds", Pixels[_pixel]));
+        }
+
+        // The musical unit, set with Control+Shift and a number: the note value the grid steps by. A beat marker stands for the chart's
+        // beat note (a quarter note in 4/4, an eighth in 6/8), so a whole note is that many beats. The order is as the number keys
+        // go: 1 whole, 2 half, 3 thirty-second, 4 quarter, 5 quarter triplet, 6 sixteenth, 7 sixteenth triplet, 8 eighth, 9 eighth
+        // triplet, 0 thirty-second triplet.
+        static string UnitName(int i)
+        {
+            switch (i)
+            {
+                case 0: return Loc.T("a whole note");
+                case 1: return Loc.T("a half note");
+                case 2: return Loc.T("a thirty-second note");
+                case 3: return Loc.T("a quarter note");
+                case 4: return Loc.T("a quarter note triplet");
+                case 5: return Loc.T("a sixteenth note");
+                case 6: return Loc.T("a sixteenth note triplet");
+                case 7: return Loc.T("an eighth note");
+                case 8: return Loc.T("an eighth note triplet");
+                default: return Loc.T("a thirty-second note triplet");
+            }
+        }
+
+        // Each unit's length as a part of a whole note.
+        static readonly double[] UnitWhole = { 1.0, 0.5, 1.0 / 32, 0.25, 1.0 / 6, 1.0 / 16, 1.0 / 24, 1.0 / 8, 1.0 / 12, 1.0 / 48 };
+        static int _unit = 3;
+
+        // Number 1 to 10 (10 is the 0 key).
+        static void SetUnit(int number)
+        {
+            _unit = (number - 1) % 10;
+            Say(Loc.F("Musical unit: {0}", UnitName(_unit)));
+        }
+
+        // The bottom number of the chart's time signature at a time, the note that one beat marker stands for.
+        static double DenAt(double time)
+        {
+            try
+            {
+                var sync = _chart.SyncTrack;
+                uint tick = CueLead.TickAt(sync, time);
+                var ts = sync.TimeSignatures;
+                uint den = 4;
+                for (int n = 0; ts != null && n < ts.Count; n++)
+                {
+                    if (ts[n].Tick > tick) break;
+                    if (ts[n].Denominator != 0) den = ts[n].Denominator;
+                }
+                return den;
+            }
+            catch { return 4; }
+        }
+
+        // The beat the cursor is in: the marker before it and the length of the beat, which is the gap to the next marker (the one
+        // before's gap after the last marker). False before the first marker.
+        static bool BeatAt(double t, out int idx, out double len)
+        {
+            idx = LastAt(t);
+            len = 0;
+            if (idx < 0) return false;
+            len = Gap(idx);
+            return len > 0.0005;
+        }
+
+        static double Gap(int idx)
+        {
+            if (idx + 1 < _marks.Count) return _marks[idx + 1].Time - _marks[idx].Time;
+            if (idx > 0) return _marks[idx].Time - _marks[idx - 1].Time;
+            return 0.5;
+        }
+
+        // A place in beats: the marker's number plus how far it is through the beat. Before the first marker it is negative.
+        static double Coord(double t)
+        {
+            int idx = LastAt(t);
+            if (idx < 0) return (t - _marks[0].Time) / Math.Max(0.001, Gap(0));
+            return idx + (t - _marks[idx].Time) / Math.Max(0.001, Gap(idx));
+        }
+
+        // The time of a place in beats; a whole number is the marker's own time, and any other is rounded to a millisecond.
+        static double TimeOfCoord(double c)
+        {
+            int i = (int) Math.Floor(c + 1e-9);
+            double f = c - i;
+            if (Math.Abs(f) < 1e-6 || Math.Abs(f - 1.0) < 1e-6)
+            {
+                int whole = (int) Math.Round(c);
+                if (whole >= 0 && whole < _marks.Count) return _marks[whole].Time;
+            }
+            i = Math.Max(0, Math.Min(_marks.Count - 1, i));
+            return Math.Round((_marks[i].Time + (c - i) * Gap(i)) * 1000.0) / 1000.0;
+        }
+
+        // Alt+Shift+Left and Right: to the next place the musical unit gives, counted from the start of the bar. A bar that ends
+        // before the unit does has its last place at the next bar line.
+        static void StepUnit(int dir)
+        {
+            if (_marks.Count < 2) return;
+            double u = UnitWhole[_unit] * DenAt(_cursor);
+            int idx = Math.Max(0, LastAt(_cursor));
+            int bs = BarStart(idx);
+            int next = bs + 1;
+            while (next < _marks.Count && !_marks[next].Bar) next++;
+            double y = Coord(_cursor) - bs;
+            double target;
+            if (dir > 0)
+            {
+                target = bs + (Math.Floor(y / u + 1e-6) + 1.0) * u;
+                if (target >= next - 1e-6)
+                {
+                    if (next >= _marks.Count) { Say(Loc.T("No marker after this")); return; }
+                    target = next;
+                }
+            }
+            else
+            {
+                double k = Math.Ceiling(y / u - 1e-6) - 1.0;
+                if (k < 0)
+                {
+                    if (bs == 0) { Say(Loc.T("No marker before this")); return; }
+                    int pb = BarStart(bs - 1);
+                    target = pb + (Math.Ceiling((bs - pb) / u - 1e-6) - 1.0) * u;
+                }
+                else target = bs + k * u;
+            }
+            MoveTo(TimeOfCoord(target));
+        }
+
+        // ---- the song's sections ----
+
+        static List<EditorNav.Sec> _sections = new List<EditorNav.Sec>();
+
+        static void GoSection(int i)
+        {
+            if (i < 0 || i >= _sections.Count) return;
+            MoveTo(_sections[i].Time, false);
+            Say(Loc.F("Section {0}: {1}", i + 1, _sections[i].Name) + ". " + Describe());
+        }
+
+        static void StepSection(int dir)
+        {
+            int to = EditorNav.Step(_sections, _cursor, dir);
+            if (to < 0) { Say(dir > 0 ? Loc.T("No section after this") : Loc.T("No section before this")); return; }
+            GoSection(to);
+        }
+
+        // A number key: the song's section of that number, 0 for the tenth.
+        static void NumberSection(int number)
+        {
+            if (number > _sections.Count) { Say(Loc.F("This song has no section {0}", number)); return; }
+            GoSection(number - 1);
+        }
+
+        // Control+Page Up and Down: the same place in the previous or next beat.
+        static void ByBeat(int dir)
+        {
+            int idx;
+            double len;
+            if (!BeatAt(_cursor, out idx, out len)) { if (dir > 0) MoveMarker(0); else Say(Loc.T("No marker before this")); return; }
+            double off = _cursor - _marks[idx].Time;
+            int to = idx + dir;
+            if (to < 0 || to >= _marks.Count) { Say(dir > 0 ? Loc.T("No marker after this") : Loc.T("No marker before this")); return; }
+            double toLen = to + 1 < _marks.Count ? _marks[to + 1].Time - _marks[to].Time : len;
+            MoveTo(Math.Round((_marks[to].Time + Math.Min(off, Math.Max(0.0, toLen - 0.001))) * 1000.0) / 1000.0);
+        }
+
+        // Page Up and Down: the same place in the previous or next bar, the same beat and the same distance into it.
+        static void ByBar(int dir)
+        {
+            int idx;
+            double len;
+            if (!BeatAt(_cursor, out idx, out len)) { if (dir > 0) MoveMarker(0); else Say(Loc.T("No bar line before this")); return; }
+            int start = BarStart(idx);
+            int beat = idx - start;
+            double off = _cursor - _marks[idx].Time;
+            int to;
+            if (dir < 0)
+            {
+                if (start == 0) { Say(Loc.T("No bar line before this")); return; }
+                to = BarStart(start - 1);
+            }
+            else
+            {
+                to = start + 1;
+                while (to < _marks.Count && !_marks[to].Bar) to++;
+                if (to >= _marks.Count) { Say(Loc.T("No bar line after this")); return; }
+            }
+            int target = to + Math.Min(beat, BeatsIn(to) - 1);
+            double toLen = target + 1 < _marks.Count ? _marks[target + 1].Time - _marks[target].Time : len;
+            MoveTo(Math.Round((_marks[target].Time + Math.Min(off, Math.Max(0.0, toLen - 0.001))) * 1000.0) / 1000.0);
+        }
+
+        // Alt+Home and Alt+End: the start of the current bar, and of the next one.
+        static void StepBarLine(int dir)
+        {
+            int last = LastAt(_cursor);
+            if (dir <= 0)
+            {
+                if (last < 0) { Say(Loc.T("No bar line before this")); return; }
+                MoveMarker(BarStart(last));
+                return;
+            }
+            int to = Math.Max(last, -1) + 1;
+            while (to < _marks.Count && !_marks[to].Bar) to++;
+            if (to >= _marks.Count) { Say(Loc.T("No bar line after this")); return; }
+            MoveMarker(to);
+        }
+
+        // ---- editing ----
+
+        static readonly List<List<BeatGrid.Mark>> _undo = new List<List<BeatGrid.Mark>>();
+        static readonly List<List<BeatGrid.Mark>> _redo = new List<List<BeatGrid.Mark>>();
+
+        static void Remember()
+        {
+            _undo.Add(Copy(_marks));
+            if (_undo.Count > 200) _undo.RemoveAt(0);
+            _redo.Clear();
+            _dirty = true;
+        }
+
+        static void ClearHistory() { _undo.Clear(); _redo.Clear(); }
+
+        static void Undo()
+        {
+            if (_undo.Count == 0) { Say(Loc.T("Nothing to undo")); return; }
+            _redo.Add(Copy(_marks));
+            _marks = _undo[_undo.Count - 1];
+            _undo.RemoveAt(_undo.Count - 1);
+            _dirty = true;
+            Say(Loc.T("Undone") + ". " + Describe());
+        }
+
+        static void Redo()
+        {
+            if (_redo.Count == 0) { Say(Loc.T("Nothing to redo")); return; }
+            _undo.Add(Copy(_marks));
+            _marks = _redo[_redo.Count - 1];
+            _redo.RemoveAt(_redo.Count - 1);
+            _dirty = true;
+            Say(Loc.T("Redone") + ". " + Describe());
+        }
+
+        // B and N: a bar line or a beat marker at the cursor; on a marker, it becomes one.
+        static void Drop(bool bar)
+        {
+            double t = Math.Round(_cursor * 1000.0) / 1000.0;
+            int at = IndexAt(_cursor);
+            if (at >= 0)
+            {
+                if (_marks[at].Bar == bar) { Say(Describe()); return; }
+                Remember();
+                _marks[at] = new BeatGrid.Mark { Time = _marks[at].Time, Bar = bar };
+                Say(Describe());
+                return;
+            }
+            Remember();
+            var m = new BeatGrid.Mark { Time = t, Bar = bar };
+            int pos = 0;
+            while (pos < _marks.Count && _marks[pos].Time < t) pos++;
+            _marks.Insert(pos, m);
+            _cursor = t;
+            Say(Describe());
+        }
+
+        static void Remove()
+        {
+            int at = IndexAt(_cursor);
+            if (at < 0) { Say(Loc.T("There is no marker here. B or N drops one.")); return; }
+            if (_marks.Count <= 2) { Say(Loc.T("The last two markers stay")); return; }
+            Remember();
+            _marks.RemoveAt(at);
+            Say(Loc.T("Marker removed") + ". " + Describe());
+        }
+
+        // The bracket keys: the marker at the cursor moves a pixel (Shift: a millisecond), but not past the markers beside it.
+        static void Nudge(int ms)
+        {
+            int at = IndexAt(_cursor);
+            if (at < 0) { Say(Loc.T("There is no marker here. B or N drops one.")); return; }
+            double t = Math.Round(_marks[at].Time * 1000.0 + ms) / 1000.0;
+            if (t < 0.0 || (at > 0 && t <= _marks[at - 1].Time + 0.0005) || (at + 1 < _marks.Count && t >= _marks[at + 1].Time - 0.0005))
+            {
+                Say(Loc.T("The marker cannot go past the marker beside it"));
+                return;
+            }
+            Remember();
+            _marks[at] = new BeatGrid.Mark { Time = t, Bar = _marks[at].Bar };
+            MoveTo(t);
+        }
+
+        // ---- go to ----
+
+        static string _text = "";
+
+        static void OnText(char c)
+        {
+            if (!IsOpen || _mode != Mode.GoTo || _text.Length >= 24) return;
+            c = char.ToLowerInvariant(c);
+            if ((c >= '0' && c <= '9') || c == '.' || c == ':' || c == ',' || c == ' ' || c == 's' || c == 't') _typed.Append(c);
+        }
+
+        static void OpenGoTo()
+        {
+            _mode = Mode.GoTo;
+            _text = "";
+            _typed.Length = 0;
+            Say(Loc.T("Go to. Type a bar, a bar and beat such as 12 3, a time such as 1:23.4 or 83.4s, or a tick such as t4800. Enter goes, Escape cancels."));
+        }
+
+        static bool Parse(string s, out double time, out string error)
+        {
+            time = 0;
+            error = null;
+            s = s.Trim().ToLowerInvariant();
+            double d;
+            if (s.Length == 0) { error = Loc.T("Nothing typed"); return false; }
+            if (s[0] == 't')
+            {
+                uint tick;
+                if (!uint.TryParse(s.Substring(1).Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out tick)) { error = Loc.T("That is not a bar, a time or a tick"); return false; }
+                time = _chart.SyncTrack.TickToTime(tick);
+                return true;
+            }
+            if (s.IndexOf(':') >= 0)
+            {
+                var p = s.TrimEnd('s').Split(':');
+                int minutes;
+                if (p.Length != 2 || !int.TryParse(p[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out minutes) || !double.TryParse(p[1], NumberStyles.Float, CultureInfo.InvariantCulture, out d)) { error = Loc.T("That is not a bar, a time or a tick"); return false; }
+                time = minutes * 60.0 + d;
+                return true;
+            }
+            if (s[s.Length - 1] == 's')
+            {
+                if (!double.TryParse(s.Substring(0, s.Length - 1).Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out d)) { error = Loc.T("That is not a bar, a time or a tick"); return false; }
+                time = d;
+                return true;
+            }
+            var parts = s.Split(new[] { '.', ',', ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            int bar, beat = 1;
+            if (parts.Length < 1 || parts.Length > 2 || !int.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out bar)
+                || (parts.Length == 2 && !int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out beat)) || bar < 1 || beat < 1)
+            { error = Loc.T("That is not a bar, a time or a tick"); return false; }
+            int start = StartOfBar(bar);
+            if (start < 0) { error = Loc.F("There is no bar {0}", bar); return false; }
+            int n = BeatsIn(start);
+            if (beat > n) { error = Loc.F("Bar {0} has only {1} beats", bar, n); return false; }
+            time = _marks[start + beat - 1].Time;
+            return true;
+        }
+
+        static void GoToKeys(Keyboard kb)
+        {
+            if (_typed.Length > 0)
+            {
+                _text += _typed.ToString();
+                if (_text.Length > 24) _text = _text.Substring(0, 24);
+                _typed.Length = 0;
+                Say(_text);
+            }
+            if (kb.backspaceKey.wasPressedThisFrame)
+            {
+                if (_text.Length > 0) _text = _text.Substring(0, _text.Length - 1);
+                Say(_text.Length == 0 ? Loc.T("blank") : _text);
+            }
+            else if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)
+            {
+                double t;
+                string error;
+                if (!Parse(_text, out t, out error)) { Say(error); return; }
+                _mode = Mode.Main;
+                MoveTo(t);
+            }
+            else if (kb.escapeKey.wasPressedThisFrame)
+            {
+                _mode = Mode.Main;
+                Say(Loc.T("Cancelled") + ". " + Describe());
+            }
+        }
+
+        // ---- playback ----
+
+        static Task<StemMixer> _loading;
+        static StemMixer _mixer;
+        static bool _wantPlay;
+        static double _from, _startTime;
+
+        static double Offset() { try { return _song.SongOffsetSeconds; } catch { return 0; } }
+
+        static double SongSeconds()
+        {
+            try { if (_gm != null) return Math.Max(1.0, _gm.SongLength); } catch { }
+            try
+            {
+                var p = _song.GetType().GetProperty("SongLengthSeconds");
+                if (p != null) return Math.Max(1.0, Convert.ToDouble(p.GetValue(_song, null)));
+            }
+            catch { }
+            return 600.0;
+        }
+
+        static void StopAudio()
+        {
+            _play = Play.Idle;
+            _wantPlay = false;
+            try { if (_mixer != null) _mixer.Dispose(); } catch { }
+            _mixer = null;
+            _loading = null;
+        }
+
+        static object Call(string name, params object[] args)
+        {
+            if (_mixer == null) return null;
+            foreach (var m in _mixer.GetType().GetMethods(BindingFlags.Public | BindingFlags.Instance))
+            {
+                if (m.Name != name) continue;
+                var ps = m.GetParameters();
+                if (ps.Length < args.Length) continue;
+                var full = new object[ps.Length];
+                bool ok = true;
+                for (int i = 0; i < ps.Length; i++)
+                {
+                    if (i < args.Length)
+                    {
+                        try { full[i] = Convert.ChangeType(args[i], ps[i].ParameterType); } catch { ok = false; break; }
+                    }
+                    else if (ps[i].HasDefaultValue) full[i] = ps[i].DefaultValue;
+                    else if (ps[i].ParameterType == typeof(bool)) full[i] = false;
+                    else { ok = false; break; }
+                }
+                if (!ok) continue;
+                try { return m.Invoke(_mixer, full); } catch (Exception ex) { ModLog.Warn("BeatEditor." + name, ex); return null; }
+            }
+            return null;
+        }
+
+        static void PlayFrom(double chartTime)
+        {
+            _from = Math.Max(0, chartTime);
+            _startTime = _from;
+            if (_mixer == null)
+            {
+                _wantPlay = true;
+                if (_loading == null)
+                {
+                    var song = _song;
+                    double vol = YARG.Settings.SettingsManager.Settings.MusicPlayerVolume.Value;
+                    _loading = Task.Run(() => song.LoadAudio(1f, vol, SongStem.Crowd));
+                    Say(Loc.T("Loading the song"));
+                }
+                return;
+            }
+            Call("SetPosition", _from + Offset());
+            Call("Play");
+            _play = Play.Playing;
+            Say(Loc.F("Playing from {0}", Describe()));
+        }
+
+        static double PlayheadTime()
+        {
+            object o = Call("GetPosition");
+            return o is double ? (double) o - Offset() : _from;
+        }
+
+        // Space: stops when playing, and the cursor goes back to where playback last started; otherwise plays from the cursor.
+        static void Space()
+        {
+            if (_play == Play.Playing)
+            {
+                Call("Pause");
+                _play = Play.Idle;
+                _cursor = _startTime;
+                Say(Loc.F("Stopped, back at {0}", Describe()));
+                return;
+            }
+            PlayFrom(_cursor);
+        }
+
+        // Control+Space: pauses when playing, and the cursor moves to where playback is; otherwise plays from the cursor.
+        static void CtrlSpace()
+        {
+            if (_play == Play.Playing)
+            {
+                double at = Math.Max(0, PlayheadTime());
+                Call("Pause");
+                _play = Play.Idle;
+                _cursor = at;
+                Say(Loc.F("Paused at {0}", Describe()));
+                return;
+            }
+            PlayFrom(_cursor);
+        }
+
+        static void Poll()
+        {
+            if (_loading != null && _loading.IsCompleted && _mixer == null)
+            {
+                try { _mixer = _loading.Result; } catch (Exception ex) { ModLog.Warn("BeatEditor.Load", ex); }
+                _loading = null;
+                if (_mixer == null) { Say(Loc.T("The song's audio could not be loaded")); _wantPlay = false; }
+                else if (_wantPlay) { _wantPlay = false; PlayFrom(_from); }
+            }
+        }
+
+        // ---- the menu (Escape) ----
+
+        static string[] MenuItems()
+        {
+            return new[]
+            {
+                Loc.T("Keep editing"), Loc.T("Quick play the song with these edits"), Loc.T("Save"), Loc.T("Save and exit"),
+                Loc.T("Exit without saving"), Loc.T("Reload the saved edits"), Loc.T("Start over from the chart's own beats")
+            };
+        }
+        const int MenuCount = 7;
+        static int _item;
+
+        static string MenuText() { return MenuItems()[_item] + ", " + Loc.F("{0} of {1}", _item + 1, MenuCount); }
+
+        static void OpenMenu()
+        {
+            _mode = Mode.Menu;
+            _item = 0;
+            Say(Loc.T("Editor menu") + ". " + MenuText());
+        }
+
+        static bool Save()
+        {
+            var edits = BeatGrid.Encode(_own, _marks);
+            if (!BeatOverrides.Set(_hash, edits)) { Say(Loc.T("The beat edits could not be saved")); return false; }
+            _dirty = false;
+            return true;
+        }
+
+        static void Choose()
+        {
+            switch (_item)
+            {
+                case 0: _mode = Mode.Main; Say(Loc.T("Editing") + ". " + Describe()); break;
+                case 1: QuickPlay(); break;
+                case 2: if (Save()) { _mode = Mode.Main; Say(Loc.T("Saved")); } break;
+                case 3: if (Save()) Shut(true); break;
+                case 4: Shut(true); break;
+                case 5: RequestReload(); break;
+                case 6: Remember(); _marks = Copy(_own); _cursor = _marks[0].Time; _mode = Mode.Main; Say(Loc.T("Back to the chart's own beats")); break;
+            }
+        }
+
+        // Saves, closes the editor and restarts the song, so the chart loads with the edited beats.
+        static void QuickPlay()
+        {
+            if (!Save()) return;
+            if (_fromMenu)
+            {
+                Shut(false);
+                Captions.Say(Loc.T("Saved. Start the song and it will use these beat edits."), true);
+                return;
+            }
+            var gm = _gm;
+            Shut(false);
+            try
+            {
+                var f = typeof(YARG.Gameplay.GameManager).GetField("_pauseMenu", BindingFlags.NonPublic | BindingFlags.Instance);
+                var pm = f != null ? f.GetValue(gm) : null;
+                var restart = pm != null ? pm.GetType().GetMethod("Restart", BindingFlags.Public | BindingFlags.Instance) : null;
+                if (restart == null) { Captions.Say(Loc.T("Saved. The song could not be restarted from here, so restart it from the pause menu."), true); return; }
+                Captions.Say(Loc.T("Saved. Restarting the song with these beat edits"), true);
+                restart.Invoke(pm, null);
+            }
+            catch (Exception ex)
+            {
+                ModLog.Warn("BeatEditor.QuickPlay", ex);
+                Captions.Say(Loc.T("Saved. The song could not be restarted from here, so restart it from the pause menu."), true);
+            }
+        }
+
+        // Leaving or reloading with unsaved changes asks first: Enter discards them, S saves, Escape cancels.
+        static void RequestExit()
+        {
+            if (!_dirty) { Shut(true); return; }
+            _pendingExit = true;
+            Ask();
+        }
+
+        static void RequestReload()
+        {
+            if (!_dirty) { DoReload(); return; }
+            _pendingExit = false;
+            Ask();
+        }
+
+        static void Ask()
+        {
+            _mode = Mode.Confirm;
+            Say(Loc.T("There are unsaved changes. Enter discards them and continues, S saves first, Escape cancels."));
+        }
+
+        static void DoReload()
+        {
+            Load();
+            _cursor = _marks[0].Time;
+            _mode = Mode.Main;
+            Say(Loc.T("Reloaded the saved edits") + ". " + Describe());
+        }
+
+        // ---- keys ----
+
+        static bool Ctrl(Keyboard kb) { return kb.leftCtrlKey.isPressed || kb.rightCtrlKey.isPressed; }
+
+        // Runs before the menu keys; true while the editor is open.
+        public static bool Tick()
+        {
+            if (!IsOpen) return false;
+            if (Time.frameCount == _openedFrame) return true;
+            try
+            {
+                if (_fromMenu ? !DifficultySelectExtras.IsActive : (GameplayContext.Manager == null || !ReferenceEquals(GameplayContext.Manager, _gm))) { Shut(false); return false; }
+                Poll();
+                var kb = Keyboard.current;
+                if (kb == null) return true;
+                if (kb.f1Key.wasPressedThisFrame) { ShowHelp(); return true; }
+                switch (_mode)
+                {
+                    case Mode.Main: MainKeys(kb); break;
+                    case Mode.Menu: MenuKeys(kb); break;
+                    case Mode.Confirm: ConfirmKeys(kb); break;
+                    default: GoToKeys(kb); break;
+                }
+            }
+            catch (Exception ex) { ModLog.Warn("BeatEditor.Tick", ex); Shut(false); }
+            return true;
+        }
+
+        static void ShowHelp()
+        {
+            var lines = new List<string>();
+            Action<string, string> L = (keys, what) => lines.Add(keys + ": " + what);
+            lines.Add(Loc.T("Beat editor"));
+            if (_mode == Mode.GoTo)
+            {
+                L(Loc.T("Type"), Loc.T("a bar, a bar and beat such as 12 3, a time such as 1:23.4 or 83.4s, or a tick such as t4800"));
+                L(Loc.T("Enter"), Loc.T("go there"));
+                L(Loc.T("Escape"), Loc.T("close without going"));
+            }
+            else if (_mode == Mode.Menu)
+            {
+                L(Loc.T("Up and Down"), Loc.T("move through the menu"));
+                L(Loc.T("Enter"), Loc.T("choose"));
+                L(Loc.T("Escape"), Loc.T("back to editing"));
+            }
+            else if (_mode == Mode.Confirm)
+            {
+                L(Loc.T("Enter"), Loc.T("discard the unsaved changes and go on"));
+                L(Loc.T("S"), Loc.T("save, then go on"));
+                L(Loc.T("Escape"), Loc.T("cancel"));
+            }
+            else
+            {
+                L(Loc.T("Left and Right"), Loc.T("move the cursor by a pixel, with Shift by a millisecond"));
+                L(Loc.T("Equals and Minus"), Loc.T("make the pixel smaller and larger"));
+                L(Loc.T("Control Page Up and Page Down"), Loc.T("the same place in the previous and next beat"));
+                L(Loc.T("Page Up and Page Down"), Loc.T("the same place in the previous and next bar"));
+                L(Loc.T("Alt Home and Alt End"), Loc.T("the start of the current bar and of the next bar"));
+                L(Loc.T("Alt Shift Left and Right"), Loc.T("move by the musical unit"));
+                L(Loc.T("Control Shift 1 to 9 and 0"), Loc.T("set the musical unit: whole note, half, thirty-second, quarter, quarter triplet, sixteenth, sixteenth triplet, eighth, eighth triplet, thirty-second triplet"));
+                L(Loc.T("Semicolon and Apostrophe"), Loc.T("the previous and next section of the song"));
+                L(Loc.T("1 to 9 and 0"), Loc.T("go to that section of the song, 0 for the tenth"));
+                L(Loc.T("Shift Semicolon and Shift Apostrophe"), Loc.T("the previous and next marker"));
+                L(Loc.T("Home and End"), Loc.T("the first and last marker"));
+                L(Loc.T("Control G"), Loc.T("go to a bar and beat, a time or a tick"));
+                L(Loc.T("B"), Loc.T("drop a bar line at the cursor, or make the marker there a bar line"));
+                L(Loc.T("N"), Loc.T("drop a beat marker at the cursor, or make the marker there a beat marker"));
+                L(Loc.T("Left and Right Bracket"), Loc.T("move the marker at the cursor earlier or later by a pixel, with Shift by a millisecond"));
+                L(Loc.T("Delete"), Loc.T("remove the marker at the cursor"));
+                L(Loc.T("P"), Loc.T("say the position again"));
+                L(Loc.T("Space"), Loc.T("play from the cursor, or stop and return to where you started"));
+                L(Loc.T("Control Space"), Loc.T("play from the cursor, or pause and move the cursor to where playback is"));
+                L(Loc.T("Control Z and Control Y"), Loc.T("undo and redo"));
+                L(Loc.T("Control S"), Loc.T("save"));
+                L(Loc.T("F5 or Control R"), Loc.T("reload the saved edits"));
+                L(Loc.T("Control Q"), Loc.T("exit"));
+                L(Loc.T("Escape"), Loc.T("the editor menu, with quick play, save and exit"));
+            }
+            L(Loc.T("F1"), Loc.T("this help"));
+            HelpList.Open(lines, "keyboard", true, () => Say(Loc.T("Editing") + ". " + (_mode == Mode.Menu ? MenuText() : Describe())));
+        }
+
+        static int StepMs(Keyboard kb)
+        {
+            return kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed ? 1 : Pixels[_pixel];
+        }
+
+        static void MainKeys(Keyboard kb)
+        {
+            bool ctrl = Ctrl(kb);
+            bool shift = kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed;
+            bool alt = kb.leftAltKey.isPressed || kb.rightAltKey.isPressed;
+            if (ctrl && kb.qKey.wasPressedThisFrame) { RequestExit(); return; }
+            if (kb.f5Key.wasPressedThisFrame || (ctrl && kb.rKey.wasPressedThisFrame)) { RequestReload(); return; }
+            if (ctrl && kb.sKey.wasPressedThisFrame) { if (Save()) Say(Loc.T("Saved")); return; }
+            if (ctrl && kb.zKey.wasPressedThisFrame) { if (shift) Redo(); else Undo(); return; }
+            if (ctrl && kb.yKey.wasPressedThisFrame) { Redo(); return; }
+            if (ctrl && kb.gKey.wasPressedThisFrame) { OpenGoTo(); return; }
+            if (ctrl && kb.spaceKey.wasPressedThisFrame) { CtrlSpace(); return; }
+            if (kb.spaceKey.wasPressedThisFrame) { Space(); return; }
+            if (EditorNav.Rep(kb.leftBracketKey)) { Nudge(-StepMs(kb)); return; }
+            if (EditorNav.Rep(kb.rightBracketKey)) { Nudge(StepMs(kb)); return; }
+            if (EditorNav.Rep(kb.pageDownKey)) { if (ctrl) ByBeat(1); else ByBar(1); return; }
+            if (EditorNav.Rep(kb.pageUpKey)) { if (ctrl) ByBeat(-1); else ByBar(-1); return; }
+            if (ctrl && shift)
+            {
+                int unit = EditorNav.DigitPressed(kb);
+                if (unit > 0) SetUnit(unit);
+                return;
+            }
+            if (alt && !ctrl)
+            {
+                if (EditorNav.Rep(kb.homeKey)) { StepBarLine(0); return; }
+                if (EditorNav.Rep(kb.endKey)) { StepBarLine(1); return; }
+                if (shift && EditorNav.Rep(kb.rightArrowKey)) { StepUnit(1); return; }
+                if (shift && EditorNav.Rep(kb.leftArrowKey)) { StepUnit(-1); return; }
+            }
+            if (!ctrl && !alt)
+            {
+                if (shift && EditorNav.Rep(kb.quoteKey)) { StepMarker(1); return; }
+                if (shift && EditorNav.Rep(kb.semicolonKey)) { StepMarker(-1); return; }
+                if (!shift)
+                {
+                    if (EditorNav.Rep(kb.quoteKey)) { StepSection(1); return; }
+                    if (EditorNav.Rep(kb.semicolonKey)) { StepSection(-1); return; }
+                    int number = EditorNav.DigitPressed(kb);
+                    if (number > 0) { NumberSection(number); return; }
+                    if (kb.bKey.wasPressedThisFrame) { Drop(true); return; }
+                    if (kb.nKey.wasPressedThisFrame) { Drop(false); return; }
+                    if (kb.pKey.wasPressedThisFrame) { Say(Describe()); return; }
+                    if (EditorNav.Rep(kb.equalsKey) || EditorNav.Rep(kb.numpadPlusKey)) { Zoom(-1); return; }
+                    if (EditorNav.Rep(kb.minusKey) || EditorNav.Rep(kb.numpadMinusKey)) { Zoom(1); return; }
+                }
+                if (EditorNav.Rep(kb.rightArrowKey)) { MoveTo(Math.Round(_cursor * 1000.0 + StepMs(kb)) / 1000.0); return; }
+                if (EditorNav.Rep(kb.leftArrowKey)) { MoveTo(Math.Round(_cursor * 1000.0 - StepMs(kb)) / 1000.0); return; }
+                if (kb.homeKey.wasPressedThisFrame) { MoveMarker(0); return; }
+                if (kb.endKey.wasPressedThisFrame) { MoveMarker(_marks.Count - 1); return; }
+                if (kb.deleteKey.wasPressedThisFrame) { Remove(); return; }
+                if (kb.escapeKey.wasPressedThisFrame) { OpenMenu(); return; }
+            }
+        }
+
+        static void ConfirmKeys(Keyboard kb)
+        {
+            if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) { _dirty = false; if (_pendingExit) Shut(true); else DoReload(); }
+            else if (kb.sKey.wasPressedThisFrame) { if (Save()) { if (_pendingExit) Shut(true); else DoReload(); } }
+            else if (kb.escapeKey.wasPressedThisFrame || kb.backspaceKey.wasPressedThisFrame) { _mode = Mode.Main; Say(Loc.T("Cancelled") + ". " + Describe()); }
+        }
+
+        static void MenuKeys(Keyboard kb)
+        {
+            if (Ctrl(kb) && kb.qKey.wasPressedThisFrame) { RequestExit(); return; }
+            if (kb.f5Key.wasPressedThisFrame || (Ctrl(kb) && kb.rKey.wasPressedThisFrame)) { RequestReload(); return; }
+            if (kb.upArrowKey.wasPressedThisFrame) { _item = (_item + MenuCount - 1) % MenuCount; Say(MenuText()); }
+            else if (kb.downArrowKey.wasPressedThisFrame) { _item = (_item + 1) % MenuCount; Say(MenuText()); }
+            else if (kb.homeKey.wasPressedThisFrame) { _item = 0; Say(MenuText()); }
+            else if (kb.endKey.wasPressedThisFrame) { _item = MenuCount - 1; Say(MenuText()); }
+            else if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame) Choose();
+            else if (kb.escapeKey.wasPressedThisFrame || kb.backspaceKey.wasPressedThisFrame) { _mode = Mode.Main; Say(Loc.T("Editing") + ". " + Describe()); }
+        }
+    }
+}
+
+namespace YargAccess.Patches
+{
+    // Escape in the beat editor is the editor's menu, not the pause menu's resume.
+    [HarmonyLib.HarmonyPatch(typeof(YARG.Gameplay.GameManager), "SetPaused")]
+    static class BeatEditorPausePatch
+    {
+        static bool Prepare() => PatchGuard.Has(typeof(YARG.Gameplay.GameManager), "SetPaused");
+
+        static bool Prefix() => !BeatEditor.HoldsEscape;
+    }
+}
