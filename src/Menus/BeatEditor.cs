@@ -193,8 +193,9 @@ namespace YargAccess
 
         static string Pct(double p)
         {
-            double r = Math.Round(p * 10.0) / 10.0;
-            return r.ToString("0.#", CultureInfo.InvariantCulture);
+            // Whole percents only, as Reaper says them; never 100, that is the next beat.
+            double r = Math.Min(99.0, Math.Max(0.0, Math.Round(p)));
+            return r.ToString("0", CultureInfo.InvariantCulture);
         }
 
         // The cursor as bar, beat and percent through the beat; false before the first marker.
@@ -476,6 +477,15 @@ namespace YargAccess
             GoSection(number - 1);
         }
 
+        // The time a whole percent into beat idx: the cursor's own percent, rounded, so a beat or bar move never leaves a stray
+        // fraction of a percent (a new beat has its own length, so the same distance in time is a different percent).
+        static double SamePercent(int idx, double frac, double fallbackLen)
+        {
+            double len = idx + 1 < _marks.Count ? _marks[idx + 1].Time - _marks[idx].Time : fallbackLen;
+            double pct = Math.Min(99.0, Math.Max(0.0, Math.Round(frac * 100.0)));
+            return Math.Round((_marks[idx].Time + len * pct / 100.0) * 1000.0) / 1000.0;
+        }
+
         // Control+Page Up and Down: the same place in the previous or next beat.
         static void ByBeat(int dir)
         {
@@ -485,8 +495,7 @@ namespace YargAccess
             double off = _cursor - _marks[idx].Time;
             int to = idx + dir;
             if (to < 0 || to >= _marks.Count) { Say(dir > 0 ? Loc.T("No marker after this") : Loc.T("No marker before this")); return; }
-            double toLen = to + 1 < _marks.Count ? _marks[to + 1].Time - _marks[to].Time : len;
-            MoveTo(Math.Round((_marks[to].Time + Math.Min(off, Math.Max(0.0, toLen - 0.001))) * 1000.0) / 1000.0);
+            MoveTo(SamePercent(to, off / len, len));
         }
 
         // Page Up and Down: the same place in the previous or next bar, the same beat and the same distance into it.
@@ -511,8 +520,7 @@ namespace YargAccess
                 if (to >= _marks.Count) { Say(Loc.T("No bar line after this")); return; }
             }
             int target = to + Math.Min(beat, BeatsIn(to) - 1);
-            double toLen = target + 1 < _marks.Count ? _marks[target + 1].Time - _marks[target].Time : len;
-            MoveTo(Math.Round((_marks[target].Time + Math.Min(off, Math.Max(0.0, toLen - 0.001))) * 1000.0) / 1000.0);
+            MoveTo(SamePercent(target, off / len, len));
         }
 
         // Alt+Home and Alt+End: the start of the current bar, and of the next one.
