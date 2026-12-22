@@ -22,7 +22,7 @@ namespace YargAccess
             { "HitBarCue", "lane" }, { "LeadInStart", "20" }, { "LeadInLength", "300" }, { "LeadInNoise", "0" }, { "LeadInClick", "center" },
             { "DrumHitBar", "off" }, { "DrumHitBarCue", "off" }, { "DrumRollEnd", "rattle" }, { "DrumLeadInStart", "20" }, { "DrumLeadInLength", "300" },
             { "DrumLeadInNoise", "0" },
-            { "BeatTicks", "true" }, { "BeatTickInterval", "chart" }, { "BeatTickSound", "woodblock" }, { "BeatTickStop", "false" },
+            { "BeatTicks", "true" }, { "BeatTickInterval", "chart" }, { "BeatTickSound", "woodblock" }, { "BeatTickStop", "false" }, { "TimeSigSource", "midi" },
             { "DefaultWave", "regular" }, { "WaveFiveFret", "default" }, { "WaveProKeys", "default" }, { "WaveDrums", "default" },
             { "WaveVocals", "default" }, { "WaveHit", "default" },
             { "NoteDecay", "100" }, { "GlideDistance", "12" }, { "GlideTime", "100" }, { "PreemptiveTaps", "true" },

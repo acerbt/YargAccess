@@ -83,6 +83,7 @@ namespace YargAccess
         public static NamedDropdown LoudnessBalance { get; private set; }
         public static ToggleSetting BeatTicks { get; private set; }
         public static ToggleSetting BeatTickStop { get; private set; }
+        public static NamedDropdown TimeSigSource { get; private set; }
         public static NamedDropdown BeatTickSound { get; private set; }
         public static NamedDropdown BeatInterval { get; private set; }
         public static ToggleSetting MonoCues { get; private set; }
@@ -364,6 +365,7 @@ namespace YargAccess
             Disable("BeatTickInterval", () => BeatTicks.Value ? null : Loc.T("Beat Ticks is off"));
             Disable("BeatTickSound", () => BeatTicks.Value ? null : Loc.T("Beat Ticks is off"));
             Disable("BeatTickStop", () => BeatTicks.Value ? null : Loc.T("Beat Ticks is off"));
+            Disable("TimeSigSource", () => BeatTicks.Value ? null : Loc.T("Beat Ticks is off"));
             Disable("LargerBars", () => hearOnly() ?? (CueLead.IsBar(false) || CueLead.IsBar(true) ? null : Loc.T("needs a Bar Look-ahead")));
             Disable("SmartBarMode", () => hearOnly() ?? (CueLead.IsBar(false) || CueLead.IsBar(true) ? null : Loc.T("needs a Bar Look-ahead")));
             Disable("HitBarCue", hearOnly);
@@ -448,6 +450,14 @@ namespace YargAccess
             BeatTickStop = new ToggleSetting(tickStop.Value, v => { tickStop.Value = v; Save(); });
             Register("BeatTickStop", Loc.T("Beat Ticks Stop After Last Note"),
                 Loc.T("On: Beat Ticks stop once the last note of the song has been hit, or released if it is a hold, so they do not carry on through the end of the song. Off: they keep going for as long as the song's beats do. With several players, it is the last note of any of them."), BeatTickStop);
+
+            var sigSource = _category.CreateEntry("TimeSigSource", "midi");
+            if (sigSource.Value != "midi" && sigSource.Value != "lines") sigSource.Value = "midi";
+            TimeSigSource = new NamedDropdown(sigSource.Value, v => { sigSource.Value = v; Save(); });
+            TimeSigSource.Add("midi", Loc.T("Chart's time signatures"));
+            TimeSigSource.Add("lines", Loc.T("Counted from the beat lines"));
+            Register("TimeSigSource", Loc.T("Time Signature Source (advanced)"),
+                Loc.T("Where Beat Ticks take a bar's time signature from, which decides which sound plays on each count. Chart's time signatures uses the ones written in the chart, and counts the beats in the bar only for a song that has none. Counted from the beat lines uses the number of beats between bar lines, and the chart's signature only for a bar with fewer than two beats. Use the second for a chart whose time signatures are wrong. A chart whose beat lines stop before the music carries on at the length of its last bar, unless it has a time signature change after that point, in either case. Takes effect from the next song."), TimeSigSource);
 
             var tickSound = _category.CreateEntry("BeatTickSound", "woodblock");
             BeatTickSound = new NamedDropdown(tickSound.Value, v => { tickSound.Value = v; Save(); if (!Bulk) CueLayer.One.Bank.PlayTickPreview(v); });

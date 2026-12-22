@@ -435,10 +435,23 @@ namespace YargAccess
             uint lastLen = bars[bars.Count - 1] - bars[bars.Count - 2];
             // Carried on to cover `last` and then `extra` bars more: a chart whose beat lines stop before its music does has bars
             // only as far as its last bar line, so the first loop is what makes the bars reach the end.
-            while (bars[bars.Count - 1] <= last) bars.Add(bars[bars.Count - 1] + lastLen);
+            uint lastReal = bars[bars.Count - 1];
+            while (bars[bars.Count - 1] <= last) bars.Add(bars[bars.Count - 1] + ExtensionLength(sync, bars[bars.Count - 1], lastReal, lastLen, res));
             int lastBar = BarOf(bars, last);
-            while (bars.Count <= lastBar + extra + 1) bars.Add(bars[bars.Count - 1] + lastLen);
+            while (bars.Count <= lastBar + extra + 1) bars.Add(bars[bars.Count - 1] + ExtensionLength(sync, bars[bars.Count - 1], lastReal, lastLen, res));
             return bars;
+        }
+
+        // The length in ticks of a bar carried on past the chart's last bar line. The last real bar's length stands, since the bar lines
+        // are what the chart shows and its time signature can be wrong, unless the chart has a time signature change after that last
+        // bar line, which is then followed.
+        internal static uint ExtensionLength(SyncTrack sync, uint tick, uint lastRealBar, uint lastLen, uint res)
+        {
+            var ts = sync.TimeSignatures;
+            int k = -1;
+            for (int i = 0; ts != null && i < ts.Count; i++) if (ts[i].Tick <= tick) k = i;
+            if (k >= 0 && ts[k].Tick > lastRealBar) return BarLength(ts[k].Numerator, ts[k].Denominator, res);
+            return lastLen;
         }
 
         internal static uint BarLength(uint numerator, uint denominator, uint res)

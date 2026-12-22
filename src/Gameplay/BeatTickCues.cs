@@ -69,7 +69,7 @@ namespace YargAccess
                     if (chart == null) return;
                     _bySignature = _layer.Settings.BeatBySignature;
                     var metronome = LoadSounds(_layer.Settings.BeatTickSound);
-                    _ticks = Build(chart.SyncTrack, _bySignature, SongSeconds(), metronome);
+                    _ticks = Build(chart.SyncTrack, _bySignature, SongSeconds(), metronome, _layer.Settings.SignatureFromLines);
                     _trace = new List<double>(_ticks.Count);
                     foreach (var tk in _ticks) _trace.Add(tk.Time);
                     _lastTime = double.NaN;
@@ -172,7 +172,7 @@ namespace YargAccess
         // time signature: one tick on every count of the signature's bottom number, so 7/8 has seven, but never slower than a quarter
         // note. Either way the metronome's pattern for the bar's time signature says which sound plays on each count, and a count
         // with a dash has no tick.
-        static List<Tk> Build(SyncTrack sync, bool bySignature, double length, Metronome metronome)
+        static List<Tk> Build(SyncTrack sync, bool bySignature, double length, Metronome metronome, bool countFromLines)
         {
             var list = new List<Tk>();
             if (bySignature)
@@ -196,8 +196,19 @@ namespace YargAccess
                 var ts = sync.TimeSignatures;
                 int ti = 0, count = 0;
                 // The chart's own bar lines and strong beats, carried on by the time signature if its beat track ends before the music.
-                foreach (var b in BeatGrid.Own(sync, length))
+                var own = BeatGrid.Own(sync, length);
+                // Beats in each bar by the lines, for counting from them: this bar's markers run to the next bar line.
+                var inBar = new int[own.Count];
+                for (int a = 0; a < own.Count; )
                 {
+                    int z = a + 1;
+                    while (z < own.Count && !own[z].Bar) z++;
+                    for (int q = a; q < z; q++) inBar[q] = z - a;
+                    a = z;
+                }
+                for (int oi = 0; oi < own.Count; oi++)
+                {
+                    var b = own[oi];
                     count = b.Bar ? 0 : count + 1;
                     uint btick = CueLead.TickAt(sync, b.Time);
                     while (ts != null && ti + 1 < ts.Count && ts[ti + 1].Tick <= btick) ti++;
@@ -207,6 +218,10 @@ namespace YargAccess
                         num = ts[ti].Numerator == 0 ? 4 : (int) ts[ti].Numerator;
                         den = ts[ti].Denominator == 0 ? 4 : (int) ts[ti].Denominator;
                     }
+                    // The time signature's top number from the chart's own time signatures, or from the number of beats in the bar by the
+                    // lines (see Time Signature Source). Each falls back to the other when it has nothing to go on.
+                    bool noSignature = ts == null || ts.Count == 0 || ts[ti].Numerator == 0;
+                    if ((countFromLines && inBar[oi] >= 2) || noSignature) num = Math.Max(1, inBar[oi]);
                     int slot = metronome.SlotAt(num, den, count);
                     if (slot >= 0) list.Add(new Tk { Time = b.Time, Slot = slot });
                 }

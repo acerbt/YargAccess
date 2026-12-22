@@ -2113,5 +2113,9 @@
   "the previous and next section of the song": "曲の前後のセクション",
   "Comma and Period, or Left and Right Bracket": "カンマとピリオド、または左右の角括弧",
   "Beat Ticks Stop After Last Note": "最後のノートの後でビートチックを止める",
-  "On: Beat Ticks stop once the last note of the song has been hit, or released if it is a hold, so they do not carry on through the end of the song. Off: they keep going for as long as the song's beats do. With several players, it is the last note of any of them.": "オン: 曲の最後のノートを叩いた後（ホールドなら離した後）、ビートチックが止まり、曲の終わりまで鳴り続けません。オフ: 曲のビートがある限り鳴り続けます。複数のプレイヤーがいる場合は、誰かの最後のノートが基準です。"
+  "On: Beat Ticks stop once the last note of the song has been hit, or released if it is a hold, so they do not carry on through the end of the song. Off: they keep going for as long as the song's beats do. With several players, it is the last note of any of them.": "オン: 曲の最後のノートを叩いた後（ホールドなら離した後）、ビートチックが止まり、曲の終わりまで鳴り続けません。オフ: 曲のビートがある限り鳴り続けます。複数のプレイヤーがいる場合は、誰かの最後のノートが基準です。",
+  "Chart's time signatures": "チャートの拍子記号",
+  "Counted from the beat lines": "ビートラインから数える",
+  "Time Signature Source (advanced)": "拍子記号の取得元（上級）",
+  "Where Beat Ticks take a bar's time signature from, which decides which sound plays on each count. Chart's time signatures uses the ones written in the chart, and counts the beats in the bar only for a song that has none. Counted from the beat lines uses the number of beats between bar lines, and the chart's signature only for a bar with fewer than two beats. Use the second for a chart whose time signatures are wrong. A chart whose beat lines stop before the music carries on at the length of its last bar, unless it has a time signature change after that point, in either case. Takes effect from the next song.": "ビートチックが小節の拍子記号をどこから取るかで、各拍にどの音が鳴るかが決まります。「チャートの拍子記号」はチャートに書かれたものを使い、拍子記号がない曲でのみ小節の拍数を数えます。「ビートラインから数える」は小節線の間の拍の数を使い、拍が2未満の小節にだけチャートの拍子記号を使います。拍子記号が間違っているチャートには後者を使ってください。ビートラインが音楽より先に終わるチャートは、どちらの場合も最後の小節の長さで続き、その後に拍子記号の変更があればそれに従います。次の曲から有効です。"
 }

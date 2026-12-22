@@ -172,22 +172,20 @@ namespace YargAccess
                 while (pb > 0 && !list[pb].Bar) pb--;
                 if (pb >= 0 && list[pb].Bar) beats = Math.Max(beats, lb - pb);
                 uint res = sync.Resolution > 0 ? sync.Resolution : 480;
-                var ts = sync.TimeSignatures;
-                long bar = CueLead.TickAt(sync, list[lb].Time);
-                long len = 0;
+                uint lastReal = CueLead.TickAt(sync, list[lb].Time);
+                uint lastLen = 4 * res;
+                if (pb >= 0 && list[pb].Bar) lastLen = lastReal - CueLead.TickAt(sync, list[pb].Time);
+                if (lastLen == 0) return;
+                long bar = lastReal;
                 for (int n = 0; n < 6000; n++)
                 {
-                    uint num = 4, den = 4;
-                    for (int i = 0; ts != null && i < ts.Count && ts[i].Tick <= bar; i++)
-                    {
-                        if (ts[i].Numerator != 0) num = ts[i].Numerator;
-                        if (ts[i].Denominator != 0) den = ts[i].Denominator;
-                    }
-                    len = ListenRepeat.BarLength(num, den, res);
+                    // The same length ListenRepeat.BarTicks carries bars on by; the beats of a bar scale with it.
+                    uint len = ListenRepeat.ExtensionLength(sync, (uint) bar, lastReal, lastLen, res);
+                    int inBar = Math.Max(1, (int) Math.Round(beats * (double) len / lastLen));
                     bar += len;
-                    for (int k = 0; k < beats; k++)
+                    for (int k = 0; k < inBar; k++)
                     {
-                        double time = sync.TickToTime((uint) (bar + len * k / beats));
+                        double time = sync.TickToTime((uint) (bar + len * k / inBar));
                         if (time <= list[list.Count - 1].Time) continue;
                         list.Add(new Mark { Time = time, Bar = k == 0 });
                     }
