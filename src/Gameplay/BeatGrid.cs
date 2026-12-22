@@ -23,6 +23,38 @@ namespace YargAccess
         {
             public readonly List<double> Starts = new List<double>();
             public readonly List<int> Counts = new List<int>();
+            // The beat markers' times, and for each bar the index of its first marker (-1 for the carried-on bars after the last).
+            public readonly List<double> Marks = new List<double>();
+            public readonly List<int> First = new List<int>();
+
+            // A time inside bar x as a number of beats from its start, counted by the markers, so a tempo change inside the bar or
+            // between bars does not change where a sound sits against the beats.
+            public double Coord(int x, double time)
+            {
+                int m0 = x < First.Count ? First[x] : -1;
+                if (m0 < 0 || x + 1 >= Starts.Count) return (time - Starts[x]) / Math.Max(0.001, Len(x)) * Counts[x];
+                for (int k = 0; k < Counts[x]; k++)
+                {
+                    double a = m0 + k < Marks.Count ? Marks[m0 + k] : Starts[x];
+                    double b = m0 + k + 1 < Marks.Count && k + 1 < Counts[x] ? Marks[m0 + k + 1] : Starts[x + 1];
+                    if (time < b || k == Counts[x] - 1) return k + (time - a) / Math.Max(0.001, b - a);
+                }
+                return 0;
+            }
+
+            // The time of a number of beats from the start of bar x; past its end, more beats of the last beat's length.
+            public double At(int x, double coord)
+            {
+                int m0 = x < First.Count ? First[x] : -1;
+                if (m0 < 0 || x + 1 >= Starts.Count) return Starts[x] + coord / Math.Max(1, Counts[x]) * Len(x);
+                int n = Counts[x];
+                int k = (int) Math.Floor(coord);
+                if (k < 0) k = 0;
+                if (k > n - 1) k = n - 1;
+                double a = m0 + k < Marks.Count ? Marks[m0 + k] : Starts[x];
+                double b = m0 + k + 1 < Marks.Count && k + 1 < n ? Marks[m0 + k + 1] : Starts[x + 1];
+                return a + (coord - k) * (b - a);
+            }
 
             public double Len(int x) { return Starts[x + 1] - Starts[x]; }
 
@@ -271,16 +303,18 @@ namespace YargAccess
         {
             var rawT = new List<double>();
             var rawN = new List<int>();
+            var rawK = new List<int>();
             for (int k = 0; k < g.Count; k++)
             {
-                if (k == 0 || g[k].Bar) { rawT.Add(g[k].Time); rawN.Add(1); }
+                if (k == 0 || g[k].Bar) { rawT.Add(g[k].Time); rawN.Add(1); rawK.Add(k); }
                 else rawN[rawN.Count - 1]++;
             }
             var lines = new List<double>();
             var counts = new List<int>();
+            var firsts = new List<int>();
             for (int k = 0; k < rawT.Count; k++)
             {
-                if (lines.Count == 0 || counts[counts.Count - 1] >= 3) { lines.Add(rawT[k]); counts.Add(rawN[k]); }
+                if (lines.Count == 0 || counts[counts.Count - 1] >= 3) { lines.Add(rawT[k]); counts.Add(rawN[k]); firsts.Add(rawK[k]); }
                 else counts[counts.Count - 1] += rawN[k];
             }
             // The last bar's length: its beats' spacing times their number, else the bar before it.
@@ -293,6 +327,8 @@ namespace YargAccess
             var bars = new Bars();
             bars.Starts.AddRange(lines);
             bars.Counts.AddRange(counts);
+            foreach (var m in g) bars.Marks.Add(m.Time);
+            bars.First.AddRange(firsts);
             int carry = counts[counts.Count - 1];
             double at = lines[lines.Count - 1];
             for (int k = 0; k < 401; k++)
@@ -300,6 +336,7 @@ namespace YargAccess
                 at += len;
                 bars.Starts.Add(at);
                 bars.Counts.Add(carry);
+                bars.First.Add(-1);
             }
             return bars;
         }

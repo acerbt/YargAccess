@@ -210,8 +210,16 @@ namespace YargAccess
             if (!GridBarsAt(sync, count, time, out g, out i, out li, out offset, out bj, out lj)) { lead = 2.0 * count; return true; }
             double main;
             string smart = AccessSettings.Current.SmartBarMode;
-            double cue = smart != "off" && GridOneOff(g, i, count, out main) ? time - count * main
-                : bj + (li <= lj || AccessSettings.Current.ClipLargerBars ? offset : offset * lj / li);
+            bool keep = li <= lj || AccessSettings.Current.ClipLargerBars;
+            double cue;
+            if (smart != "off" && GridOneOff(g, i, count, out main)) cue = time - count * main;
+            else if (keep && i - count >= 0)
+            {
+                // Kept at its spacing: the same number of beats into the earlier bar, so the sound sits on the beats of the tempo it
+                // is played at, not the tempo of the note's bar.
+                cue = g.At(i - count, g.Coord(i, time));
+            }
+            else cue = bj + (keep ? offset : offset * lj / li);
             lead = Math.Max(0.0, time - cue);
             return true;
         }
