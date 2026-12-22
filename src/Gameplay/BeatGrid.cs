@@ -114,7 +114,18 @@ namespace YargAccess
         // bar line sit on the same tick and the bar lines are out of step from there. Found as a bar line on the same tick as the line
         // before it, or a bar line that comes a whole beat or more early in the song's second half; everything from it on is dropped
         // and carried on by Extend.
+        static SyncTrack _genSync;
+        static int _genCut = -1;
+
         internal static int GeneratedFrom(SyncTrack sync)
+        {
+            if (ReferenceEquals(sync, _genSync)) return _genCut;
+            _genCut = FindGenerated(sync);
+            _genSync = sync;
+            return _genCut;
+        }
+
+        static int FindGenerated(SyncTrack sync)
         {
             try
             {

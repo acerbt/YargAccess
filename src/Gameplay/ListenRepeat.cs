@@ -433,6 +433,9 @@ namespace YargAccess
                 bars.Insert(0, bars[0] > len ? bars[0] - len : 0);
             }
             uint lastLen = bars[bars.Count - 1] - bars[bars.Count - 2];
+            // Carried on to cover `last` and then `extra` bars more: a chart whose beat lines stop before its music does has bars
+            // only as far as its last bar line, so the first loop is what makes the bars reach the end.
+            while (bars[bars.Count - 1] <= last) bars.Add(bars[bars.Count - 1] + lastLen);
             int lastBar = BarOf(bars, last);
             while (bars.Count <= lastBar + extra + 1) bars.Add(bars[bars.Count - 1] + lastLen);
             return bars;
