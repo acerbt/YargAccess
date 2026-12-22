@@ -103,6 +103,7 @@ namespace YargAccess
             try { var tk = Keyboard.current; if (tk != null) tk.onTextInput -= OnText; } catch { }
             _closedFrame = Time.frameCount;
             StopAudio();
+            FreeClick();
             if (was && say) Captions.Say(Loc.T("Beat editor closed"), true);
             if (was && _fromMenu) { _fromMenu = false; AccessibilityModifiers.EditorClosed(true); }
         }
@@ -185,7 +186,63 @@ namespace YargAccess
             return Loc.F("Bar {0}, beat {1}", BarNo(idx), idx - start + 1);
         }
 
+        // What was last said about the cursor's place: the bar, the beat and the percent through the beat. After a move only what
+        // differs from it is said, so moving to the next bar on the same beat says only the bar.
+        static int _sBar = -1, _sBeat = -1;
+        static string _sPct = "";
+
+        static string Pct(double p)
+        {
+            double r = Math.Round(p * 10.0) / 10.0;
+            return r.ToString("0.#", CultureInfo.InvariantCulture);
+        }
+
+        // The cursor as bar, beat and percent through the beat; false before the first marker.
+        static bool Place(out int bar, out int beat, out string pct)
+        {
+            bar = beat = 0;
+            pct = "";
+            int last = LastAt(_cursor);
+            if (last < 0) return false;
+            bar = BarNo(last);
+            beat = last - BarStart(last) + 1;
+            double gap = Gap(last);
+            pct = Pct(gap > 0.0005 ? (_cursor - _marks[last].Time) / gap * 100.0 : 0.0);
+            return true;
+        }
+
+        static void Cache()
+        {
+            int b, k;
+            string p;
+            if (Place(out b, out k, out p)) { _sBar = b; _sBeat = k; _sPct = p; }
+            else { _sBar = _sBeat = -1; _sPct = ""; }
+        }
+
+        // The short version, after a move: only the parts of the place that changed, and what kind of marker the cursor is on.
+        static string Brief()
+        {
+            int bar, beat;
+            string pct;
+            if (!Place(out bar, out beat, out pct)) { Cache(); return Loc.F("{0} seconds, before the first marker", Sec(_cursor)); }
+            var parts = new List<string>();
+            if (bar != _sBar) parts.Add(Loc.F("bar {0}", bar));
+            if (beat != _sBeat) parts.Add(Loc.F("beat {0}", beat));
+            if (pct != _sPct) parts.Add(Loc.F("{0} percent", pct));
+            int at = IndexAt(_cursor);
+            if (at >= 0) parts.Add(_marks[at].Bar ? Loc.T("bar line") : Loc.T("beat marker"));
+            _sBar = bar; _sBeat = beat; _sPct = pct;
+            return parts.Count == 0 ? Loc.F("{0} percent", pct) : string.Join(", ", parts.ToArray());
+        }
+
         static string Describe()
+        {
+            string s = DescribeFull();
+            Cache();
+            return s;
+        }
+
+        static string DescribeFull()
         {
             int at = IndexAt(_cursor);
             if (at >= 0)
@@ -197,7 +254,10 @@ namespace YargAccess
             }
             int last = LastAt(_cursor);
             if (last < 0) return Loc.F("{0} seconds, before the first marker", Sec(_cursor));
-            return Loc.F("{0} seconds", Sec(_cursor)) + ". " + Loc.F("{0} milliseconds after {1}", Math.Round((_cursor - _marks[last].Time) * 1000.0).ToString(CultureInfo.InvariantCulture), Where(last));
+            int pb, pk;
+            string pp;
+            Place(out pb, out pk, out pp);
+            return Loc.F("{0} seconds", Sec(_cursor)) + ". " + Loc.F("{0} percent after {1}", pp, Where(last));
         }
 
         // Moves the cursor; while playing, playback moves with it.
@@ -210,7 +270,8 @@ namespace YargAccess
                 _startTime = _cursor;
                 Call("SetPosition", _from + Offset());
             }
-            if (speak) Say(Describe());
+            if (speak) Say(Brief());
+            if (_play == Play.Playing) _clickLast = _cursor;
         }
 
         static void MoveMarker(int idx)
@@ -237,15 +298,27 @@ namespace YargAccess
 
         // ---- the pixel and the musical unit ----
 
-        static readonly int[] Pixels = { 1, 2, 5, 10, 25, 50, 100, 250, 500, 1000 };
+        // The pixel is a percent of a beat, so the same step is the same part of every beat at any tempo.
+        static readonly double[] Pixels = { 0.1, 0.25, 0.5, 1, 2, 5, 10, 25, 50 };
         static int _pixel = 3;
+
+        // The pixel in milliseconds at the cursor's beat (Shift: a tenth of it), at least a millisecond.
+        static int PixelMs(bool fine)
+        {
+            int at = LastAt(_cursor);
+            double gap = at >= 0 ? Gap(at) : 0.5;
+            double ms = gap * 1000.0 * Pixels[_pixel] / 100.0 * (fine ? 0.1 : 1.0);
+            return Math.Max(1, (int) Math.Round(ms));
+        }
+
+        static string Pct2(double p) { return p.ToString("0.##", CultureInfo.InvariantCulture); }
 
         static void Zoom(int dir)
         {
             int to = Math.Max(0, Math.Min(Pixels.Length - 1, _pixel + dir));
-            if (to == _pixel) { Say(Loc.F("Pixel is {0} milliseconds, the {1} possible", Pixels[_pixel], dir < 0 ? Loc.T("smallest") : Loc.T("largest"))); return; }
+            if (to == _pixel) { Say(Loc.F("Pixel is {0} percent of a beat, the {1} possible", Pct2(Pixels[_pixel]), dir < 0 ? Loc.T("smallest") : Loc.T("largest"))); return; }
             _pixel = to;
-            Say(Loc.F("Pixel is {0} milliseconds", Pixels[_pixel]));
+            Say(Loc.F("Pixel is {0} percent of a beat", Pct2(Pixels[_pixel])));
         }
 
         // The musical unit, set with Control+Shift and a number: the note value the grid steps by. A beat marker stands for the chart's
@@ -708,6 +781,7 @@ namespace YargAccess
             Call("SetPosition", _from + Offset());
             Call("Play");
             _play = Play.Playing;
+            _clickLast = _from;
             Say(Loc.F("Playing from {0}", Describe()));
         }
 
@@ -746,8 +820,51 @@ namespace YargAccess
             PlayFrom(_cursor);
         }
 
+        // The click: a tick on each marker as playback passes it, a higher one on a bar line. C turns it on and off.
+        static bool _click;
+        static readonly int[] _clickSound = new int[2];
+        static double _clickLast;
+
+        static void ToggleClick()
+        {
+            _click = !_click;
+            _clickLast = _play == Play.Playing ? PlayheadTime() : _cursor;
+            Say(_click ? Loc.T("Click on") : Loc.T("Click off"));
+        }
+
+        static void FreeClick()
+        {
+            for (int i = 0; i < _clickSound.Length; i++)
+            {
+                if (_clickSound[i] != 0) { try { CuePlayer.Free(_clickSound[i]); } catch { } }
+                _clickSound[i] = 0;
+            }
+        }
+
+        static void ClickTick()
+        {
+            if (!_click || _play != Play.Playing || _marks == null || !CuePlayer.Ready) return;
+            var bank = CueLayer.One.Bank;
+            if (!bank.EnsureLoaded()) return;
+            if (_clickSound[0] == 0)
+            {
+                var m = Metronome.Woodblock();
+                _clickSound[0] = bank.LoadTick(m.Render(0));
+                _clickSound[1] = bank.LoadTick(m.Render(1));
+            }
+            double now = PlayheadTime();
+            if (now < _clickLast - 0.05 || now > _clickLast + 0.5) { _clickLast = now; return; }
+            for (int k = LastAt(_clickLast) + 1; k >= 0 && k < _marks.Count && _marks[k].Time <= now; k++)
+            {
+                if (_marks[k].Time <= _clickLast) continue;
+                if (now - _marks[k].Time < 0.08) bank.PlayTick(_clickSound[_marks[k].Bar ? 0 : 1], _marks[k].Bar, 0.8f);
+            }
+            _clickLast = now;
+        }
+
         static void Poll()
         {
+            ClickTick();
             if (_loading != null && _loading.IsCompleted && _mixer == null)
             {
                 try { _mixer = _loading.Result; } catch (Exception ex) { ModLog.Warn("BeatEditor.Load", ex); }
@@ -911,7 +1028,7 @@ namespace YargAccess
             }
             else
             {
-                L(Loc.T("Left and Right"), Loc.T("move the cursor by a pixel, with Shift by a millisecond"));
+                L(Loc.T("Left and Right"), Loc.T("move the cursor by a pixel, a percent of a beat, with Shift by a tenth of a pixel"));
                 L(Loc.T("Equals and Minus"), Loc.T("make the pixel smaller and larger"));
                 L(Loc.T("Control Page Up and Page Down"), Loc.T("the same place in the previous and next beat"));
                 L(Loc.T("Page Up and Page Down"), Loc.T("the same place in the previous and next bar"));
@@ -925,9 +1042,10 @@ namespace YargAccess
                 L(Loc.T("Control G"), Loc.T("go to a bar and beat, a time or a tick"));
                 L(Loc.T("B"), Loc.T("drop a bar line at the cursor, or make the marker there a bar line"));
                 L(Loc.T("N"), Loc.T("drop a beat marker at the cursor, or make the marker there a beat marker"));
-                L(Loc.T("Comma and Period, or Left and Right Bracket"), Loc.T("move the marker at the cursor earlier or later by a pixel, with Shift by a millisecond"));
+                L(Loc.T("Comma and Period, or Left and Right Bracket"), Loc.T("move the marker at the cursor earlier or later by a pixel, with Shift by a tenth of a pixel"));
                 L(Loc.T("Delete"), Loc.T("remove the marker at the cursor"));
-                L(Loc.T("P"), Loc.T("say the position again"));
+                L(Loc.T("P"), Loc.T("say the position in full"));
+                L(Loc.T("C"), Loc.T("turn the click on and off, a tick on every marker while playing, higher on bar lines"));
                 L(Loc.T("Space"), Loc.T("play from the cursor, or stop and return to where you started"));
                 L(Loc.T("Control Space"), Loc.T("play from the cursor, or pause and move the cursor to where playback is"));
                 L(Loc.T("Control Z and Control Y"), Loc.T("undo and redo"));
@@ -942,7 +1060,7 @@ namespace YargAccess
 
         static int StepMs(Keyboard kb)
         {
-            return kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed ? 1 : Pixels[_pixel];
+            return PixelMs(kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed);
         }
 
         static void MainKeys(Keyboard kb)
@@ -988,6 +1106,7 @@ namespace YargAccess
                     if (kb.bKey.wasPressedThisFrame) { Drop(true); return; }
                     if (kb.nKey.wasPressedThisFrame) { Drop(false); return; }
                     if (kb.pKey.wasPressedThisFrame) { Say(Describe()); return; }
+                    if (kb.cKey.wasPressedThisFrame) { ToggleClick(); return; }
                     if (EditorNav.Rep(kb.equalsKey) || EditorNav.Rep(kb.numpadPlusKey)) { Zoom(-1); return; }
                     if (EditorNav.Rep(kb.minusKey) || EditorNav.Rep(kb.numpadMinusKey)) { Zoom(1); return; }
                 }
