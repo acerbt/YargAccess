@@ -41,8 +41,11 @@ namespace YargAccess
             var list = new List<Mark>();
             try
             {
+                int cut = GeneratedFrom(sync);
+                int at = 0;
                 foreach (var b in sync.Beatlines)
                 {
+                    if (cut >= 0 && at++ >= cut) break;
                     if (b.Type != BeatlineType.Measure && b.Type != BeatlineType.Strong) continue;
                     if (list.Count > 0 && b.Time <= list[list.Count - 1].Time) continue;
                     list.Add(new Mark { Time = b.Time, Bar = b.Type == BeatlineType.Measure });
@@ -74,6 +77,42 @@ namespace YargAccess
             return list;
         }
 
+        // Where the game's own filler begins, as an index into the beat lines, or -1. When a chart's beat track stops before its music
+        // the game fills the rest with lines of its own, and that filler starts a new bar at the last real beat, so a weak beat and a
+        // bar line sit on the same tick and the bar lines are out of step from there. Found as a bar line on the same tick as the line
+        // before it, or a bar line that comes a whole beat or more early in the song's second half; everything from it on is dropped
+        // and carried on by Extend.
+        internal static int GeneratedFrom(SyncTrack sync)
+        {
+            try
+            {
+                var lines = new List<Beatline>();
+                foreach (var b in sync.Beatlines) lines.Add(b);
+                if (lines.Count < 8) return -1;
+                uint res = sync.Resolution > 0 ? sync.Resolution : 480;
+                var ts = sync.TimeSignatures;
+                int ti = 0;
+                long prevBar = -1;
+                for (int i = 1; i < lines.Count; i++)
+                {
+                    var b = lines[i];
+                    if (b.Type != BeatlineType.Measure) continue;
+                    while (ts != null && ti + 1 < ts.Count && ts[ti + 1].Tick <= b.Tick) ti++;
+                    bool dup = lines[i - 1].Tick == b.Tick;
+                    long want = ts != null && ts.Count > 0 ? ListenRepeat.BarLength(ts[ti].Numerator, ts[ti].Denominator, res) : 4 * res;
+                    bool early = prevBar >= 0 && i > lines.Count / 2 && b.Tick - prevBar <= want - res / 2 && ts != null && (ti + 1 >= ts.Count || ts[ti + 1].Tick > b.Tick) && prevBar >= (ts.Count > 0 ? ts[ti].Tick : 0);
+                    if (dup || early)
+                    {
+                        MelonLoader.MelonLogger.Msg("Beat grid: the game's own beat lines start at tick " + b.Tick + "; carrying the chart's bars on instead.");
+                        return i;
+                    }
+                    prevBar = b.Tick;
+                }
+            }
+            catch { }
+            return -1;
+        }
+
         // A chart's beat track can stop well before its music does (Smoke on the Water's ends a minute early). Past the last marker the
         // bars carry on by the time signature in ticks, so they follow the tempo map, not a fixed time. Each bar has as many markers as
         // the last chart bar had.
@@ -86,6 +125,9 @@ namespace YargAccess
                 while (lb > 0 && !list[lb].Bar) lb--;
                 if (!list[lb].Bar) return;
                 int beats = Math.Max(1, list.Count - lb);
+                int pb = lb - 1;
+                while (pb > 0 && !list[pb].Bar) pb--;
+                if (pb >= 0 && list[pb].Bar) beats = Math.Max(beats, lb - pb);
                 uint res = sync.Resolution > 0 ? sync.Resolution : 480;
                 var ts = sync.TimeSignatures;
                 long bar = CueLead.TickAt(sync, list[lb].Time);

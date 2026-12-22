@@ -404,8 +404,12 @@ namespace YargAccess
             var bars = new List<uint>();
             try
             {
+                int cut = BeatGrid.GeneratedFrom(sync), at = 0;
                 foreach (var b in sync.Beatlines)
+                {
+                    if (cut >= 0 && at++ >= cut) break;
                     if (b.Type == BeatlineType.Measure && (bars.Count == 0 || b.Tick > bars[bars.Count - 1])) bars.Add(b.Tick);
+                }
             }
             catch { bars.Clear(); }
             uint res = sync.Resolution > 0 ? sync.Resolution : 480;
