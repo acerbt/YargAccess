@@ -118,6 +118,14 @@ namespace YargAccess
             var list = new List<Tk>();
             if (bySignature)
             {
+                // A song with beat edits keeps its edited bars in this mode too, with the time signature's counts spread across them.
+                var edited = BeatGrid.ForSync(sync);
+                if (edited != null)
+                {
+                    try { FromGridSignature(sync, edited, length, list, metronome); }
+                    catch (Exception ex) { ModLog.Warn("BeatTicks.FromGridSignature", ex); list.Clear(); }
+                    if (list.Count > 0) return list;
+                }
                 try { BySignature(sync, length, list, metronome); }
                 catch (Exception ex) { ModLog.Warn("BeatTicks.BySignature", ex); list.Clear(); }
             }
@@ -163,6 +171,59 @@ namespace YargAccess
                 {
                     int slot = metronome.SlotAt(to - first, den, k - first);
                     if (slot >= 0) list.Add(new Tk { Time = grid[k].Time, Slot = slot });
+                }
+                first = to;
+            }
+        }
+
+        // By the time signature, on an edited song. Each edited bar keeps its markers as its counts; where the chart's own bars in that
+        // time signature have fewer markers than the signature has counts (6/8 with two beat markers), each marker is split evenly into
+        // as many counts as it takes, so the sounds still fall at the signature's subdivision but on the edited bar's real timing.
+        static void FromGridSignature(SyncTrack sync, List<BeatGrid.Mark> grid, double length, List<Tk> list, Metronome metronome)
+        {
+            var ts = sync.TimeSignatures;
+            if (ts == null || ts.Count == 0) return;
+            var own = BeatGrid.Own(sync, length);
+            var typical = new int[ts.Count];
+            var seen = new Dictionary<int, int>[ts.Count];
+            for (int a = 0; a < own.Count; )
+            {
+                int b = a + 1;
+                while (b < own.Count && !own[b].Bar) b++;
+                uint tk = CueLead.TickAt(sync, own[a].Time);
+                int t = 0;
+                while (t + 1 < ts.Count && ts[t + 1].Tick <= tk) t++;
+                if (seen[t] == null) seen[t] = new Dictionary<int, int>();
+                int c = b - a, n;
+                seen[t].TryGetValue(c, out n);
+                seen[t][c] = n + 1;
+                a = b;
+            }
+            for (int t = 0; t < ts.Count; t++)
+            {
+                int best = 0, bestN = 0;
+                if (seen[t] != null) foreach (var kv in seen[t]) if (kv.Value > bestN) { best = kv.Key; bestN = kv.Value; }
+                typical[t] = best;
+            }
+            int ti = 0, first = 0;
+            while (first < grid.Count)
+            {
+                int to = first + 1;
+                while (to < grid.Count && !grid[to].Bar) to++;
+                uint tick = CueLead.TickAt(sync, grid[first].Time);
+                while (ti + 1 < ts.Count && ts[ti + 1].Tick <= tick) ti++;
+                int num = ts[ti].Numerator == 0 ? 4 : (int) ts[ti].Numerator;
+                int den = ts[ti].Denominator == 0 ? 4 : (int) ts[ti].Denominator;
+                int split = typical[ti] > 0 ? Math.Max(1, (int) Math.Round(num / (double) typical[ti])) : 1;
+                int n = to - first;
+                for (int k = first; k < to; k++)
+                {
+                    double gap = k + 1 < grid.Count ? grid[k + 1].Time - grid[k].Time : (k > 0 ? grid[k].Time - grid[k - 1].Time : 0.5);
+                    for (int j = 0; j < split; j++)
+                    {
+                        int slot = metronome.SlotAt(n * split, den, (k - first) * split + j);
+                        if (slot >= 0) list.Add(new Tk { Time = grid[k].Time + gap * j / split, Slot = slot });
+                    }
                 }
                 first = to;
             }
