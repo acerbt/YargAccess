@@ -445,7 +445,14 @@ namespace YargAccess
             if (dir <= 0)
             {
                 if (last < 0) { Say(Loc.T("No bar line before this")); return; }
-                MoveMarker(BarStart(last));
+                int bs = BarStart(last);
+                // Already on the bar line: go to the one before it.
+                if (Math.Abs(_marks[bs].Time - _cursor) < 0.0006)
+                {
+                    if (bs == 0) { Say(Loc.T("No bar line before this")); return; }
+                    bs = BarStart(bs - 1);
+                }
+                MoveMarker(bs);
                 return;
             }
             int to = Math.Max(last, -1) + 1;

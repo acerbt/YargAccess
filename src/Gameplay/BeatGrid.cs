@@ -51,7 +51,7 @@ namespace YargAccess
             catch { list.Clear(); }
             bool anyBar = false;
             foreach (var m in list) anyBar |= m.Bar;
-            if (list.Count >= 2 && anyBar) return list;
+            if (list.Count >= 2 && anyBar) { Extend(sync, list, length); return list; }
             list.Clear();
             if (length <= 0) return list;
             try
@@ -72,6 +72,44 @@ namespace YargAccess
             }
             catch (Exception ex) { ModLog.Warn("BeatGrid.Own", ex); list.Clear(); }
             return list;
+        }
+
+        // A chart's beat track can stop well before its music does (Smoke on the Water's ends a minute early). Past the last marker the
+        // bars carry on by the time signature in ticks, so they follow the tempo map, not a fixed time. Each bar has as many markers as
+        // the last chart bar had.
+        static void Extend(SyncTrack sync, List<Mark> list, double length)
+        {
+            try
+            {
+                if (length <= 0 || list.Count < 2 || list[list.Count - 1].Time >= length) return;
+                int lb = list.Count - 1;
+                while (lb > 0 && !list[lb].Bar) lb--;
+                if (!list[lb].Bar) return;
+                int beats = Math.Max(1, list.Count - lb);
+                uint res = sync.Resolution > 0 ? sync.Resolution : 480;
+                var ts = sync.TimeSignatures;
+                long bar = CueLead.TickAt(sync, list[lb].Time);
+                long len = 0;
+                for (int n = 0; n < 6000; n++)
+                {
+                    uint num = 4, den = 4;
+                    for (int i = 0; ts != null && i < ts.Count && ts[i].Tick <= bar; i++)
+                    {
+                        if (ts[i].Numerator != 0) num = ts[i].Numerator;
+                        if (ts[i].Denominator != 0) den = ts[i].Denominator;
+                    }
+                    len = ListenRepeat.BarLength(num, den, res);
+                    bar += len;
+                    for (int k = 0; k < beats; k++)
+                    {
+                        double time = sync.TickToTime((uint) (bar + len * k / beats));
+                        if (time <= list[list.Count - 1].Time) continue;
+                        list.Add(new Mark { Time = time, Bar = k == 0 });
+                    }
+                    if (list[list.Count - 1].Time >= length + 2.0) break;
+                }
+            }
+            catch (Exception ex) { ModLog.Warn("BeatGrid.Extend", ex); }
         }
 
         public static int Ms(double seconds) { return (int) Math.Round(seconds * 1000.0); }

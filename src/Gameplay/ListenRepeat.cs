@@ -434,7 +434,7 @@ namespace YargAccess
             return bars;
         }
 
-        static uint BarLength(uint numerator, uint denominator, uint res)
+        internal static uint BarLength(uint numerator, uint denominator, uint res)
         {
             if (numerator == 0 || denominator == 0) return 4 * res;
             return Math.Max(1u, (uint) Math.Round(4.0 * res * numerator / denominator));

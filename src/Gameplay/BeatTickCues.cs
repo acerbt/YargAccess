@@ -136,11 +136,12 @@ namespace YargAccess
                 if (grid != null) { FromGrid(sync, grid, list, metronome); return list; }
                 var ts = sync.TimeSignatures;
                 int ti = 0, count = 0;
-                foreach (var b in sync.Beatlines)
+                // The chart's own bar lines and strong beats, carried on by the time signature if its beat track ends before the music.
+                foreach (var b in BeatGrid.Own(sync, length))
                 {
-                    if (b.Type != BeatlineType.Measure && b.Type != BeatlineType.Strong) continue;
-                    count = b.Type == BeatlineType.Measure ? 0 : count + 1;
-                    while (ts != null && ti + 1 < ts.Count && ts[ti + 1].Tick <= b.Tick) ti++;
+                    count = b.Bar ? 0 : count + 1;
+                    uint btick = CueLead.TickAt(sync, b.Time);
+                    while (ts != null && ti + 1 < ts.Count && ts[ti + 1].Tick <= btick) ti++;
                     int num = 4, den = 4;
                     if (ts != null && ts.Count > 0)
                     {
