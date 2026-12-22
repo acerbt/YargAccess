@@ -62,7 +62,7 @@ namespace YargAccess
             P(SettingGroup.CueSounds, "CueKey", "HoldSound", "LoudnessBalance", "MonoCues", "CueRepeats", "CueVolume",
                 "HitBarCue", "LeadInStart", "LeadInLength", "LeadInNoise", "LeadInClick",
                 "DrumHitBar", "DrumHitBarCue", "DrumRollEnd", "DrumLeadInStart", "DrumLeadInLength", "DrumLeadInNoise",
-                "BeatTicks", "BeatTickInterval", "BeatTickSound",
+                "BeatTicks", "BeatTickInterval", "BeatTickSound", "BeatTickStop",
                 "DefaultWave", "WaveFiveFret", "WaveProKeys", "WaveDrums", "WaveVocals", "WaveHit",
                 "NoteDecay", "GlideDistance", "GlideTime", "PreemptiveTaps", "TapGap", "DrumDecay", "CymbalShimmer");
             Add(new SettingDef("NoteSounds", SettingGroup.CueSounds, true, SettingKind.Setting, false));
@@ -119,7 +119,7 @@ namespace YargAccess
                 case "HitBarCue": case "LeadInStart": case "LeadInLength": case "LeadInNoise": case "LeadInClick":
                 case "DrumHitBar": case "DrumHitBarCue": case "DrumRollEnd": case "DrumLeadInStart": case "DrumLeadInLength": case "DrumLeadInNoise":
                     return "HitBars";
-                case "BeatTicks": case "BeatTickInterval": case "BeatTickSound":
+                case "BeatTicks": case "BeatTickInterval": case "BeatTickSound": case "BeatTickStop":
                     return "BeatTicks";
                 default: return null;
             }

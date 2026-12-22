@@ -2111,5 +2111,7 @@
   "go to that section of the song, 0 for the tenth": "曲のそのセクションへ移動、0は10番目",
   "set the musical unit: whole note, half, thirty-second, quarter, quarter triplet, sixteenth, sixteenth triplet, eighth, eighth triplet, thirty-second triplet": "音楽単位を設定: 全音符、2分、32分、4分、4分3連、16分、16分3連、8分、8分3連、32分3連",
   "the previous and next section of the song": "曲の前後のセクション",
-  "Comma and Period, or Left and Right Bracket": "カンマとピリオド、または左右の角括弧"
+  "Comma and Period, or Left and Right Bracket": "カンマとピリオド、または左右の角括弧",
+  "Beat Ticks Stop After Last Note": "最後のノートの後でビートチックを止める",
+  "On: Beat Ticks stop once the last note of the song has been hit, or released if it is a hold, so they do not carry on through the end of the song. Off: they keep going for as long as the song's beats do. With several players, it is the last note of any of them.": "オン: 曲の最後のノートを叩いた後（ホールドなら離した後）、ビートチックが止まり、曲の終わりまで鳴り続けません。オフ: 曲のビートがある限り鳴り続けます。複数のプレイヤーがいる場合は、誰かの最後のノートが基準です。"
 }

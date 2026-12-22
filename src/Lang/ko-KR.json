@@ -2111,5 +2111,7 @@
   "go to that section of the song, 0 for the tenth": "곡의 해당 섹션으로 이동, 0은 열 번째",
   "set the musical unit: whole note, half, thirty-second, quarter, quarter triplet, sixteenth, sixteenth triplet, eighth, eighth triplet, thirty-second triplet": "음악 단위 설정: 온음표, 2분, 32분, 4분, 4분 셋잇단, 16분, 16분 셋잇단, 8분, 8분 셋잇단, 32분 셋잇단",
   "the previous and next section of the song": "곡의 이전 섹션과 다음 섹션",
-  "Comma and Period, or Left and Right Bracket": "쉼표와 마침표, 또는 왼쪽·오른쪽 대괄호"
+  "Comma and Period, or Left and Right Bracket": "쉼표와 마침표, 또는 왼쪽·오른쪽 대괄호",
+  "Beat Ticks Stop After Last Note": "마지막 노트 뒤에 비트 틱 멈춤",
+  "On: Beat Ticks stop once the last note of the song has been hit, or released if it is a hold, so they do not carry on through the end of the song. Off: they keep going for as long as the song's beats do. With several players, it is the last note of any of them.": "켜짐: 곡의 마지막 노트를 친 뒤(홀드라면 놓은 뒤) 비트 틱이 멈추고 곡 끝까지 이어지지 않습니다. 꺼짐: 곡의 비트가 있는 동안 계속됩니다. 플레이어가 여럿이면 누구든 가장 늦은 노트를 기준으로 합니다."
 }

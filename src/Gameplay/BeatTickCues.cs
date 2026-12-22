@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
+using UnityEngine;
 using MelonLoader;
 using YARG.Core.Chart;
 using YARG.Gameplay;
@@ -19,6 +21,7 @@ namespace YargAccess
         readonly int[] _handles = new int[Metronome.Slots];
         int _bi;
         double _lastTime = double.NaN;
+        double _endAt = -1, _endTry;
 
         public BeatTickCues(CueLayer layer) { _layer = layer; }
 
@@ -29,6 +32,7 @@ namespace YargAccess
             _ticks = null;
             _bi = 0;
             _lastTime = double.NaN;
+            _endAt = -1;
         }
 
         void FreeSounds()
@@ -70,15 +74,63 @@ namespace YargAccess
                     while (_bi < _ticks.Count && _ticks[_bi].Time <= now) _bi++;
                 }
                 _lastTime = now;
+                double stopAt = double.MaxValue;
+                if (_layer.Settings.BeatStopAtEnd)
+                {
+                    if (_endAt <= 0 && Time.unscaledTime >= _endTry) { _endAt = LastNoteEnd(); _endTry = Time.unscaledTime + 1f; }
+                    if (_endAt > 0) stopAt = _endAt + 0.001;
+                }
                 while (_bi < _ticks.Count && _ticks[_bi].Time <= now)
                 {
                     var b = _ticks[_bi];
-                    if (b.Time > now - 0.05) _layer.Bank.PlayTick(_handles[b.Slot], b.Slot == 0, 0.8f);
+                    if (b.Time > now - 0.05 && b.Time <= stopAt) _layer.Bank.PlayTick(_handles[b.Slot], b.Slot == 0, 0.8f);
                     _bi++;
                 }
             }
             catch (NullReferenceException) { }
             catch (Exception ex) { ModLog.Warn("BeatTicks.Tick", ex); }
+        }
+
+        // When the last note of the song ends: the hit time, or the release of a hold, of the latest note any player has. 0 until the
+        // players' notes are loaded.
+        double LastNoteEnd()
+        {
+            double end = 0;
+            try
+            {
+                foreach (var bp in _gm.Players)
+                {
+                    if (bp == null) continue;
+                    object notes = null;
+                    for (var t = bp.GetType(); t != null && notes == null; t = t.BaseType)
+                    {
+                        var prop = t.GetProperty("Notes", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly);
+                        if (prop != null) notes = prop.GetValue(bp, null);
+                    }
+                    var list = notes as System.Collections.IEnumerable;
+                    if (list == null) continue;
+                    foreach (var n in list)
+                    {
+                        if (n == null) continue;
+                        double e = Num(n, "TotalTimeEnd");
+                        if (e <= 0) e = Num(n, "TimeEnd");
+                        if (e <= 0) e = Num(n, "Time");
+                        if (e > end) end = e;
+                    }
+                }
+            }
+            catch (Exception ex) { ModLog.Warn("BeatTicks.LastNoteEnd", ex); }
+            return end;
+        }
+
+        static double Num(object o, string name)
+        {
+            var t = o.GetType();
+            var p = t.GetProperty(name, BindingFlags.Public | BindingFlags.Instance);
+            if (p != null) { var v = p.GetValue(o, null); if (v != null) return Convert.ToDouble(v); }
+            var f = t.GetField(name, BindingFlags.Public | BindingFlags.Instance);
+            if (f != null) { var v = f.GetValue(o); if (v != null) return Convert.ToDouble(v); }
+            return 0;
         }
 
         // The song's length in seconds, or a generous cap while the game does not know it yet: on the first

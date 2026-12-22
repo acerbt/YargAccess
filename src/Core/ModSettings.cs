@@ -82,6 +82,7 @@ namespace YargAccess
         public static NamedDropdown HoldSound { get; private set; }
         public static NamedDropdown LoudnessBalance { get; private set; }
         public static ToggleSetting BeatTicks { get; private set; }
+        public static ToggleSetting BeatTickStop { get; private set; }
         public static NamedDropdown BeatTickSound { get; private set; }
         public static NamedDropdown BeatInterval { get; private set; }
         public static ToggleSetting MonoCues { get; private set; }
@@ -362,6 +363,7 @@ namespace YargAccess
             Disable("DrumLookAheadCount", hearOnly);
             Disable("BeatTickInterval", () => BeatTicks.Value ? null : Loc.T("Beat Ticks is off"));
             Disable("BeatTickSound", () => BeatTicks.Value ? null : Loc.T("Beat Ticks is off"));
+            Disable("BeatTickStop", () => BeatTicks.Value ? null : Loc.T("Beat Ticks is off"));
             Disable("LargerBars", () => hearOnly() ?? (CueLead.IsBar(false) || CueLead.IsBar(true) ? null : Loc.T("needs a Bar Look-ahead")));
             Disable("SmartBarMode", () => hearOnly() ?? (CueLead.IsBar(false) || CueLead.IsBar(true) ? null : Loc.T("needs a Bar Look-ahead")));
             Disable("HitBarCue", hearOnly);
@@ -441,6 +443,11 @@ namespace YargAccess
             BeatInterval.Add("signature", Loc.T("Time signature based"));
             Register("BeatTickInterval", Loc.T("Beat Tick Interval"),
                 Loc.T("Where Beat Ticks fall. Chart based follows the chart's own beat lines, as the highway shows them. Time signature based ticks on every count of the time signature's bottom number, so a bar of 7/8 has seven ticks and a bar of 6/8 has six, which makes an odd-time passage easier to follow. It never ticks slower than a quarter note, so 2/2 still has quarter notes. The first tick of each bar is still the higher one. It follows each time signature as the song changes. Takes effect from the next song."), BeatInterval);
+
+            var tickStop = _category.CreateEntry("BeatTickStop", false);
+            BeatTickStop = new ToggleSetting(tickStop.Value, v => { tickStop.Value = v; Save(); });
+            Register("BeatTickStop", Loc.T("Beat Ticks Stop After Last Note"),
+                Loc.T("On: Beat Ticks stop once the last note of the song has been hit, or released if it is a hold, so they do not carry on through the end of the song. Off: they keep going for as long as the song's beats do. With several players, it is the last note of any of them."), BeatTickStop);
 
             var tickSound = _category.CreateEntry("BeatTickSound", "woodblock");
             BeatTickSound = new NamedDropdown(tickSound.Value, v => { tickSound.Value = v; Save(); if (!Bulk) CueLayer.One.Bank.PlayTickPreview(v); });

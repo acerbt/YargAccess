@@ -2111,5 +2111,7 @@
   "go to that section of the song, 0 for the tenth": "aller à cette section du morceau, 0 pour la dixième",
   "set the musical unit: whole note, half, thirty-second, quarter, quarter triplet, sixteenth, sixteenth triplet, eighth, eighth triplet, thirty-second triplet": "choisir l'unité musicale : ronde, blanche, triple croche, noire, triolet de noires, double croche, triolet de doubles croches, croche, triolet de croches, triolet de triples croches",
   "the previous and next section of the song": "la section précédente et la suivante du morceau",
-  "Comma and Period, or Left and Right Bracket": "Virgule et Point, ou Crochet gauche et droit"
+  "Comma and Period, or Left and Right Bracket": "Virgule et Point, ou Crochet gauche et droit",
+  "Beat Ticks Stop After Last Note": "Les tics de temps s'arrêtent après la dernière note",
+  "On: Beat Ticks stop once the last note of the song has been hit, or released if it is a hold, so they do not carry on through the end of the song. Off: they keep going for as long as the song's beats do. With several players, it is the last note of any of them.": "Activé : les tics de temps s'arrêtent quand la dernière note du morceau a été jouée, ou relâchée s'il s'agit d'une note tenue, et ne continuent pas pendant la fin. Désactivé : ils continuent tant que le morceau a des temps. Avec plusieurs joueurs, c'est la dernière note de n'importe lequel d'entre eux."
 }

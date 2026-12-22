@@ -2111,5 +2111,7 @@
   "go to that section of the song, 0 for the tenth": "vai a quella sezione del brano, 0 per la decima",
   "set the musical unit: whole note, half, thirty-second, quarter, quarter triplet, sixteenth, sixteenth triplet, eighth, eighth triplet, thirty-second triplet": "imposta l'unità musicale: semibreve, minima, biscroma, semiminima, terzina di semiminime, semicroma, terzina di semicrome, croma, terzina di crome, terzina di biscrome",
   "the previous and next section of the song": "la sezione precedente e quella successiva del brano",
-  "Comma and Period, or Left and Right Bracket": "Virgola e Punto, oppure Parentesi quadra sinistra e destra"
+  "Comma and Period, or Left and Right Bracket": "Virgola e Punto, oppure Parentesi quadra sinistra e destra",
+  "Beat Ticks Stop After Last Note": "I tic del ritmo si fermano dopo l'ultima nota",
+  "On: Beat Ticks stop once the last note of the song has been hit, or released if it is a hold, so they do not carry on through the end of the song. Off: they keep going for as long as the song's beats do. With several players, it is the last note of any of them.": "Attivo: i tic del ritmo si fermano quando l'ultima nota del brano è stata colpita, o rilasciata se è una nota tenuta, e non continuano durante il finale. Disattivo: continuano finché il brano ha dei battiti. Con più giocatori, conta l'ultima nota di uno qualsiasi."
 }

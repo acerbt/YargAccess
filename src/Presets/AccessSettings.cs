@@ -408,6 +408,7 @@ namespace YargAccess
         // One cue's own volume, 0 to 100 (the Volume row of the cue).
         public float Volume(string cueId) { return Float("Volume_" + cueId); }
         public bool BeatTicks { get { return AudioOn && Bool("BeatTicks"); } }
+        public bool BeatStopAtEnd { get { return Bool("BeatTickStop"); } }
         public bool BeatBySignature { get { return Str("BeatTickInterval") == "signature"; } }
         public string BeatTickSound { get { var v = Str("BeatTickSound"); return string.IsNullOrEmpty(v) ? "woodblock" : v; } }
 
