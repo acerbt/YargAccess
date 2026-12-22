@@ -333,19 +333,17 @@ namespace YargAccess
         // triplet, 0 thirty-second triplet.
         static string UnitName(int i)
         {
+            string note;
             switch (i)
             {
-                case 0: return Loc.T("a whole note");
-                case 1: return Loc.T("a half note");
-                case 2: return Loc.T("a thirty-second note");
-                case 3: return Loc.T("a quarter note");
-                case 4: return Loc.T("a quarter note triplet");
-                case 5: return Loc.T("a sixteenth note");
-                case 6: return Loc.T("a sixteenth note triplet");
-                case 7: return Loc.T("an eighth note");
-                case 8: return Loc.T("an eighth note triplet");
-                default: return Loc.T("a thirty-second note triplet");
+                case 0: note = Loc.T("whole"); break;
+                case 1: note = Loc.T("half"); break;
+                case 2: case 9: note = Loc.T("32nd"); break;
+                case 3: case 4: note = Loc.T("quarter"); break;
+                case 5: case 6: note = Loc.T("16th"); break;
+                default: note = Loc.T("8th"); break;
             }
+            return (i == 4 || i == 6 || i == 8 || i == 9) ? Loc.F("{0} triplet", note) : note;
         }
 
         // Each unit's length as a part of a whole note.
@@ -356,7 +354,7 @@ namespace YargAccess
         static void SetUnit(int number)
         {
             _unit = (number - 1) % 10;
-            Say(Loc.F("Musical unit: {0}", UnitName(_unit)));
+            Say(Loc.F("Grid {0}", UnitName(_unit)));
         }
 
         // The bottom number of the chart's time signature at a time, the note that one beat marker stands for.
@@ -429,11 +427,12 @@ namespace YargAccess
             int next = bs + 1;
             while (next < _marks.Count && !_marks[next].Bar) next++;
             double y = Coord(_cursor) - bs;
+            double eps = 0.004 / u; // in units: the cursor is on a place if it is within 0.4% of a beat of it (ms rounding)
             double target;
             if (dir > 0)
             {
-                target = bs + (Math.Floor(y / u + 1e-6) + 1.0) * u;
-                if (target >= next - 1e-6)
+                target = bs + (Math.Floor(y / u + eps) + 1.0) * u;
+                if (target >= next - 0.004)
                 {
                     if (next >= _marks.Count) { Say(Loc.T("No marker after this")); return; }
                     target = next;
@@ -441,12 +440,12 @@ namespace YargAccess
             }
             else
             {
-                double k = Math.Ceiling(y / u - 1e-6) - 1.0;
+                double k = Math.Ceiling(y / u - eps) - 1.0;
                 if (k < 0)
                 {
                     if (bs == 0) { Say(Loc.T("No marker before this")); return; }
                     int pb = BarStart(bs - 1);
-                    target = pb + (Math.Ceiling((bs - pb) / u - 1e-6) - 1.0) * u;
+                    target = pb + (Math.Ceiling((bs - pb) / u - eps) - 1.0) * u;
                 }
                 else target = bs + k * u;
             }
