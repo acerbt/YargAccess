@@ -233,7 +233,8 @@ namespace YargAccess
             int at = IndexAt(_cursor);
             if (at >= 0) parts.Add(_marks[at].Bar ? Loc.T("bar line") : Loc.T("beat marker"));
             _sBar = bar; _sBeat = beat; _sPct = pct;
-            return parts.Count == 0 ? Loc.F("{0} percent", pct) : string.Join(", ", parts.ToArray());
+            // Nothing changed (a move of less than a percent): say nothing, as Reaper does.
+            return string.Join(", ", parts.ToArray());
         }
 
         static string Describe()
@@ -271,7 +272,7 @@ namespace YargAccess
                 _startTime = _cursor;
                 Call("SetPosition", _from + Offset());
             }
-            if (speak) Say(Brief());
+            if (speak) { string said = Brief(); if (said.Length > 0) Say(said); }
             if (_play == Play.Playing) _clickLast = _cursor;
         }
 
