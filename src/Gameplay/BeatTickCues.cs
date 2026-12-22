@@ -25,6 +25,10 @@ namespace YargAccess
 
         public BeatTickCues(CueLayer layer) { _layer = layer; }
 
+        // The times of the current song's ticks, for the cue check in the log (HighwayCues.TraceCues), or null before they are built.
+        static List<double> _trace;
+        public static List<double> TraceTimes() { return _trace; }
+
         public void Reset()
         {
             FreeSounds();
@@ -33,6 +37,7 @@ namespace YargAccess
             _bi = 0;
             _lastTime = double.NaN;
             _endAt = -1;
+            _trace = null;
         }
 
         void FreeSounds()
@@ -65,6 +70,8 @@ namespace YargAccess
                     _bySignature = _layer.Settings.BeatBySignature;
                     var metronome = LoadSounds(_layer.Settings.BeatTickSound);
                     _ticks = Build(chart.SyncTrack, _bySignature, SongSeconds(), metronome);
+                    _trace = new List<double>(_ticks.Count);
+                    foreach (var tk in _ticks) _trace.Add(tk.Time);
                     _lastTime = double.NaN;
                 }
                 double now = GameplayContext.CueTime(_gm);

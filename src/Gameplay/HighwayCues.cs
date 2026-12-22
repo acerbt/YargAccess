@@ -92,6 +92,7 @@ namespace YargAccess
             _events.Clear(); _releases.Clear(); _order.Clear(); _leadOrder.Clear();
             _builtLook = null;
             _builtSpeed = -1;
+            _traced = false;
             _ei = _ci = _ri = _li = 0;
             _lastTime = double.NaN;
             _lastCue.Clear();
@@ -387,6 +388,48 @@ namespace YargAccess
             return Math.Max(0.05, beats[a + 1].Time - beats[a].Time);
         }
 
+        bool _traced;
+
+        // A check of where each cue sits against the beat ticks, written once per song to the log when Beat Ticks are on: for the
+        // note and for its cue, how far through its beat each falls (0 to 1) by the beat ticks. With a Look-ahead of whole bars the two
+        // fractions match; a cue that is early against the beats shows as a smaller fraction than its note's.
+        void TraceCues()
+        {
+            _traced = true;
+            try
+            {
+                var ticks = BeatTickCues.TraceTimes();
+                if (ticks == null || ticks.Count < 2 || _events.Count == 0) return;
+                MelonLogger.Msg("CueTrace: " + _events.Count + " cues against " + ticks.Count + " beat ticks. Columns: note time, cue time, lead, note fraction, cue fraction, difference in ms.");
+                int shown = 0;
+                foreach (var e in _events)
+                {
+                    if (e.Repeat) continue;
+                    double cue = e.Cue + e.Pre;
+                    double fn, fc, msDiff;
+                    double bn = Beat(ticks, e.Time, out fn), bc = Beat(ticks, cue, out fc);
+                    // The cue is a bar (or more) before the note: compare it with the note's place in its beat, scaled to the beat it is in.
+                    msDiff = (fc - fn) * Math.Max(0.0, bc) * 1000.0;
+                    MelonLogger.Msg(string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                        "CueTrace {0:F3} {1:F3} {2:F3} {3:F3} {4:F3} {5:F1}", e.Time, cue, e.Time - cue, fn, fc, msDiff));
+                    if (++shown >= 600) break;
+                }
+            }
+            catch (Exception ex) { ModLog.Warn("HighwaySound.TraceCues", ex); }
+        }
+
+        // The fraction through its beat a time falls, by the beat ticks, and the length of that beat in seconds.
+        static double Beat(List<double> ticks, double t, out double fraction)
+        {
+            fraction = 0;
+            int lo = 0, hi = ticks.Count - 1;
+            if (t < ticks[0] || t >= ticks[hi]) return 0;
+            while (lo < hi) { int mid = (lo + hi + 1) / 2; if (ticks[mid] <= t) lo = mid; else hi = mid - 1; }
+            double len = ticks[lo + 1] - ticks[lo];
+            fraction = (t - ticks[lo]) / len;
+            return len;
+        }
+
         public void Tick()
         {
             if (!_layer.NoteSoundsOn) return;
@@ -395,7 +438,8 @@ namespace YargAccess
             try
             {
                 double now = GameplayContext.CueTime(_gm, _player);
-                if (LookKey() != _builtLook || SongSpeed() != _builtSpeed) { Silence(); Schedule(); }
+                if (LookKey() != _builtLook || SongSpeed() != _builtSpeed) { Silence(); Schedule(); _traced = false; }
+                if (!_traced && _layer.Settings.BeatTicks && BeatTickCues.TraceTimes() != null) TraceCues();
 
                 if (double.IsNaN(_lastTime) || now < _lastTime - 0.05 || now > _lastTime + 0.5) Seek(now);
                 _lastTime = now;
