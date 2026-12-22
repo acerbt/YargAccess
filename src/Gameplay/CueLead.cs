@@ -160,7 +160,7 @@ namespace YargAccess
                 // look-ahead is kept instead, and nothing is squeezed or clipped (see OneOff).
                 double main;
                 string smart = AccessSettings.Current.SmartBarMode;
-                double cue = smart != "off" && OneOff(sync, i, count, smart == "broad", out main) ? at - count * main
+                double cue = smart != "off" && OneOff(sync, i, count, smart == "broad", AccessSettings.Current.SmartBarStretch, out main) ? at - count * main
                     : bj + (li <= lj || AccessSettings.Current.ClipLargerBars ? offset : offset * lj / li);
                 return Math.Max(0.0, sync.TickToTime(at) - TimeAt(sync, cue, res));
             }
@@ -174,7 +174,7 @@ namespace YargAccess
         // With Clip: whether the note at `tick` does not fit, because its bar is longer than the bar `count`
         // bars before and the note falls past the end of that bar. smart is Smart Bar Handling ("off", "strict" or
         // "broad", see OneOff); a replay saved before it was made is analysed without it.
-        public static bool BarClips(SyncTrack sync, int count, uint tick, string smart = "broad")
+        public static bool BarClips(SyncTrack sync, int count, uint tick, string smart = "broad", int stretch = 1)
         {
             try
             {
@@ -184,42 +184,53 @@ namespace YargAccess
                 // Before the first bar there is nothing to compare with.
                 if (bj < 0) return false;
                 double main;
-                if (smart != "off" && OneOff(sync, i, count, smart == "broad", out main)) return false;
+                if (smart != "off" && OneOff(sync, i, count, smart == "broad", stretch, out main)) return false;
                 return li > lj && offset >= lj;
             }
             catch (Exception ex) { ModLog.Warn("CueLead.BarClips", ex); return false; }
         }
 
-        // A one-off bar is a single bar of another length between bars of the same length, the main bar, that carry
-        // on before and after it (a 3/4 or 5/4 bar in a song in 4/4), and whose length is a whole number of the main
-        // bar's beats, so a 7/8 bar in 4/4 is not one. Bar i is one of a one-off bar's bars when it is that bar or one
-        // of the `count` bars after it, the bars whose sounds fall in or after it. Those bars' sounds play the main
-        // bar's length ahead (count times it), keeping their spacing, instead of being squeezed or clipped to the odd
-        // bar. Every bar's sounds are then still in order and none run into another bar's, because the shift is the
-        // same for the whole stretch. `main` is the main bar's length in ticks.
-        static bool OneOff(SyncTrack sync, int i, int count, bool broad, out double main)
+        // A one-off stretch is one bar, or with Smart Bar Stretch 2 up to two bars, of other lengths between bars of the
+        // same length, the main bar, that carry on before and after it (a 3/4 or 5/4 bar in a song in 4/4, or two bars of
+        // 7/4), and whose lengths are each a whole number of the main bar's beats, so a 7/8 bar in 4/4 is not one. Bar i is
+        // one of a stretch's bars when it is one of the stretch's bars or one of the `count` bars after it, the bars whose
+        // sounds fall in or after it. Those bars' sounds play the main bar's length ahead (count times it), keeping their
+        // spacing, instead of being squeezed or clipped to the odd bars. Every bar's sounds are then still in order and none
+        // run into another bar's, because the shift is the same for the whole stretch. `main` is the main bar's length in
+        // ticks. `stretch` is the most bars in a stretch, 1 or 2; 1 finds only single odd bars.
+        static bool OneOff(SyncTrack sync, int i, int count, bool broad, int stretch, out double main)
         {
             main = 0;
             var bars = _bars;
             if (bars == null) return false;
             uint res = sync.Resolution > 0 ? sync.Resolution : 480;
-            for (int k = i; k >= i - count && k >= 1; k--)
+            for (int s = 1; s <= Math.Max(1, stretch); s++)
             {
-                if (k + 2 >= bars.Count) continue;
-                long m = (long) bars[k] - bars[k - 1];
-                long odd = (long) bars[k + 1] - bars[k];
-                if (odd == m || (long) bars[k + 2] - bars[k + 1] != m) continue;
-                // The main bar carries on both sides: two bars before and after, where there are bars.
-                if (k >= 2 && (long) bars[k - 1] - bars[k - 2] != m) continue;
-                if (k + 3 < bars.Count && (long) bars[k + 3] - bars[k + 2] != m) continue;
-                uint den = DenominatorAt(sync, bars[k - 1]);
-                if (den == 0 || (4 * res) % den != 0) continue;
-                // Strict: the odd bar has the main bar's denominator itself, without converting.
-                if (!broad && DenominatorAt(sync, bars[k]) != den) continue;
-                long beat = 4 * res / den;
-                if (odd % beat != 0 || m % beat != 0) continue;
-                main = m;
-                return true;
+                for (int k = i; k >= i - count - (s - 1) && k >= 1; k--)
+                {
+                    // The odd bars are k to k + s - 1 and the main bar carries on from k + s.
+                    if (k + s + 1 >= bars.Count) continue;
+                    long m = (long) bars[k] - bars[k - 1];
+                    if ((long) bars[k + s + 1] - bars[k + s] != m) continue;
+                    // The main bar carries on both sides: two bars before and after, where there are bars.
+                    if (k >= 2 && (long) bars[k - 1] - bars[k - 2] != m) continue;
+                    if (k + s + 2 < bars.Count && (long) bars[k + s + 2] - bars[k + s + 1] != m) continue;
+                    uint den = DenominatorAt(sync, bars[k - 1]);
+                    if (den == 0 || (4 * res) % den != 0) continue;
+                    long beat = 4 * res / den;
+                    if (m % beat != 0) continue;
+                    bool ok = true;
+                    for (int j = k; j < k + s && ok; j++)
+                    {
+                        long odd = (long) bars[j + 1] - bars[j];
+                        // Each odd bar is another length than the main bar and a whole number of its beats. Strict: it also
+                        // has the main bar's denominator itself, without converting.
+                        if (odd == m || odd % beat != 0 || (!broad && DenominatorAt(sync, bars[j]) != den)) ok = false;
+                    }
+                    if (!ok) continue;
+                    main = m;
+                    return true;
+                }
             }
             return false;
         }

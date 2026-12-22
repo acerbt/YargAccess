@@ -50,6 +50,7 @@ namespace YargAccess
         static int _clipG, _clipD;
         // Smart Bar Handling for the clip: the live setting, or a replay's own ("o" for broad and "s" for strict in its clip file; an older replay has none, so off).
         static string _clipSmart = "off";
+        static int _clipStretch = 1;
 
         // The bars of the Look-ahead to clip with for this part, or 0 for none: the live settings, or a replay's.
         static int ClipBarsFor(YARG.Core.Game.YargProfile profile, bool drums)
@@ -64,6 +65,7 @@ namespace YargAccess
             catch { }
             var mine = AccessSettings.For(profile);
             _clipSmart = mine.SmartBarMode;
+            _clipStretch = mine.SmartBarStretch;
             if (mine.ListenAndRepeat || !mine.ClipLargerBars || !CueLead.IsBar(drums, mine) || !IsPlayerOne(profile)) return 0;
             return CueLead.Count(drums, mine);
         }
@@ -77,6 +79,8 @@ namespace YargAccess
                 var parts = File.ReadAllText(path).Trim().Split(' ');
                 // "o" marks a replay saved with Smart Bar Handling Broad, "s" with Strict; an older replay has none.
                 _clipSmart = Array.IndexOf(parts, "o") >= 0 ? "broad" : Array.IndexOf(parts, "s") >= 0 ? "strict" : "off";
+                // "t2" marks a replay saved with Smart Bar Stretch 2; an older one has none.
+                _clipStretch = Array.IndexOf(parts, "t2") >= 0 ? 2 : 1;
                 foreach (var part in parts)
                 {
                     int n;
@@ -100,7 +104,7 @@ namespace YargAccess
             var keep = new bool[n];
             for (int i = 0; i < n; i++)
             {
-                keep[i] = notes[i].IsBigRockEnding || !CueLead.BarClips(sync, count, notes[i].Tick, _clipSmart);
+                keep[i] = notes[i].IsBigRockEnding || !CueLead.BarClips(sync, count, notes[i].Tick, _clipSmart, _clipStretch);
                 if (!keep[i]) dropped++;
             }
             if (dropped == 0) return false;
@@ -585,7 +589,7 @@ namespace YargAccess
             BarrierRemoval.Save(replayPath);
             if (ClipUsed)
             {
-                try { File.WriteAllText(replayPath + ".yargaccess.clip", "BarClip g" + _clipG + " d" + _clipD + (_clipSmart == "broad" ? " o" : _clipSmart == "strict" ? " s" : "")); }
+                try { File.WriteAllText(replayPath + ".yargaccess.clip", "BarClip g" + _clipG + " d" + _clipD + (_clipSmart == "broad" ? " o" : _clipSmart == "strict" ? " s" : "") + (_clipStretch == 2 ? " t2" : "")); }
                 catch (Exception ex) { ModLog.Warn("ListenRepeat.SaveReplay clip", ex); }
             }
             if (!SongUsed) return;

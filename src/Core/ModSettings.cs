@@ -67,6 +67,7 @@ namespace YargAccess
         // How many of the Look-ahead's note value, 1 to 8.
         public static NamedDropdown LargerBars { get; private set; }
         public static NamedDropdown SmartBarMode { get; private set; }
+        public static NamedDropdown SmartBarStretch { get; private set; }
         // Barrier-removing settings for guitar, bass and keys (see BarrierRemoval).
         public static ToggleSetting NoHolds { get; private set; }
         public static NamedDropdown NoSimultaneous { get; private set; }
@@ -323,7 +324,14 @@ namespace YargAccess
             SmartBarMode.Add("strict", Loc.T("Strict"));
             SmartBarMode.Add("broad", Loc.T("Broad"));
             Register("SmartBarMode", Loc.T("Smart Bar Handling"),
-                Loc.T("Off: Larger Bar Handling decides every bar. Strict: a single odd bar between bars of the same length, such as one bar of 3/4 or 5/4 in a song in 4/4, is not squeezed or clipped: the sounds in it and just after it play one main bar ahead, so every note keeps its sound, in order. It applies only when the odd bar has the same denominator as the bars around it. Broad: also when the odd bar's time signature can be written with that denominator without a fraction, so 6/8 in 4/4 counts as 3/4, but 7/8 and 15/16 do not. Both apply only to a single bar: a stretch of two bars or more in the new time signature is handled by Larger Bar Handling. Takes effect from the next song."), SmartBarMode);
+                Loc.T("Off: Larger Bar Handling decides every bar. Strict: a single odd bar between bars of the same length, such as one bar of 3/4 or 5/4 in a song in 4/4, is not squeezed or clipped: the sounds in it and just after it play one main bar ahead, so every note keeps its sound, in order. It applies only when the odd bar has the same denominator as the bars around it. Broad: also when the odd bar's time signature can be written with that denominator without a fraction, so 6/8 in 4/4 counts as 3/4, but 7/8 and 15/16 do not. How many bars the odd stretch may have is set by Smart Bar Stretch; a longer stretch is handled by Larger Bar Handling. Takes effect from the next song."), SmartBarMode);
+            var stretch = _category.CreateEntry("SmartBarStretch", "1");
+            if (stretch.Value != "1" && stretch.Value != "2") stretch.Value = "1";
+            SmartBarStretch = new NamedDropdown(stretch.Value, v => { stretch.Value = v; Save(); });
+            SmartBarStretch.Add("1", Loc.T("1 bar"));
+            SmartBarStretch.Add("2", Loc.T("2 bars"));
+            Register("SmartBarStretch", Loc.T("Smart Bar Stretch"),
+                Loc.T("The most bars in one odd stretch that Smart Bar Handling looks for. 1 bar: only a single odd bar between bars of the same length, such as one bar of 3/4 or 5/4 in a song in 4/4. 2 bars: also two odd bars in a row, such as two bars of 7/4, between bars of the same length. Each odd bar must still be a whole number of the main bar's beats. Three bars or more are always handled by Larger Bar Handling. Takes effect from the next song."), SmartBarStretch);
 
             var reduced = _category.CreateEntry("ReducedFrequency", "off");
             if (reduced.Value != "off" && reduced.Value != "light" && reduced.Value != "medium" && reduced.Value != "heavy") reduced.Value = "off";
@@ -364,6 +372,7 @@ namespace YargAccess
             Disable("BeatTickSound", () => BeatTicks.Value ? null : Loc.T("Beat Ticks is off"));
             Disable("LargerBars", () => hearOnly() ?? (CueLead.IsBar(false) || CueLead.IsBar(true) ? null : Loc.T("needs a Bar Look-ahead")));
             Disable("SmartBarMode", () => hearOnly() ?? (CueLead.IsBar(false) || CueLead.IsBar(true) ? null : Loc.T("needs a Bar Look-ahead")));
+            Disable("SmartBarStretch", () => hearOnly() ?? (CueLead.IsBar(false) || CueLead.IsBar(true) ? (SmartBarMode.Value == "off" ? Loc.T("Smart Bar Handling is off") : null) : Loc.T("needs a Bar Look-ahead")));
             Disable("HitBarCue", hearOnly);
             Disable("DrumHitBar", hearOnly);
             Disable("DrumHitBarCue", hearOnly);

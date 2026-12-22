@@ -388,6 +388,8 @@ namespace YargAccess
         public bool ClipLargerBars { get { return Str("LargerBars") == "clip"; } }
         // Smart Bar Handling: "off", "strict" or "broad".
         public string SmartBarMode { get { var v = Str("SmartBarMode"); return v == "strict" || v == "broad" ? v : "off"; } }
+        // Smart Bar Stretch: the most bars in one stretch Smart Bar Handling looks for, 1 or 2.
+        public int SmartBarStretch { get { return Str("SmartBarStretch") == "2" ? 2 : 1; } }
         public bool NoHolds { get { return Bool("NoHolds"); } }
         public int NoSimultaneousMode { get { string v = Str("NoSimultaneous"); return v == "high" ? 1 : v == "low" ? 2 : 0; } }
         public int ReducedFrequencyLevel { get { string v = Str("ReducedFrequency"); return v == "light" ? 1 : v == "medium" ? 2 : v == "heavy" ? 3 : 0; } }

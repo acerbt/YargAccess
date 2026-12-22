@@ -1,5 +1,9 @@
 # Changelog
 
+12/22/2026 (next build, branch smart-bar-stretch):
+
+- New: Smart Bar Stretch, a setting next to Smart Bar Handling, 1 bar or 2 bars, 1 bar at first. At 1 bar Smart Bar Handling finds only a single odd bar between bars of the same length, as before. At 2 bars it also finds two odd bars in a row, such as two bars of 7/4 in a song in 4/4, and the sounds in them and just after them keep the main bar's look-ahead. Each odd bar must still be a whole number of the main bar's beats. Three bars or more are still handled by Larger Bar Handling. It is a preset setting, 1 bar in Original YargAccess. A replay of a Clip run saved at 2 bars is analysed at 2 bars.
+
 12/20/2026 (0.1.11.2, the build from the acerbt/YargAccess fork):
 
 - New: Smart Bar Handling, a setting for a Bar Look-ahead, Broad at first. It does not squeeze or clip the sounds around a single odd bar in a steady song, such as one bar of 3/4 or 5/4 among bars of 4/4: the sounds in that bar and in the bars just after it play one main bar ahead, keeping their spacing, so every note keeps its sound, in order, and no notes are taken out with Clip. Strict applies it only when the odd bar has the same denominator as the bars around it; Broad also when its time signature can be written with that denominator without a fraction (6/8 in 4/4 counts as 3/4; 7/8 and 15/16 do not). It applies only to a single bar: two bars or more in the new time signature are handled by Larger Bar Handling, as before. It is a preset setting, Off in Original YargAccess. A replay of a Clip run saved before this setting existed is analysed as it was then.
