@@ -2129,5 +2129,13 @@
   "half": "2분",
   "quarter": "4분",
   "whole": "온",
-  "{0} triplet": "{0} 셋잇단"
+  "{0} triplet": "{0} 셋잇단",
+  "Announce Time Signatures is off": "박자 안내가 꺼져 있습니다",
+  "Brief": "간단히",
+  "How a change of time signature is said. Full says, for example, \"7 4 time next bar\" or \"7 4 time in 2 bars\". Brief says \"7 4 next\" or \"7 4 in 2\". Needs Announce Time Signatures.": "박자 변화를 말하는 방식입니다. 전체는 예를 들어 \"7 4 박자 다음 마디\" 또는 \"7 4 박자 2마디 후\"라고 말하고, 간단히는 \"7 4 다음\" 또는 \"7 4 2 후\"라고 말합니다. 박자 안내가 필요합니다.",
+  "Look-ahead Change Chime": "선행 변화 차임",
+  "Plays two short notes when the song is about to change time signature so that a Bar Look-ahead gets longer or shorter: rising for longer, falling for shorter. It comes where the announcement does, a bar or more before the change, and does not need speech. Needs a Bar Look-ahead.": "곡의 박자가 바뀌어 마디 선행이 길어지거나 짧아질 때 짧은 두 음을 냅니다. 길어지면 올라가고 짧아지면 내려갑니다. 안내와 같은 시점인 변화 한 마디 이상 앞에서 나며 음성이 필요 없습니다. 마디 선행이 필요합니다.",
+  "Time Signature Announcements": "박자 안내 방식",
+  "{0} {1} in {2}": "{0} {1} {2} 후",
+  "{0} {1} next": "{0} {1} 다음"
 }

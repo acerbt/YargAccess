@@ -470,6 +470,8 @@ namespace YargAccess
         // Speech During Songs: "all", "important" or "off".
         public string InSongSpeech { get { return SpeaksInSong ? Str("InSongSpeech") : "off"; } }
         public bool TimeSignatureSpeech { get { return SpeaksInSong && Bool("TimeSignatureSpeech"); } }
+        public bool TimeSigBrief { get { return Str("TimeSigStyle") == "brief"; } }
+        public bool LookAheadChime { get { return AudioOn && Bool("LookAheadChime"); } }
         public bool StageEventSpeech { get { return SpeaksInSong && Bool("StageEventSpeech"); } }
 
         // Visible Cues has no speech in a song, unless the profile asks for it and it is the only player.

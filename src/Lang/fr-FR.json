@@ -2129,5 +2129,13 @@
   "half": "blanche",
   "quarter": "noire",
   "whole": "ronde",
-  "{0} triplet": "{0} en triolet"
+  "{0} triplet": "{0} en triolet",
+  "Announce Time Signatures is off": "Annonce des signatures rythmiques désactivée",
+  "Brief": "Bref",
+  "How a change of time signature is said. Full says, for example, \"7 4 time next bar\" or \"7 4 time in 2 bars\". Brief says \"7 4 next\" or \"7 4 in 2\". Needs Announce Time Signatures.": "Comment un changement de signature rythmique est dit. Complet dit, par exemple, « 7 4 mesure suivante » ou « 7 4 dans 2 mesures ». Bref dit « 7 4 suivante » ou « 7 4 dans 2 ». Nécessite Annoncer les signatures rythmiques.",
+  "Look-ahead Change Chime": "Carillon de changement d'anticipation",
+  "Plays two short notes when the song is about to change time signature so that a Bar Look-ahead gets longer or shorter: rising for longer, falling for shorter. It comes where the announcement does, a bar or more before the change, and does not need speech. Needs a Bar Look-ahead.": "Joue deux notes courtes quand le morceau va changer de signature rythmique de façon qu'une anticipation par mesures s'allonge ou se raccourcisse : montantes si plus long, descendantes si plus court. Il joue où l'annonce, une mesure ou plus avant le changement, sans avoir besoin de la voix. Nécessite une anticipation par mesures.",
+  "Time Signature Announcements": "Annonces de signature rythmique",
+  "{0} {1} in {2}": "{0} {1} dans {2}",
+  "{0} {1} next": "{0} {1} suivante"
 }

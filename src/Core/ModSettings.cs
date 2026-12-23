@@ -116,6 +116,8 @@ namespace YargAccess
 
         public static NamedDropdown LeadInClick { get; private set; }
         public static ToggleSetting TimeSignatureSpeech { get; private set; }
+        public static NamedDropdown TimeSigStyle { get; private set; }
+        public static ToggleSetting LookAheadChime { get; private set; }
         public static ToggleSetting StageEventSpeech { get; private set; }
         public static ToggleSetting PitchGuide { get; private set; }
         public static ToggleSetting PitchFeedback { get; private set; }
@@ -378,6 +380,8 @@ namespace YargAccess
             Disable("TimeSigSource", () => BeatTicks.Value ? null : Loc.T("Beat Ticks is off"));
             Disable("LargerBars", () => hearOnly() ?? (CueLead.IsBar(false) || CueLead.IsBar(true) ? null : Loc.T("needs a Bar Look-ahead")));
             Disable("SmartBarMode", () => hearOnly() ?? (CueLead.IsBar(false) || CueLead.IsBar(true) ? null : Loc.T("needs a Bar Look-ahead")));
+            Disable("TimeSigStyle", () => TimeSignatureSpeech.Value ? null : Loc.T("Announce Time Signatures is off"));
+            Disable("LookAheadChime", () => hearOnly() ?? (CueLead.IsBar(false) || CueLead.IsBar(true) ? null : Loc.T("needs a Bar Look-ahead")));
             Disable("BarLineSource", () => hearOnly() ?? (CueLead.IsBar(false) || CueLead.IsBar(true) ? null : Loc.T("needs a Bar Look-ahead")));
             Disable("HitBarCue", hearOnly);
             Disable("DrumHitBar", hearOnly);
@@ -481,6 +485,19 @@ namespace YargAccess
             TimeSignatureSpeech = new ToggleSetting(tsig.Value, v => { tsig.Value = v; Save(); });
             Register("TimeSignatureSpeech", Loc.T("Announce Time Signatures"),
                 Loc.T("A bar before the song changes time signature, says the new one, for example \"7 4 time next bar\". Not said when Speech During Songs is Off."), TimeSignatureSpeech);
+
+            var tsStyle = _category.CreateEntry("TimeSigStyle", "full");
+            if (tsStyle.Value != "full" && tsStyle.Value != "brief") tsStyle.Value = "full";
+            TimeSigStyle = new NamedDropdown(tsStyle.Value, v => { tsStyle.Value = v; Save(); });
+            TimeSigStyle.Add("full", Loc.T("Full"));
+            TimeSigStyle.Add("brief", Loc.T("Brief"));
+            Register("TimeSigStyle", Loc.T("Time Signature Announcements"),
+                Loc.T("How a change of time signature is said. Full says, for example, \"7 4 time next bar\" or \"7 4 time in 2 bars\". Brief says \"7 4 next\" or \"7 4 in 2\". Needs Announce Time Signatures."), TimeSigStyle);
+
+            var chime = _category.CreateEntry("LookAheadChime", false);
+            LookAheadChime = new ToggleSetting(chime.Value, v => { chime.Value = v; Save(); });
+            Register("LookAheadChime", Loc.T("Look-ahead Change Chime"),
+                Loc.T("Plays two short notes when the song is about to change time signature so that a Bar Look-ahead gets longer or shorter: rising for longer, falling for shorter. It comes where the announcement does, a bar or more before the change, and does not need speech. Needs a Bar Look-ahead."), LookAheadChime);
 
             // Speak Stage Events (user, 2026-12-15): off by default, it talks over the note sounds.
             var stage = _category.CreateEntry("StageEventSpeech", false);

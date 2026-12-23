@@ -56,7 +56,7 @@ namespace YargAccess
         {
             // Playing: how the song is played and what the chart is.
             P(SettingGroup.Playing, "PlayStyle", "CallLength", "DuckMusic", "DuckAmount", "LookAhead", "LookAheadCount",
-                "DrumLookAhead", "DrumLookAheadCount", "LargerBars", "SmartBarMode", "BarLineSource", "ReducedFrequency", "NoSimultaneous", "NoHolds");
+                "DrumLookAhead", "DrumLookAheadCount", "LargerBars", "SmartBarMode", "BarLineSource", "LookAheadChime", "ReducedFrequency", "NoSimultaneous", "NoHolds");
 
             // Cue sounds: what the cues are and how they sound.
             P(SettingGroup.CueSounds, "CueKey", "HoldSound", "LoudnessBalance", "MonoCues", "CueRepeats", "CueVolume",
@@ -84,7 +84,7 @@ namespace YargAccess
 
             // Speech: the in-song announcements are in a preset but a player's own values apply only with SAPI
             // multi-out speech; reading and announcing in menus is machine-wide.
-            P(SettingGroup.Speech, "InSongSpeech", "TimeSignatureSpeech", "StageEventSpeech", "InGameSpeechMode", "InGameVoiceFollowsMenu", "SapiVoice", "SapiRate",
+            P(SettingGroup.Speech, "InSongSpeech", "TimeSignatureSpeech", "TimeSigStyle", "StageEventSpeech", "InGameSpeechMode", "InGameVoiceFollowsMenu", "SapiVoice", "SapiRate",
                 "SapiPitch", "SapiVolume", "VisibleCuesSpeech");
             // How the menus are spoken: for the whole machine, not a preset.
             M(SettingGroup.Speech, "MenuSpeechMode", "MenuSapiVoice", "MenuSapiRate", "MenuSapiPitch", "MenuSapiVolume");
