@@ -110,8 +110,44 @@ namespace YargAccess
             return a > b ? 1 : a < b ? -1 : 0;
         }
 
+        // A song with beat edits (the beat editor): the changes are where the edited bars change their number of beats, which is
+        // what sets the length of a Bar Look-ahead, said with the chart's bottom number. A bar of 3 beats after 4, "3 4".
+        static List<Change> PlanGrid(SyncTrack sync, BeatGrid.Bars g)
+        {
+            var list = new List<Change>();
+            for (int k = 1; k < g.Starts.Count && k < g.Counts.Count; k++)
+            {
+                if (g.Counts[k] == g.Counts[k - 1]) continue;
+                int idx = k - 1, bars = 1;
+                while (g.Starts[k] - g.Starts[idx] < Lead && idx > 0 && g.Counts[idx - 1] == g.Counts[k - 1] && (list.Count == 0 || g.Starts[idx - 1] > list[list.Count - 1].At)) { idx--; bars++; }
+                list.Add(new Change { At = g.Starts[idx], Numerator = (uint) g.Counts[k], Denominator = DenAt(sync, g.Starts[k]), Bars = bars,
+                    Dir = g.Counts[k] > g.Counts[k - 1] ? 1 : -1 });
+            }
+            list.Sort((a, b) => a.At.CompareTo(b.At));
+            return list;
+        }
+
+        static uint DenAt(SyncTrack sync, double time)
+        {
+            try
+            {
+                uint tick = CueLead.TickAt(sync, time);
+                uint den = 4;
+                var ts = sync.TimeSignatures;
+                for (int n = 0; ts != null && n < ts.Count; n++)
+                {
+                    if (ts[n].Tick > tick) break;
+                    if (ts[n].Denominator != 0) den = ts[n].Denominator;
+                }
+                return den;
+            }
+            catch { return 4; }
+        }
+
         static List<Change> Plan(SyncTrack sync)
         {
+            var edited = BeatGrid.BarsFor(sync);
+            if (edited != null && edited.Starts.Count > 1) return PlanGrid(sync, edited);
             var list = new List<Change>();
             var ts = sync.TimeSignatures;
             if (ts == null) return list;

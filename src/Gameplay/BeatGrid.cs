@@ -298,6 +298,7 @@ namespace YargAccess
                 if (g.Count < 2) return;
                 _grid = g;
                 _bars = MakeBars(g);
+                MelonLoader.MelonLogger.Msg("Beat edits: using " + g.Count + " edited markers (" + _bars.Starts.Count + " bars) for this song.");
             }
             catch (Exception ex) { ModLog.Warn("BeatGrid.Load", ex); _grid = null; _bars = null; }
         }
