@@ -399,9 +399,31 @@ namespace YargAccess
         // The tick of every bar line from before the first note to `extra` bars past the last tick: the
         // chart's measure lines, else bars worked out from its time signatures, and past the end the last
         // bar's length repeated.
+        static SyncTrack _editedLogged;
+
         internal static List<uint> BarTicks(SyncTrack sync, uint first, uint last, int extra)
         {
             var bars = new List<uint>();
+            try
+            {
+                // A song with beat edits (the beat editor) has its own bars: they are used here, so a phrase of bars is cut where the
+                // edited bars are, the same ones the Bar Look-ahead uses.
+                var edited = BeatGrid.BarsFor(sync);
+                if (edited != null && edited.Starts.Count > 1)
+                {
+                    foreach (double s in edited.Starts)
+                    {
+                        uint tk = CueLead.TickAt(sync, s);
+                        if (bars.Count == 0 || tk > bars[bars.Count - 1]) bars.Add(tk);
+                    }
+                    if (!ReferenceEquals(sync, _editedLogged))
+                    {
+                        _editedLogged = sync;
+                        MelonLoader.MelonLogger.Msg("Bars: using the beat edits' " + bars.Count + " bars for this song.");
+                    }
+                }
+            }
+            catch { bars.Clear(); }
             try
             {
                 // Time signatures first: the bar lines are left unread (they come back below when the chart has no time signatures).
@@ -410,6 +432,7 @@ namespace YargAccess
                 int cut = bySignature ? 0 : BeatGrid.GeneratedFrom(sync), at = 0;
                 foreach (var b in sync.Beatlines)
                 {
+                    if (bars.Count >= 2) break; // the beat edits' bars are already here
                     if (cut >= 0 && at++ >= cut) break;
                     if (b.Type == BeatlineType.Measure && (bars.Count == 0 || b.Tick > bars[bars.Count - 1])) bars.Add(b.Tick);
                 }
