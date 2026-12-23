@@ -353,6 +353,9 @@ namespace YargAccess
             uint last = 0;
             for (int i = 0; i < n; i++) last = Math.Max(last, Math.Max(ticks[i], ends[i]));
             var bars = BarTicks(sync, n > 0 ? ticks[0] : 0, last, 2 * size + 2);
+            // A song with beat edits places the call by beats inside the edited bars, not by ticks: the chart's tempo map is what is
+            // wrong in such a song, and the same ticks into an earlier bar can be half the time (a call cued in double time).
+            var eg = BeatGrid.BarsFor(sync);
             int minAnswer = size;
             int k = 0;
             while (k < n)
@@ -371,7 +374,9 @@ namespace YargAccess
                 {
                     if (fixedNotes[j]) continue;
                     // A shorter listen bar (a time signature change) can't hold this note's call: taken out.
-                    if (ticks[j] - shift >= start) continue;
+                    double ct;
+                    if (EditedCall(eg, sync, ticks[j], size, out ct)) { if (double.IsNaN(ct)) continue; }
+                    else if (ticks[j] - shift >= start) continue;
                     members.Add(j);
                     realEnd = Math.Max(realEnd, ends[j]);
                 }
@@ -390,10 +395,38 @@ namespace YargAccess
                     EndTick = realEnd,
                     End = sync.TickToTime(realEnd),
                 };
-                foreach (int m in members) marks[m] = new Mark { Call = sync.TickToTime(ticks[m] - shift), Group = g };
+                foreach (int m in members)
+                {
+                    double ct;
+                    double call = EditedCall(eg, sync, ticks[m], size, out ct) && !double.IsNaN(ct) ? ct : sync.TickToTime(ticks[m] - shift);
+                    marks[m] = new Mark { Call = call, Group = g };
+                }
                 _groups.Add(g);
             }
             return marks;
+        }
+
+        // For a song with beat edits: where a note's call sounds, `size` edited bars earlier at the same beat of the bar (NaN when the
+        // listen bar has fewer beats than the note's place needs, NaN). Before the first edited bar there is no bar to count in: the call
+        // is the same bar's length earlier, whole. False when the song has no edits.
+        static bool EditedCall(BeatGrid.Bars eg, SyncTrack sync, uint tick, int size, out double call)
+        {
+            call = double.NaN;
+            if (eg == null || eg.Starts.Count < 2) return false;
+            double time = sync.TickToTime(tick);
+            int lo = 0, hi = eg.Starts.Count - 2;
+            if (time < eg.Starts[0]) { call = time - size * eg.Len(0); return true; } // before the first bar: as long as the first
+            while (lo < hi)
+            {
+                int mid = (lo + hi + 1) / 2;
+                if (eg.Starts[mid] <= time) lo = mid; else hi = mid - 1;
+            }
+            int i = lo, from = i - size;
+            if (from < 0) { call = time - size * eg.Len(i); return true; }
+            double coord = eg.Coord(i, time);
+            if (coord >= eg.Counts[from] - 0.001) return true; // call stays NaN: taken out
+            call = eg.At(from, coord);
+            return true;
         }
 
         // The tick of every bar line from before the first note to `extra` bars past the last tick: the
