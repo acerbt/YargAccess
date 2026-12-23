@@ -2141,5 +2141,7 @@
   "Listen and Repeat answer mark": "Segno di risposta di Ascolta e ripeti",
   "Listen and Repeat answers on the bar at the cursor, or take that answer mark off": "Ascolta e ripeti risponde sulla battuta del cursore, oppure toglie quel segno di risposta",
   "No bar line at or before the cursor": "Nessuna stanghetta alla posizione del cursore o prima",
-  "R": "R"
+  "R": "R",
+  "Cut Holds at the End of the Answer": "Taglia le note tenute alla fine della risposta",
+  "Listen and Repeat: a held note that runs past the end of your turn is made to end there, so its cue and its hold match and the next pattern starts on time. Off: the hold keeps its whole length, and the next pattern starts after it.": "Ascolta e ripeti: una nota tenuta che supera la fine del tuo turno viene accorciata per finire lì, così segnale e durata coincidono e lo schema successivo parte in tempo. Disattivato: la nota tenuta mantiene tutta la sua durata e lo schema successivo parte dopo."
 }

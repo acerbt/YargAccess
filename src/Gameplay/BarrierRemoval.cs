@@ -236,7 +236,7 @@ namespace YargAccess
         }
 
         // The sustain flags are kept twice, and the second copy is what a restart puts back, so both are cleared.
-        static void ClearSustainFlags(GuitarNote note, bool disjointOnly)
+        internal static void ClearSustainFlags(GuitarNote note, bool disjointOnly)
         {
             var clear = disjointOnly ? GuitarNoteFlags.Disjoint : GuitarNoteFlags.Disjoint | GuitarNoteFlags.ExtendedSustain;
             note.GuitarFlags &= ~clear;

@@ -60,6 +60,7 @@ namespace YargAccess
         public static NamedDropdown PlayStyle { get; private set; }
         public static MelonPreferences_Entry<string> SongModifiersPref { get; private set; }
         public static NamedDropdown CallLengthSetting { get; private set; }
+        public static ToggleSetting CutHolds { get; private set; }
         public static ToggleSetting DuckMusic { get; private set; }
         public static SliderSetting DuckAmount { get; private set; }
         public static NamedDropdown LookAhead { get; private set; }
@@ -286,6 +287,11 @@ namespace YargAccess
             Register("CallLength", Loc.T("Call Length"),
                 Loc.T("Listen and Repeat: how many bars each pattern lasts. A pattern starts on a bar line, and your turn is the same number of bars right after it."), CallLengthSetting);
 
+            var cutHolds = _category.CreateEntry("CutHolds", false);
+            CutHolds = new ToggleSetting(cutHolds.Value, v => { cutHolds.Value = v; Save(); });
+            Register("CutHolds", Loc.T("Cut Holds at the End of the Answer"),
+                Loc.T("Listen and Repeat: a held note that runs past the end of your turn is made to end there, so its cue and its hold match and the next pattern starts on time. Off: the hold keeps its whole length, and the next pattern starts after it."), CutHolds);
+
             var duck = _category.CreateEntry("DuckMusic", false);
             DuckMusic = new ToggleSetting(duck.Value, v => { duck.Value = v; Save(); });
             Register("DuckMusic", Loc.T("Duck Music During Listen"),
@@ -367,6 +373,7 @@ namespace YargAccess
             Func<string> lrOnly = () => ListenAndRepeat ? null : Loc.T("only for Listen and Repeat");
             Func<string> hearOnly = () => ListenAndRepeat ? Loc.T("only for Play What You Hear") : PlayStyle != null && PlayStyle.Value == "visible" ? Loc.T("not used with Visible Cues") : null;
             Disable("CallLength", lrOnly);
+            Disable("CutHolds", lrOnly);
             Disable("DuckMusic", lrOnly);
             Disable("DuckAmount", () => lrOnly() ?? (DuckMusic.Value ? null : Loc.T("Duck Music During Listen is off")));
             Disable("LookAhead", hearOnly);

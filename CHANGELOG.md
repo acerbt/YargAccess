@@ -2,6 +2,8 @@
 
 12/22/2026 (next build, branch beat-editor):
 
+- New (branch lr-cut-holds): Cut Holds at the End of the Answer, a Listen and Repeat setting, off at first. A held note that runs past the end of your turn is made to end there (a sixteenth of a beat before the next bar), and so are drum rolls, swells and glissandos that start in your turn. The cue then matches the hold, and the next pattern can start on time instead of after the hold, so an answer mark on a bar that follows a hold works. Off keeps the whole hold. The log says how many were cut.
+
 - New (branch lr-reset-points): answer marks for Listen and Repeat. In the Beat editor, R puts a mark on the bar at the cursor (R again takes it off), and Control S saves it with the song's edits (as a reset line in YargAccessBeats.txt). Listen and Repeat then answers on the marked bar and on every second bar after it (every 2 times Call Length bars for longer calls), so you choose which bars of a section you play. An answer that would run into the listen before a mark gives way to it, and the notes in between are taken out. Marks work on songs with no beat edits too. The log says "ListenRepeat: using N answer marks from the beat edits."
 
 - New (branch lr-edited-bars): Listen and Repeat, and anything else that reads the song's bars, uses a song's beat edits when it has them, so a phrase of bars is cut at the edited bars. In such a song the call of a Listen and Repeat group is placed by beats inside the edited bars, not by ticks, so a chart whose tempo map is wrong (Twist and Shout's opening) no longer has its pickup called in double time. The log says Bars: using the beat edits' N bars for this song. Untested: this was written without being able to build it.

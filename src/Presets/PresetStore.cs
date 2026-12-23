@@ -66,7 +66,7 @@ namespace YargAccess
 
         static readonly KeyValuePair<string, string>[] OriginalValues =
         {
-            P("PlayStyle", "hear"), P("CallLength", "2"), P("DuckMusic", "false"), P("DuckAmount", "50"),
+            P("PlayStyle", "hear"), P("CallLength", "2"), P("CutHolds", "false"), P("DuckMusic", "false"), P("DuckAmount", "50"),
             P("LookAhead", "300"), P("LookAheadCount", "1"), P("DrumLookAhead", "200"), P("DrumLookAheadCount", "1"),
             P("LargerBars", "compress"), P("SmartBarMode", "off"), P("BarLineSource", "lines"), P("ReducedFrequency", "off"), P("NoSimultaneous", "off"), P("NoHolds", "false"),
             P("CueKey", "fixed"), P("HoldSound", "noise"), P("LoudnessBalance", "off"), P("MonoCues", "false"),

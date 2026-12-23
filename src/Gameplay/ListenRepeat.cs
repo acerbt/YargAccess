@@ -17,6 +17,8 @@ namespace YargAccess
         public class Group
         {
             public uint CallStartTick, StartTick, EndTick;
+            // The end of the answer's bars (where the next bar after it starts), for Cut Holds at the End of the Answer.
+            public uint WindowEnd;
             public double CallStart, CallEnd, Start, End;
             // The profile whose part this group belongs to (the swells play for one listener only).
             public object Owner;
@@ -275,7 +277,9 @@ namespace YargAccess
                 fixedNotes[i] = notes[i].IsBigRockEnding;
             }
             int g0 = _groups.Count;
+            _cutHolds = AccessSettings.For(profile).CutHolds;
             var marks = Plan(ticks, ends, times, fixedNotes, sync, size);
+            int shortened = _cutHolds ? CutHolds(notes, marks, sync) + CutLanes(track, marks, sync) : 0;
             var keep = new bool[n];
             for (int i = 0; i < n; i++)
             {
@@ -286,8 +290,71 @@ namespace YargAccess
             Remove(track, keep);
             int lost = DropEmptyStarPower(track);
             MelonLogger.Msg("ListenRepeat: " + track.Instrument + " " + track.Difficulty + ", " + (_groups.Count - g0) + " groups of " + SizeText(size) + " bars"
-                + ", " + track.Notes.Count + " of " + n + " notes kept" + (lost > 0 ? ", " + lost + " star power phrases left with no notes taken out" : ""));
+                + ", " + track.Notes.Count + " of " + n + " notes kept" + (shortened > 0 ? ", " + shortened + " holds cut to the end of the answer" : "") + (lost > 0 ? ", " + lost + " star power phrases left with no notes taken out" : ""));
             return _groups.Count > g0;
+        }
+
+        // Cut Holds at the End of the Answer: each kept note's hold ends a sixteenth of a beat before the end of its answer, or it is a
+        // plain note when that leaves under a thirty-second. Returns how many holds were cut.
+        static int CutHolds<TNote>(List<TNote> notes, Mark[] marks, SyncTrack sync) where TNote : Note<TNote>
+        {
+            int cut = 0;
+            uint res = sync.Resolution > 0 ? sync.Resolution : 480;
+            for (int i = 0; i < notes.Count; i++)
+            {
+                if (marks[i] == null || marks[i].Group.WindowEnd == 0) continue;
+                uint stop = marks[i].Group.WindowEnd > res / 4 ? marks[i].Group.WindowEnd - res / 4 : marks[i].Group.WindowEnd;
+                bool did = false;
+                foreach (var c in notes[i].AllNotes)
+                {
+                    if (c.TickEnd <= stop) continue;
+                    if (stop > c.Tick + res / 8)
+                    {
+                        c.TickLength = stop - c.Tick;
+                        c.TimeLength = sync.TickToTime(stop) - c.Time;
+                    }
+                    else
+                    {
+                        c.TickLength = 0;
+                        c.TimeLength = 0;
+                        var g = c as GuitarNote;
+                        if (g != null) BarrierRemoval.ClearSustainFlags(g, false);
+                    }
+                    did = true;
+                }
+                if (did) cut++;
+            }
+            return cut;
+        }
+
+        // The same for drum rolls, swells and glissandos, which are phrases of the track: one that starts in an answer and runs past
+        // the end of it ends there. Returns how many were cut.
+        static int CutLanes<TNote>(InstrumentDifficulty<TNote> track, Mark[] marks, SyncTrack sync) where TNote : Note<TNote>
+        {
+            var windows = new List<Group>();
+            foreach (var m in marks) if (m != null && !windows.Contains(m.Group)) windows.Add(m.Group);
+            if (windows.Count == 0) return 0;
+            uint res = sync.Resolution > 0 ? sync.Resolution : 480;
+            int cut = 0;
+            foreach (var ph in track.Phrases)
+            {
+                string type = ph.Type.ToString();
+                if (type.IndexOf("Tremolo", StringComparison.OrdinalIgnoreCase) < 0 && type.IndexOf("Trill", StringComparison.OrdinalIgnoreCase) < 0
+                    && type.IndexOf("Gliss", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                foreach (var g in windows)
+                {
+                    if (ph.Tick < g.StartTick || ph.Tick >= g.WindowEnd) continue;
+                    uint stop = g.WindowEnd > res / 4 ? g.WindowEnd - res / 4 : g.WindowEnd;
+                    if (ph.Tick + ph.TickLength > stop && stop > ph.Tick)
+                    {
+                        ph.TickLength = stop - ph.Tick;
+                        ph.TimeLength = sync.TickToTime(stop) - ph.Time;
+                        cut++;
+                    }
+                    break;
+                }
+            }
+            return cut;
         }
 
         // Vocals: only the percussion notes, which are played like drums. Sung and spoken notes stay.
@@ -346,6 +413,8 @@ namespace YargAccess
         // in the listen bars are taken out. Then the next listen starts after the answer. A rest of a
         // whole window or more starts the next listen where the notes come back.
         // Fixed notes (big rock endings) are never grouped or taken out.
+        static bool _cutHolds;
+
         static Mark[] PlanBars(uint[] ticks, uint[] ends, bool[] fixedNotes, SyncTrack sync, int size)
         {
             int n = ticks.Length;
@@ -380,7 +449,8 @@ namespace YargAccess
                     if (EditedCall(eg, sync, ticks[j], size, out ct)) { if (double.IsNaN(ct)) continue; }
                     else if (ticks[j] - shift >= start) continue;
                     members.Add(j);
-                    realEnd = Math.Max(realEnd, ends[j]);
+                    // Cut Holds at the End of the Answer: a hold is made to end with the answer, so it does not push the next listen on.
+                    if (!_cutHolds) realEnd = Math.Max(realEnd, ends[j]);
                 }
                 // The next listen starts on the first bar line after the answer, or after a held note that
                 // runs past it.
@@ -396,6 +466,7 @@ namespace YargAccess
                     Start = sync.TickToTime(start),
                     EndTick = realEnd,
                     End = sync.TickToTime(realEnd),
+                    WindowEnd = end,
                 };
                 foreach (int m in members)
                 {

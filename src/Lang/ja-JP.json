@@ -2141,5 +2141,7 @@
   "Listen and Repeat answer mark": "聞いて繰り返すの応答マーク",
   "Listen and Repeat answers on the bar at the cursor, or take that answer mark off": "聞いて繰り返すがカーソルの小節で応答する、またはその応答マークを外す",
   "No bar line at or before the cursor": "カーソル位置かその前に小節線がありません",
-  "R": "R"
+  "R": "R",
+  "Cut Holds at the End of the Answer": "応答の終わりでロングノートを切る",
+  "Listen and Repeat: a held note that runs past the end of your turn is made to end there, so its cue and its hold match and the next pattern starts on time. Off: the hold keeps its whole length, and the next pattern starts after it.": "聞いて繰り返す：自分の番の終わりを越えるロングノートをそこで終わるように短くし、合図と長さを一致させて次のパターンが予定どおり始まるようにします。オフ：ロングノートは全長のままで、次のパターンはその後に始まります。"
 }

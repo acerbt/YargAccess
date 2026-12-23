@@ -2141,5 +2141,7 @@
   "Listen and Repeat answer mark": "듣고 따라하기 응답 표시",
   "Listen and Repeat answers on the bar at the cursor, or take that answer mark off": "듣고 따라하기가 커서 위치의 마디에서 응답하게 하거나 그 응답 표시를 지웁니다",
   "No bar line at or before the cursor": "커서 위치나 그 앞에 마디선이 없습니다",
-  "R": "R"
+  "R": "R",
+  "Cut Holds at the End of the Answer": "응답이 끝날 때 길게 누르는 음 자르기",
+  "Listen and Repeat: a held note that runs past the end of your turn is made to end there, so its cue and its hold match and the next pattern starts on time. Off: the hold keeps its whole length, and the next pattern starts after it.": "듣고 따라하기: 내 차례의 끝을 넘어가는 길게 누르는 음을 그 끝에서 끝나도록 줄여, 신호와 길이가 맞고 다음 패턴이 제때 시작되게 합니다. 끄면 음이 원래 길이를 유지하고 다음 패턴은 그 뒤에 시작됩니다."
 }

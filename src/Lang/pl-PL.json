@@ -2141,5 +2141,7 @@
   "Listen and Repeat answer mark": "Znacznik odpowiedzi Słuchaj i powtarzaj",
   "Listen and Repeat answers on the bar at the cursor, or take that answer mark off": "Słuchaj i powtarzaj odpowiada w takcie z kursorem albo zdejmuje ten znacznik odpowiedzi",
   "No bar line at or before the cursor": "Brak kreski taktowej na kursorze ani przed nim",
-  "R": "R"
+  "R": "R",
+  "Cut Holds at the End of the Answer": "Skracaj długie nuty na końcu odpowiedzi",
+  "Listen and Repeat: a held note that runs past the end of your turn is made to end there, so its cue and its hold match and the next pattern starts on time. Off: the hold keeps its whole length, and the next pattern starts after it.": "Słuchaj i powtarzaj: długa nuta, która wykracza poza koniec twojej tury, jest skracana, by kończyć się tam, więc jej sygnał i trzymanie się zgadzają, a następny wzór zaczyna się na czas. Wyłączone: nuta zachowuje pełną długość, a następny wzór zaczyna się po niej."
 }

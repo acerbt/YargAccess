@@ -378,6 +378,7 @@ namespace YargAccess
             }
         }
         public int CallLength { get { int n = Int("CallLength", 2); return n > 0 ? n : 2; } }
+        public bool CutHolds { get { return Bool("CutHolds"); } }
         public bool DuckMusic { get { return Bool("DuckMusic"); } }
         public float DuckAmount { get { return Float("DuckAmount"); } }
 

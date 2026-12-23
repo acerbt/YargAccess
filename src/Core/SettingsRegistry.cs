@@ -55,7 +55,7 @@ namespace YargAccess
         static SettingsRegistry()
         {
             // Playing: how the song is played and what the chart is.
-            P(SettingGroup.Playing, "PlayStyle", "CallLength", "DuckMusic", "DuckAmount", "LookAhead", "LookAheadCount",
+            P(SettingGroup.Playing, "PlayStyle", "CallLength", "CutHolds", "DuckMusic", "DuckAmount", "LookAhead", "LookAheadCount",
                 "DrumLookAhead", "DrumLookAheadCount", "LargerBars", "SmartBarMode", "BarLineSource", "ReducedFrequency", "NoSimultaneous", "NoHolds");
 
             // Cue sounds: what the cues are and how they sound.
