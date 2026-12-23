@@ -18,7 +18,7 @@ namespace YargAccess
         {
             public uint CallStartTick, StartTick, EndTick;
             // The end of the answer's bars (where the next bar after it starts), for Cut Holds at the End of the Answer.
-            public uint WindowEnd;
+            public uint WindowEnd, NextTick;
             public double CallStart, CallEnd, Start, End;
             // The profile whose part this group belongs to (the swells play for one listener only).
             public object Owner;
@@ -277,9 +277,9 @@ namespace YargAccess
                 fixedNotes[i] = notes[i].IsBigRockEnding;
             }
             int g0 = _groups.Count;
-            _cutHolds = AccessSettings.For(profile).CutHolds;
+            _cutMode = AccessSettings.For(profile).CutHolds;
             var marks = Plan(ticks, ends, times, fixedNotes, sync, size);
-            int shortened = _cutHolds ? CutHolds(notes, marks, sync) + CutLanes(track, marks, sync) : 0;
+            int shortened = _cutMode != "off" ? CutHolds(notes, marks, sync) + CutLanes(track, marks, sync) : 0;
             var keep = new bool[n];
             for (int i = 0; i < n; i++)
             {
@@ -308,6 +308,8 @@ namespace YargAccess
                 foreach (var c in notes[i].AllNotes)
                 {
                     if (c.TickEnd <= stop) continue;
+                    var gp = marks[i].Group;
+                    if (!CutNeeded(_cutMode, gp.NextTick, gp.StartTick, gp.WindowEnd, c.TickEnd)) continue;
                     if (stop > c.Tick + res / 8)
                     {
                         c.TickLength = stop - c.Tick;
@@ -345,7 +347,7 @@ namespace YargAccess
                 {
                     if (ph.Tick < g.StartTick || ph.Tick >= g.WindowEnd) continue;
                     uint stop = g.WindowEnd > res / 4 ? g.WindowEnd - res / 4 : g.WindowEnd;
-                    if (ph.Tick + ph.TickLength > stop && stop > ph.Tick)
+                    if (ph.Tick + ph.TickLength > stop && stop > ph.Tick && CutNeeded(_cutMode, g.NextTick, g.StartTick, g.WindowEnd, ph.Tick + ph.TickLength))
                     {
                         ph.TickLength = stop - ph.Tick;
                         ph.TimeLength = sync.TickToTime(stop) - ph.Time;
@@ -413,7 +415,16 @@ namespace YargAccess
         // in the listen bars are taken out. Then the next listen starts after the answer. A rest of a
         // whole window or more starts the next listen where the notes come back.
         // Fixed notes (big rock endings) are never grouped or taken out.
-        static bool _cutHolds;
+        static string _cutMode = "off";
+
+        // Whether a hold that ends at `tickEnd`, past the end of the answer of group `g`, is cut: always in Always; in When Something Is Cued
+        // when the next pattern's listen (one answer earlier than its first note) would start before the hold ends.
+        static bool CutNeeded(string mode, uint nextTick, uint start, uint windowEnd, uint tickEnd)
+        {
+            if (mode == "always") return true;
+            if (mode != "smart" || nextTick == uint.MaxValue) return false;
+            return (long) nextTick < (long) tickEnd + (windowEnd - start);
+        }
 
         static Mark[] PlanBars(uint[] ticks, uint[] ends, bool[] fixedNotes, SyncTrack sync, int size)
         {
@@ -436,6 +447,9 @@ namespace YargAccess
                 if (s + size >= bars.Count) break;
                 uint callStart = bars[s - size], start = bars[s], end = bars[s + size];
                 uint shift = start - callStart;
+                // The first note after this answer, for When Something Is Cued.
+                uint nextTick = uint.MaxValue;
+                for (int x = k; x < n; x++) if (ticks[x] >= end && !fixedNotes[x]) { nextTick = ticks[x]; break; }
                 // Notes before the answer fall in the listen bars: taken out.
                 int j = k;
                 while (j < n && ticks[j] < start) j++;
@@ -450,7 +464,7 @@ namespace YargAccess
                     else if (ticks[j] - shift >= start) continue;
                     members.Add(j);
                     // Cut Holds at the End of the Answer: a hold is made to end with the answer, so it does not push the next listen on.
-                    if (!_cutHolds) realEnd = Math.Max(realEnd, ends[j]);
+                    if (!CutNeeded(_cutMode, nextTick, start, end, ends[j])) realEnd = Math.Max(realEnd, ends[j]);
                 }
                 // The next listen starts on the first bar line after the answer, or after a held note that
                 // runs past it.
@@ -467,6 +481,7 @@ namespace YargAccess
                     EndTick = realEnd,
                     End = sync.TickToTime(realEnd),
                     WindowEnd = end,
+                    NextTick = nextTick,
                 };
                 foreach (int m in members)
                 {

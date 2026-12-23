@@ -60,7 +60,7 @@ namespace YargAccess
         public static NamedDropdown PlayStyle { get; private set; }
         public static MelonPreferences_Entry<string> SongModifiersPref { get; private set; }
         public static NamedDropdown CallLengthSetting { get; private set; }
-        public static ToggleSetting CutHolds { get; private set; }
+        public static NamedDropdown CutHolds { get; private set; }
         public static ToggleSetting DuckMusic { get; private set; }
         public static SliderSetting DuckAmount { get; private set; }
         public static NamedDropdown LookAhead { get; private set; }
@@ -287,10 +287,14 @@ namespace YargAccess
             Register("CallLength", Loc.T("Call Length"),
                 Loc.T("Listen and Repeat: how many bars each pattern lasts. A pattern starts on a bar line, and your turn is the same number of bars right after it."), CallLengthSetting);
 
-            var cutHolds = _category.CreateEntry("CutHolds", false);
-            CutHolds = new ToggleSetting(cutHolds.Value, v => { cutHolds.Value = v; Save(); });
+            var cutHolds = _category.CreateEntry("CutHolds", "off");
+            if (cutHolds.Value != "off" && cutHolds.Value != "smart" && cutHolds.Value != "always") cutHolds.Value = "off";
+            CutHolds = new NamedDropdown(cutHolds.Value, v => { cutHolds.Value = v; Save(); });
+            CutHolds.Add("off", Loc.T("Off"));
+            CutHolds.Add("smart", Loc.T("When Something Is Cued"));
+            CutHolds.Add("always", Loc.T("Always"));
             Register("CutHolds", Loc.T("Cut Holds at the End of the Answer"),
-                Loc.T("Listen and Repeat: a held note that runs past the end of your turn is made to end there, so its cue and its hold match and the next pattern starts on time. Off: the hold keeps its whole length, and the next pattern starts after it."), CutHolds);
+                Loc.T("Listen and Repeat: a held note, drum roll, swell or glissando that runs past the end of your turn is made to end there, so its cue and its hold match and the next pattern starts on time. Off: it keeps its whole length, and the next pattern starts after it. When Something Is Cued: only when the next pattern would start while it is still held; a long hold with nothing after it is left alone. Always: every one."), CutHolds);
 
             var duck = _category.CreateEntry("DuckMusic", false);
             DuckMusic = new ToggleSetting(duck.Value, v => { duck.Value = v; Save(); });

@@ -14,7 +14,7 @@ namespace YargAccess
     {
         static readonly Dictionary<string, string> _defaults = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            { "PlayStyle", "hear" }, { "CallLength", "2" }, { "CutHolds", "false" }, { "DuckMusic", "false" }, { "DuckAmount", "50" },
+            { "PlayStyle", "hear" }, { "CallLength", "2" }, { "CutHolds", "off" }, { "DuckMusic", "false" }, { "DuckAmount", "50" },
             { "LookAhead", "300" }, { "LookAheadCount", "1" }, { "DrumLookAhead", "200" }, { "DrumLookAheadCount", "1" },
             { "LargerBars", "compress" }, { "SmartBarMode", "broad" }, { "BarLineSource", "auto" }, { "ReducedFrequency", "off" }, { "NoSimultaneous", "off" }, { "NoHolds", "false" },
             { "CueKey", "fixed" }, { "HoldSound", "noise" }, { "LoudnessBalance", "off" }, { "MonoCues", "false" },
