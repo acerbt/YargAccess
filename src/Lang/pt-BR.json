@@ -2135,5 +2135,11 @@
   "How a change of time signature is said. Full says, for example, \"7 4 time next bar\" or \"7 4 time in 2 bars\". Brief says \"7 4 next\" or \"7 4 in 2\". Needs Announce Time Signatures.": "Como se diz uma mudança de fórmula de compasso. Completo diz, por exemplo, \"7 4 no próximo compasso\" ou \"7 4 em 2 compassos\". Breve diz \"7 4 próximo\" ou \"7 4 em 2\". Precisa de Anunciar fórmulas de compasso.",
   "Time Signature Announcements": "Anúncios de fórmula de compasso",
   "{0} {1} in {2}": "{0} {1} em {2}",
-  "{0} {1} next": "{0} {1} próximo"
+  "{0} {1} next": "{0} {1} próximo",
+  "Answer mark added": "Marca de resposta adicionada",
+  "Answer mark removed": "Marca de resposta removida",
+  "Listen and Repeat answer mark": "Marca de resposta de Ouvir e repetir",
+  "Listen and Repeat answers on the bar at the cursor, or take that answer mark off": "Ouvir e repetir responde no compasso do cursor, ou tira essa marca de resposta",
+  "No bar line at or before the cursor": "Não há linha de compasso no cursor nem antes dele",
+  "R": "R"
 }

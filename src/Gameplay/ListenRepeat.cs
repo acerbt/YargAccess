@@ -356,12 +356,14 @@ namespace YargAccess
             // A song with beat edits places the call by beats inside the edited bars, not by ticks: the chart's tempo map is what is
             // wrong in such a song, and the same ticks into an earlier bar can be half the time (a call cued in double time).
             var eg = BeatGrid.BarsFor(sync);
+            var resets = ResetBars(sync, bars);
             int minAnswer = size;
             int k = 0;
             while (k < n)
             {
                 if (fixedNotes[k]) { k++; continue; }
                 int s = Math.Max(BarOf(bars, ticks[k]), minAnswer);
+                if (resets.Count > 0) s = AlignToResets(s, size, resets);
                 if (s + size >= bars.Count) break;
                 uint callStart = bars[s - size], start = bars[s], end = bars[s + size];
                 uint shift = start - callStart;
@@ -404,6 +406,50 @@ namespace YargAccess
                 _groups.Add(g);
             }
             return marks;
+        }
+
+        static SyncTrack _resetLogged;
+
+        // The bars (indexes into `bars`) the beat editor's answer marks are on, in order: each mark goes to the nearest bar start.
+        static List<int> ResetBars(SyncTrack sync, List<uint> bars)
+        {
+            var res = new List<int>();
+            try
+            {
+                var ms = BeatOverrides.Resets(SongKey.CurrentHash());
+                if (ms == null) return res;
+                foreach (int m in ms)
+                {
+                    uint tick = CueLead.TickAt(sync, m / 1000.0);
+                    int i = BarOf(bars, tick);
+                    if (i + 1 < bars.Count && bars[i + 1] - tick < tick - bars[i]) i++;
+                    if (res.Count == 0 || i > res[res.Count - 1]) res.Add(i);
+                }
+                if (res.Count > 0 && !ReferenceEquals(sync, _resetLogged))
+                {
+                    _resetLogged = sync;
+                    MelonLoader.MelonLogger.Msg("ListenRepeat: using " + res.Count + " answer marks from the beat edits.");
+                }
+            }
+            catch (Exception ex) { ModLog.Warn("ListenRepeat.ResetBars", ex); res.Clear(); }
+            return res;
+        }
+
+        // An answer starts on each marked bar and then every 2 * size bars. An answer that would run into the listen before a mark
+        // gives way to it (the notes before the mark are taken out), and one after a mark moves on to the next bar that fits its pattern.
+        static int AlignToResets(int s, int size, List<int> resets)
+        {
+            for (int guard = 0; guard < 16; guard++)
+            {
+                int before = s;
+                foreach (int r in resets)
+                    if (r > s && s + size > r - size) { s = r; break; }
+                int latest = -1;
+                foreach (int r in resets) if (r <= s) latest = r;
+                if (latest >= 0 && (s - latest) % (2 * size) != 0) s = latest + ((s - latest) / (2 * size) + 1) * 2 * size;
+                if (s == before) break;
+            }
+            return s;
         }
 
         // For a song with beat edits: where a note's call sounds, `size` edited bars earlier at the same beat of the bar (NaN when the

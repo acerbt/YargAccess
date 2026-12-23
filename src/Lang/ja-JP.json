@@ -2135,5 +2135,11 @@
   "How a change of time signature is said. Full says, for example, \"7 4 time next bar\" or \"7 4 time in 2 bars\". Brief says \"7 4 next\" or \"7 4 in 2\". Needs Announce Time Signatures.": "拍子の変化の言い方です。完全は、たとえば「7 4 拍子 次の小節」や「7 4 拍子 2小節後」と言い、短いは「7 4 次」や「7 4 2後」と言います。拍子を案内するが必要です。",
   "Time Signature Announcements": "拍子の案内",
   "{0} {1} in {2}": "{0} {1} {2}後",
-  "{0} {1} next": "{0} {1} 次"
+  "{0} {1} next": "{0} {1} 次",
+  "Answer mark added": "応答マークを追加しました",
+  "Answer mark removed": "応答マークを外しました",
+  "Listen and Repeat answer mark": "聞いて繰り返すの応答マーク",
+  "Listen and Repeat answers on the bar at the cursor, or take that answer mark off": "聞いて繰り返すがカーソルの小節で応答する、またはその応答マークを外す",
+  "No bar line at or before the cursor": "カーソル位置かその前に小節線がありません",
+  "R": "R"
 }

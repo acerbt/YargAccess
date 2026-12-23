@@ -2135,5 +2135,11 @@
   "How a change of time signature is said. Full says, for example, \"7 4 time next bar\" or \"7 4 time in 2 bars\". Brief says \"7 4 next\" or \"7 4 in 2\". Needs Announce Time Signatures.": "박자 변화를 말하는 방식입니다. 전체는 예를 들어 \"7 4 박자 다음 마디\" 또는 \"7 4 박자 2마디 후\"라고 말하고, 간단히는 \"7 4 다음\" 또는 \"7 4 2 후\"라고 말합니다. 박자 안내가 필요합니다.",
   "Time Signature Announcements": "박자 안내 방식",
   "{0} {1} in {2}": "{0} {1} {2} 후",
-  "{0} {1} next": "{0} {1} 다음"
+  "{0} {1} next": "{0} {1} 다음",
+  "Answer mark added": "응답 표시를 추가했습니다",
+  "Answer mark removed": "응답 표시를 지웠습니다",
+  "Listen and Repeat answer mark": "듣고 따라하기 응답 표시",
+  "Listen and Repeat answers on the bar at the cursor, or take that answer mark off": "듣고 따라하기가 커서 위치의 마디에서 응답하게 하거나 그 응답 표시를 지웁니다",
+  "No bar line at or before the cursor": "커서 위치나 그 앞에 마디선이 없습니다",
+  "R": "R"
 }

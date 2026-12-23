@@ -44,6 +44,8 @@ namespace YargAccess
         static List<BeatGrid.Mark> _marks = new List<BeatGrid.Mark>();
         static double _cursor;
         static bool _dirty;
+        // The answer marks (milliseconds of bar starts): Listen and Repeat answers on a marked bar (see ListenRepeat.PlanBars).
+        static List<int> _resets = new List<int>();
         static bool _pendingExit;
         static readonly System.Text.StringBuilder _typed = new System.Text.StringBuilder();
 
@@ -113,6 +115,8 @@ namespace YargAccess
         {
             var saved = BeatOverrides.For(_hash);
             _marks = saved != null ? BeatGrid.Resolve(_own, saved) : Copy(_own);
+            var rs = BeatOverrides.Resets(_hash);
+            _resets = rs != null ? new List<int>(rs) : new List<int>();
             ClearHistory();
             _dirty = false;
         }
@@ -232,6 +236,7 @@ namespace YargAccess
             if (pct != _sPct) parts.Add(Loc.F("{0} percent", pct));
             int at = IndexAt(_cursor);
             if (at >= 0) parts.Add(_marks[at].Bar ? Loc.T("bar line") : Loc.T("beat marker"));
+            if (at >= 0 && _marks[at].Bar && ResetAt(_marks[at].Time) >= 0) parts.Add(Loc.T("Listen and Repeat answer mark"));
             _sBar = bar; _sBeat = beat; _sPct = pct;
             // Nothing changed (a move of less than a percent): say nothing, as Reaper does.
             return string.Join(", ", parts.ToArray());
@@ -251,6 +256,7 @@ namespace YargAccess
             {
                 var m = _marks[at];
                 string s = Where(at) + ". " + (m.Bar ? Loc.F("Bar line, {0} beats", BeatsIn(at)) : Loc.T("Beat marker")) + ". " + Loc.F("{0} seconds", Sec(m.Time));
+                if (m.Bar && ResetAt(m.Time) >= 0) s += ". " + Loc.T("Listen and Repeat answer mark");
                 if (at > 0) s += ". " + Loc.F("{0} milliseconds after the marker before", Math.Round((m.Time - _marks[at - 1].Time) * 1000.0).ToString(CultureInfo.InvariantCulture));
                 return s;
             }
@@ -579,6 +585,26 @@ namespace YargAccess
             _redo.RemoveAt(_redo.Count - 1);
             _dirty = true;
             Say(Loc.T("Redone") + ". " + Describe());
+        }
+
+        static int ResetAt(double time)
+        {
+            int ms = BeatGrid.Ms(time);
+            for (int i = 0; i < _resets.Count; i++) if (Math.Abs(_resets[i] - ms) <= 2) return i;
+            return -1;
+        }
+
+        // R: Listen and Repeat answers on the bar at the cursor (the bar line at or before it); again takes the mark off.
+        static void ToggleReset()
+        {
+            int i = IndexAt(_cursor);
+            if (i < 0) i = LastAt(_cursor);
+            while (i >= 0 && !_marks[i].Bar) i--;
+            if (i < 0) { Say(Loc.T("No bar line at or before the cursor")); return; }
+            int r = ResetAt(_marks[i].Time);
+            if (r >= 0) { _resets.RemoveAt(r); Say(Loc.T("Answer mark removed")); }
+            else { _resets.Add(BeatGrid.Ms(_marks[i].Time)); _resets.Sort(); Say(Loc.T("Answer mark added")); }
+            _dirty = true;
         }
 
         // B and N: a bar line or a beat marker at the cursor; on a marker, it becomes one.
@@ -911,7 +937,7 @@ namespace YargAccess
         static bool Save()
         {
             var edits = BeatGrid.Encode(_own, _marks);
-            if (!BeatOverrides.Set(_hash, edits)) { Say(Loc.T("The beat edits could not be saved")); return false; }
+            if (!BeatOverrides.Set(_hash, edits) || !BeatOverrides.SetResets(_hash, _resets)) { Say(Loc.T("The beat edits could not be saved")); return false; }
             _dirty = false;
             return true;
         }
@@ -1056,6 +1082,7 @@ namespace YargAccess
                 L(Loc.T("N"), Loc.T("drop a beat marker at the cursor, or make the marker there a beat marker"));
                 L(Loc.T("Comma and Period, or Left and Right Bracket"), Loc.T("move the marker at the cursor earlier or later by a pixel, with Shift by a tenth of a pixel"));
                 L(Loc.T("Delete"), Loc.T("remove the marker at the cursor"));
+                L(Loc.T("R"), Loc.T("Listen and Repeat answers on the bar at the cursor, or take that answer mark off"));
                 L(Loc.T("P"), Loc.T("say the position in full"));
                 L(Loc.T("C"), Loc.T("turn the click on and off, a tick on every marker while playing, higher on bar lines"));
                 L(Loc.T("Space"), Loc.T("play from the cursor, or stop and return to where you started"));
@@ -1119,6 +1146,7 @@ namespace YargAccess
                     if (kb.nKey.wasPressedThisFrame) { Drop(false); return; }
                     if (kb.pKey.wasPressedThisFrame) { Say(Describe()); return; }
                     if (kb.cKey.wasPressedThisFrame) { ToggleClick(); return; }
+                    if (kb.rKey.wasPressedThisFrame) { ToggleReset(); return; }
                     if (EditorNav.Rep(kb.equalsKey) || EditorNav.Rep(kb.numpadPlusKey)) { Zoom(-1); return; }
                     if (EditorNav.Rep(kb.minusKey) || EditorNav.Rep(kb.numpadMinusKey)) { Zoom(1); return; }
                 }

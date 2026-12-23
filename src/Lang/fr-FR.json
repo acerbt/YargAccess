@@ -2135,5 +2135,11 @@
   "How a change of time signature is said. Full says, for example, \"7 4 time next bar\" or \"7 4 time in 2 bars\". Brief says \"7 4 next\" or \"7 4 in 2\". Needs Announce Time Signatures.": "Comment un changement de signature rythmique est dit. Complet dit, par exemple, « 7 4 mesure suivante » ou « 7 4 dans 2 mesures ». Bref dit « 7 4 suivante » ou « 7 4 dans 2 ». Nécessite Annoncer les signatures rythmiques.",
   "Time Signature Announcements": "Annonces de signature rythmique",
   "{0} {1} in {2}": "{0} {1} dans {2}",
-  "{0} {1} next": "{0} {1} suivante"
+  "{0} {1} next": "{0} {1} suivante",
+  "Answer mark added": "Repère de réponse ajouté",
+  "Answer mark removed": "Repère de réponse retiré",
+  "Listen and Repeat answer mark": "Repère de réponse d'Écouter et répéter",
+  "Listen and Repeat answers on the bar at the cursor, or take that answer mark off": "Écouter et répéter répond sur la mesure du curseur, ou retire ce repère de réponse",
+  "No bar line at or before the cursor": "Aucune barre de mesure au curseur ni avant",
+  "R": "R"
 }

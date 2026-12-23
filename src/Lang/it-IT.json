@@ -2135,5 +2135,11 @@
   "How a change of time signature is said. Full says, for example, \"7 4 time next bar\" or \"7 4 time in 2 bars\". Brief says \"7 4 next\" or \"7 4 in 2\". Needs Announce Time Signatures.": "Come si dice un cambio di tempo. Completo dice, per esempio, \"7 4 alla prossima battuta\" o \"7 4 tra 2 battute\". Breve dice \"7 4 prossima\" o \"7 4 tra 2\". Richiede Annuncia i tempi.",
   "Time Signature Announcements": "Annunci dei tempi",
   "{0} {1} in {2}": "{0} {1} tra {2}",
-  "{0} {1} next": "{0} {1} prossima"
+  "{0} {1} next": "{0} {1} prossima",
+  "Answer mark added": "Segno di risposta aggiunto",
+  "Answer mark removed": "Segno di risposta rimosso",
+  "Listen and Repeat answer mark": "Segno di risposta di Ascolta e ripeti",
+  "Listen and Repeat answers on the bar at the cursor, or take that answer mark off": "Ascolta e ripeti risponde sulla battuta del cursore, oppure toglie quel segno di risposta",
+  "No bar line at or before the cursor": "Nessuna stanghetta alla posizione del cursore o prima",
+  "R": "R"
 }
