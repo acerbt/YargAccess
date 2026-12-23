@@ -463,9 +463,10 @@ namespace YargAccess
                 string source = AccessSettings.Current.BarLineSource;
                 bool bySignature = (source == "signature" || (source == "auto" && LinesDisagree(sync))) && sync.TimeSignatures != null && sync.TimeSignatures.Count > 0;
                 int cut = bySignature ? 0 : BeatGrid.GeneratedFrom(sync), at = 0;
+                bool haveEdited = bars.Count >= 2; // the beat edits' bars are already here: the chart's lines are not read
                 foreach (var b in sync.Beatlines)
                 {
-                    if (bars.Count >= 2) break; // the beat edits' bars are already here
+                    if (haveEdited) break;
                     if (cut >= 0 && at++ >= cut) break;
                     if (b.Type == BeatlineType.Measure && (bars.Count == 0 || b.Tick > bars[bars.Count - 1])) bars.Add(b.Tick);
                 }
