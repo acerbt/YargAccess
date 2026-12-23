@@ -100,19 +100,31 @@ namespace YargAccess
         // that opens with one bar of 6/4 before notes in 4/4 becomes a bar of 2 and a bar of 4, so the count-in's strong beats and the
         // Look-ahead agree with the bar where the notes must be hit. Notes in the last beat of a bar are a pickup, and belong to the
         // next bar. Only an opening of up to two bars is cut again, so a long intro with its own bars is left alone.
+        static SyncTrack _introSync;
+        static string _introMsg;
+
+        // One line in the log per song about what the opening got, so a song where it did not work can be looked at.
+        internal static void IntroLog(SyncTrack sync, string msg)
+        {
+            if (ReferenceEquals(sync, _introSync) && msg == _introMsg) return;
+            _introSync = sync;
+            _introMsg = msg;
+            MelonLoader.MelonLogger.Msg("Intro: " + msg);
+        }
+
         static void Recut(SyncTrack sync, List<Mark> list)
         {
             try
             {
                 double t0 = FirstNote(sync);
-                if (t0 <= 0) return;
+                if (t0 <= 0) { IntroLog(sync, "no first note found (" + t0.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + "), the chart's own bars are kept."); return; }
                 int k = -1;
                 for (int i = 0; i < list.Count; i++)
                 {
                     if (list[i].Time > t0 + 0.01) break;
                     if (list[i].Bar) k = i;
                 }
-                if (k < 0) return;
+                if (k < 0) { IntroLog(sync, "first note at " + t0.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + " s is before the first bar line, kept."); return; }
                 for (int pass = 0; pass < 2; pass++)
                 {
                     int next = k + 1;
@@ -121,10 +133,13 @@ namespace YargAccess
                     // A pickup: the first note is on the bar's last beat or after it.
                     if (pass == 0 && t0 >= list[next - 1].Time - 0.01 && next - k >= 2) { k = next; continue; }
                     int n = next - k;
-                    if (k <= 0 || n < 2 || k > 2 * n) return;
+                    string head = "first note at " + t0.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + " s, in the bar of " + n + " beats that starts at marker " + k + ": ";
+                    if (k <= 0) { IntroLog(sync, head + "nothing before it, kept."); return; }
+                    if (n < 2 || k > 2 * n) { IntroLog(sync, head + "the opening is longer than two bars, kept."); return; }
                     for (int i = 0; i < k; i++) list[i] = new Mark { Time = list[i].Time, Bar = false };
                     for (int j = k - n; j >= 0; j -= n) list[j] = new Mark { Time = list[j].Time, Bar = true };
                     list[0] = new Mark { Time = list[0].Time, Bar = true };
+                    IntroLog(sync, head + "the " + k + " markers before it are cut again in bars of " + n + ".");
                     return;
                 }
             }
@@ -384,13 +399,13 @@ namespace YargAccess
                 if (k == 0 || g[k].Bar) { rawT.Add(g[k].Time); rawN.Add(1); rawK.Add(k); }
                 else rawN[rawN.Count - 1]++;
             }
-            // Edited bars are the player's own, so a 2/4 bar stays a bar of its own; only a single-beat bar is joined to the next one.
+            // Edited bars are the player's own, so bars under three beats are joined to the next, as for an unedited song (the opening is cut again by the first notes' bar instead, see Recut).
             var lines = new List<double>();
             var counts = new List<int>();
             var firsts = new List<int>();
             for (int k = 0; k < rawT.Count; k++)
             {
-                if (lines.Count == 0 || counts[counts.Count - 1] >= 2) { lines.Add(rawT[k]); counts.Add(rawN[k]); firsts.Add(rawK[k]); }
+                if (lines.Count == 0 || counts[counts.Count - 1] >= 3) { lines.Add(rawT[k]); counts.Add(rawN[k]); firsts.Add(rawK[k]); }
                 else counts[counts.Count - 1] += rawN[k];
             }
             // The last bar's length: its beats' spacing times their number, else the bar before it.
