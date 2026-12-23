@@ -132,9 +132,7 @@ namespace YargAccess
             uint res = sync.Resolution > 0 ? sync.Resolution : 480;
             if (!ReferenceEquals(sync, _barSync) || _bars == null || at + res >= _bars[_bars.Count - 1])
             {
-                var raw = ListenRepeat.BarTicks(sync, 0, at + res * 400, 1);
-                RecutBars(sync, raw, res);
-                _bars = Tally(raw, res);
+                _bars = Tally(ListenRepeat.BarTicks(sync, 0, at + res * 400, 1), res);
                 _barSync = sync;
             }
             i = ListenRepeat.BarOf(_bars, at);
@@ -144,7 +142,7 @@ namespace YargAccess
             offset = at - (double) _bars[i];
             int j = i - count;
             if (j >= 0) { bj = _bars[j]; lj = _bars[j + 1] - _bars[j]; }
-            else { lj = li; bj = _bars[i] - count * li; } // no real bar that far back: bars of this bar's own length
+            else { lj = _bars[1] - _bars[0]; bj = _bars[0] + j * lj; }
             return true;
         }
 
@@ -198,7 +196,7 @@ namespace YargAccess
             offset = time - b[i];
             int j = i - count;
             if (j >= 0) { bj = b[j]; lj = b[j + 1] - b[j]; }
-            else { lj = li; bj = b[i] - count * li; }
+            else { lj = b[1] - b[0]; bj = b[0] + j * lj; }
             return true;
         }
 
@@ -325,31 +323,6 @@ namespace YargAccess
                 den = ts[n].Denominator;
             }
             return den;
-        }
-
-        // The bars before the first notes, cut again backwards from the bar the first notes are in (see BeatGrid.Recut), in ticks.
-        static void RecutBars(SyncTrack sync, System.Collections.Generic.List<uint> bars, uint res)
-        {
-            try
-            {
-                double t0 = BeatGrid.FirstNote(sync);
-                if (t0 <= 0 || bars.Count < 3) { BeatGrid.IntroLog(sync, "no first note found, the chart's own bars are kept for the Look-ahead."); return; }
-                uint tk = TickAt(sync, t0);
-                int k = -1;
-                for (int i = 0; i < bars.Count; i++) { if (bars[i] <= tk) k = i; else break; }
-                if (k < 0 || k + 2 >= bars.Count) return;
-                if (tk + res >= bars[k + 1]) k++; // a pickup on the last beat belongs to the next bar
-                if (k <= 0 || k + 1 >= bars.Count) { BeatGrid.IntroLog(sync, "the first notes are in the first bar, the Look-ahead's bars are kept."); return; }
-                uint n = bars[k + 1] - bars[k];
-                if (n < res * 2 || bars[k] - bars[0] > 2 * n) { BeatGrid.IntroLog(sync, "the Look-ahead's opening is longer than two bars, kept."); return; }
-                var intro = new System.Collections.Generic.List<uint>();
-                for (long s = (long) bars[k] - n; s >= bars[0]; s -= n) intro.Insert(0, (uint) s);
-                if (intro.Count == 0 || intro[0] > bars[0]) intro.Insert(0, bars[0]);
-                bars.RemoveRange(0, k);
-                bars.InsertRange(0, intro);
-                BeatGrid.IntroLog(sync, "the Look-ahead's " + k + " bars before the first notes are cut again in bars of " + (n / (double) res).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + " quarter notes.");
-            }
-            catch (Exception ex) { ModLog.Warn("CueLead.RecutBars", ex); }
         }
 
         // Short bars are tallied: bars run together until they add up to at least three quarter notes, and

@@ -309,31 +309,6 @@ namespace YargAccess
             var ts = sync.TimeSignatures;
             if (ts == null || ts.Count == 0) return;
             double res = sync.Resolution > 0 ? sync.Resolution : 480;
-            // The opening before the first notes is counted backwards from the bar they are in, in that bar's own signature, so the
-            // down beat falls a whole bar before it and the signature is heard while the Look-ahead cues that bar (see BeatGrid.Recut).
-            double cutTick = 0, cutStep = 1;
-            int cutNum = 4, cutDen = 4, cutBeats = 4;
-            try
-            {
-                double t0 = BeatGrid.FirstNote(sync);
-                if (t0 > 0)
-                {
-                    uint tk = CueLead.TickAt(sync, t0);
-                    int ti0 = 0;
-                    while (ti0 + 1 < ts.Count && ts[ti0 + 1].Tick <= tk) ti0++;
-                    int n0 = ts[ti0].Numerator == 0 ? 4 : (int) ts[ti0].Numerator, d0 = ts[ti0].Denominator == 0 ? 4 : (int) ts[ti0].Denominator;
-                    double len0 = Math.Max(1.0, 4.0 * res * n0 / d0);
-                    double st0 = Math.Max(1.0, Math.Min(res, 4.0 * res / d0));
-                    double bs = ts[ti0].Tick + Math.Floor((tk - (double) ts[ti0].Tick) / len0) * len0;
-                    bool nextHere = ti0 + 1 < ts.Count && ts[ti0 + 1].Tick < bs + len0 - 0.5;
-                    if (!nextHere && tk >= bs + len0 - st0 - 0.5 && len0 >= 2 * st0) bs += len0; // a pickup belongs to the next bar
-                    bool sameDen = true;
-                    for (int q = 0; q < ts.Count; q++) if (ts[q].Tick < bs && (ts[q].Denominator == 0 ? 4 : (int) ts[q].Denominator) != d0) sameDen = false;
-                    if (bs > 0 && bs <= 2 * len0 && sameDen)
-                    { cutTick = bs; cutStep = st0; cutNum = n0; cutDen = d0; cutBeats = Math.Max(1, (int) Math.Round(len0 / st0)); }
-                }
-            }
-            catch { cutTick = 0; }
             for (int i = 0; i < ts.Count; i++)
             {
                 int num = ts[i].Numerator == 0 ? 4 : (int) ts[i].Numerator, den = ts[i].Denominator == 0 ? 4 : (int) ts[i].Denominator;
@@ -348,13 +323,7 @@ namespace YargAccess
                     if (time > length + 2.0) return;
                     double into = (k * step) % barLen;
                     int count = barLen - into < 0.5 ? 0 : (int) Math.Round(into / step);
-                    int slot;
-                    if (cutTick > 0 && at < cutTick - 0.5)
-                    {
-                        int back = (int) Math.Round((cutTick - at) / cutStep);
-                        slot = metronome.SlotAt(cutNum, cutDen, (cutBeats - back % cutBeats) % cutBeats);
-                    }
-                    else slot = metronome.SlotAt(num, den, count);
+                    int slot = metronome.SlotAt(num, den, count);
                     if (slot >= 0) list.Add(new Tk { Time = time, Slot = slot });
                 }
             }
