@@ -79,7 +79,7 @@ namespace YargAccess
             P("NoteDecay", "100"), P("GlideDistance", "12"), P("GlideTime", "100"), P("PreemptiveTaps", "true"),
             P("TapGap", "50"), P("DrumDecay", "70"), P("CymbalShimmer", "100"),
             P("PitchGuide", "true"), P("PitchFeedback", "true"),
-            P("InSongSpeech", "important"), P("TimeSignatureSpeech", "true"), P("TimeSigStyle", "full"), P("LookAheadChime", "false"), P("StageEventSpeech", "false"),
+            P("InSongSpeech", "important"), P("TimeSignatureSpeech", "true"), P("TimeSigStyle", "full"), P("StageEventSpeech", "false"),
             P("InGameSpeechMode", "auto"), P("InGameVoiceFollowsMenu", "false"), P("SapiVoice", "default"), P("SapiRate", "50"),
             P("SapiPitch", "50"), P("SapiVolume", "100"), P("VisibleCuesSpeech", "false"),
         };

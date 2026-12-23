@@ -2133,8 +2133,6 @@
   "Announce Time Signatures is off": "拍子の案内がオフです",
   "Brief": "短い",
   "How a change of time signature is said. Full says, for example, \"7 4 time next bar\" or \"7 4 time in 2 bars\". Brief says \"7 4 next\" or \"7 4 in 2\". Needs Announce Time Signatures.": "拍子の変化の言い方です。完全は、たとえば「7 4 拍子 次の小節」や「7 4 拍子 2小節後」と言い、短いは「7 4 次」や「7 4 2後」と言います。拍子を案内するが必要です。",
-  "Look-ahead Change Chime": "先行変更チャイム",
-  "Plays two short notes when the song is about to change time signature so that a Bar Look-ahead gets longer or shorter: rising for longer, falling for shorter. It comes where the announcement does, a bar or more before the change, and does not need speech. Needs a Bar Look-ahead.": "曲が拍子を変えて小節の先行が長くなるか短くなるときに、短い2音を鳴らします。長くなるときは上がり、短くなるときは下がります。案内と同じ、変化の1小節以上前に鳴り、音声は不要です。小節の先行が必要です。",
   "Time Signature Announcements": "拍子の案内",
   "{0} {1} in {2}": "{0} {1} {2}後",
   "{0} {1} next": "{0} {1} 次"

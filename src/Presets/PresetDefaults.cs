@@ -28,7 +28,7 @@ namespace YargAccess
             { "NoteDecay", "100" }, { "GlideDistance", "12" }, { "GlideTime", "100" }, { "PreemptiveTaps", "true" },
             { "TapGap", "50" }, { "DrumDecay", "70" }, { "CymbalShimmer", "100" },
             { "PitchGuide", "true" }, { "PitchFeedback", "true" },
-            { "InSongSpeech", "important" }, { "TimeSignatureSpeech", "true" }, { "TimeSigStyle", "full" }, { "LookAheadChime", "false" }, { "StageEventSpeech", "false" },
+            { "InSongSpeech", "important" }, { "TimeSignatureSpeech", "true" }, { "TimeSigStyle", "full" }, { "StageEventSpeech", "false" },
             { "InGameSpeechMode", "auto" }, { "InGameVoiceFollowsMenu", "false" }, { "SapiVoice", "default" }, { "SapiRate", "50" },
             { "SapiPitch", "50" }, { "SapiVolume", "100" }, { "VisibleCuesSpeech", "false" },
         };
