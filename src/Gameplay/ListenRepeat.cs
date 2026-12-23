@@ -416,6 +416,11 @@ namespace YargAccess
             }
             catch { bars.Clear(); }
             uint res = sync.Resolution > 0 ? sync.Resolution : 480;
+            if (bars.Count >= 2)
+            {
+                var more = GapBars(sync, bars);
+                if (more.Count > 0) { bars.AddRange(more); bars.Sort(); }
+            }
             if (bars.Count < 2)
             {
                 bars.Clear();
@@ -443,6 +448,56 @@ namespace YargAccess
             int lastBar = BarOf(bars, last);
             while (bars.Count <= lastBar + extra + 1) bars.Add(bars[bars.Count - 1] + ExtensionLength(sync, bars[bars.Count - 1], lastReal, lastLen, res));
             return bars;
+        }
+
+        // Bar lines the time signatures say are missing: where two bar lines are more than two and a half bars apart by the time
+        // signatures there and three and a half times the song's usual space between lines (a chart that has beats but forgot the bar lines for a stretch, as YYZ does between its 5/4 and its groove),
+        // the bar starts the time signatures make between them. A gap is only filled when the time signatures' bars, counted from the
+        // first line, land on the second line, so a chart whose bars and signatures disagree is left to Look-ahead Bar Source instead.
+        internal static List<uint> GapBars(SyncTrack sync, List<uint> bars)
+        {
+            var added = new List<uint>();
+            try
+            {
+                var ts = sync.TimeSignatures;
+                if (ts == null || ts.Count == 0 || bars.Count < 2) return added;
+                uint res = sync.Resolution > 0 ? sync.Resolution : 480;
+                // The song's usual space between bar lines: a gap is only a forgotten stretch when it is well past that too, so a chart
+                // whose lines come every second bar (Jet) keeps them.
+                var spaces = new List<uint>();
+                for (int k = 0; k + 1 < bars.Count; k++) spaces.Add(bars[k + 1] - bars[k]);
+                spaces.Sort();
+                uint usual = spaces[spaces.Count / 2];
+                for (int k = 0; k + 1 < bars.Count; k++)
+                {
+                    uint a = bars[k], b = bars[k + 1];
+                    int ti = 0;
+                    while (ti + 1 < ts.Count && ts[ti + 1].Tick <= a) ti++;
+                    uint first = BarLength(ts[ti].Numerator, ts[ti].Denominator, res);
+                    if (first == 0 || b - a <= first * 5 / 2 || b - a <= usual * 7 / 2) continue;
+                    var run = new List<uint>();
+                    uint t = a;
+                    int guard = 0;
+                    while (guard++ < 4000)
+                    {
+                        while (ti + 1 < ts.Count && ts[ti + 1].Tick <= t) ti++;
+                        uint len = BarLength(ts[ti].Numerator, ts[ti].Denominator, res);
+                        if (len == 0) break;
+                        uint nt = t + len;
+                        if (ti + 1 < ts.Count && ts[ti + 1].Tick > t && ts[ti + 1].Tick < nt) nt = ts[ti + 1].Tick;
+                        if (nt + res / 8 >= b)
+                        {
+                            if (nt <= b + res / 8) added.AddRange(run); // the signatures' bars land on the next line: those are the missing ones
+                            break;
+                        }
+                        run.Add(nt);
+                        t = nt;
+                    }
+                }
+            }
+            catch (Exception ex) { ModLog.Warn("ListenRepeat.GapBars", ex); added.Clear(); }
+            if (added.Count > 0) BeatGrid.LogOnce(sync, "Bars: " + added.Count + " bar lines the chart leaves out between its bar lines are filled in from the time signatures, the first at tick " + added[0] + ".");
+            return added;
         }
 
         static SyncTrack _disagreeSync;

@@ -66,6 +66,38 @@ namespace YargAccess
             }
         }
 
+        static SyncTrack _logSync;
+        static string _logMsg;
+
+        // A line in the log once per song for the same words.
+        internal static void LogOnce(SyncTrack sync, string msg)
+        {
+            if (ReferenceEquals(sync, _logSync) && msg == _logMsg) return;
+            _logSync = sync;
+            _logMsg = msg;
+            MelonLoader.MelonLogger.Msg(msg);
+        }
+
+        // Bar lines the time signatures say are missing between the chart's own (see ListenRepeat.GapBars): each one is put on the
+        // beat marker at that time, when there is one.
+        static void FillGaps(SyncTrack sync, List<Mark> list)
+        {
+            try
+            {
+                var ticks = new List<uint>();
+                foreach (var m in list) if (m.Bar) ticks.Add(CueLead.TickAt(sync, m.Time));
+                foreach (uint t in ListenRepeat.GapBars(sync, ticks))
+                {
+                    double want = sync.TickToTime(t);
+                    int best = -1;
+                    for (int i = 0; i < list.Count; i++)
+                        if (Math.Abs(list[i].Time - want) < 0.03 && (best < 0 || Math.Abs(list[i].Time - want) < Math.Abs(list[best].Time - want))) best = i;
+                    if (best >= 0) list[best] = new Mark { Time = list[best].Time, Bar = true };
+                }
+            }
+            catch (Exception ex) { ModLog.Warn("BeatGrid.FillGaps", ex); }
+        }
+
         // The chart's own bar lines and strong beats in order. When it has none, bars worked out from its time signatures with a
         // marker on each quarter note, up to `length` seconds; with no length, an empty list.
         public static List<Mark> Own(SyncTrack sync, double length)
@@ -86,7 +118,7 @@ namespace YargAccess
             catch { list.Clear(); }
             bool anyBar = false;
             foreach (var m in list) anyBar |= m.Bar;
-            if (list.Count >= 2 && anyBar) { Extend(sync, list, length); return list; }
+            if (list.Count >= 2 && anyBar) { FillGaps(sync, list); Extend(sync, list, length); return list; }
             list.Clear();
             if (length <= 0) return list;
             try
