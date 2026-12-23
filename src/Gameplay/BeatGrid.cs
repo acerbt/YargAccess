@@ -319,12 +319,13 @@ namespace YargAccess
                 if (k == 0 || g[k].Bar) { rawT.Add(g[k].Time); rawN.Add(1); rawK.Add(k); }
                 else rawN[rawN.Count - 1]++;
             }
+            // Edited bars are the player's own, so a 2/4 bar stays a bar of its own; only a single-beat bar is joined to the next one.
             var lines = new List<double>();
             var counts = new List<int>();
             var firsts = new List<int>();
             for (int k = 0; k < rawT.Count; k++)
             {
-                if (lines.Count == 0 || counts[counts.Count - 1] >= 3) { lines.Add(rawT[k]); counts.Add(rawN[k]); firsts.Add(rawK[k]); }
+                if (lines.Count == 0 || counts[counts.Count - 1] >= 2) { lines.Add(rawT[k]); counts.Add(rawN[k]); firsts.Add(rawK[k]); }
                 else counts[counts.Count - 1] += rawN[k];
             }
             // The last bar's length: its beats' spacing times their number, else the bar before it.
