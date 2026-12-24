@@ -34,7 +34,6 @@ namespace YargAccess.Audio
     {
         public const string Builtin = "woodblock";
         public static readonly string[] Waves = { "woodblock", "sine", "square", "triangle", "trisquare", "resonant" };
-        public const string Logic = "logic";
         public const int Slots = 4;
         public const int MaxPattern = 32;
 
@@ -58,6 +57,8 @@ namespace YargAccess.Audio
         // Whether the beat note sounds under the others, and whether the bar's first count then has C as well: three notes.
         public bool Poly, Three;
         public readonly Sound[] Sounds = new Sound[Slots];
+        // The Logic style (mode=logic, which the resonant wave always is): compound time has its own default grouping.
+        public bool Logic;
         public string Default = "";
         public readonly Dictionary<string, string> Patterns = new Dictionary<string, string>(StringComparer.Ordinal);
 
@@ -77,25 +78,6 @@ namespace YargAccess.Audio
             Set(m.Sounds[2], 850);
             Set(m.Sounds[3], 500);
             m.Relative = -3.3;
-            return m;
-        }
-
-        // A click in the style of Logic's: the resonant wave, G5 for the bar, C5 for every beat and D#5 for the other strong
-        // beats, sounding together where they meet. Logic numbers middle C as C3, so these are 1568, 1047 and 1245 Hz.
-        public static Metronome LogicClick()
-        {
-            var m = new Metronome();
-            m.Name = Logic;
-            m.Wave = "resonant";
-            m.Poly = true;
-            Set(m.Sounds[0], 1567.98);
-            Set(m.Sounds[1], 1046.5);
-            Set(m.Sounds[2], 1244.51);
-            Set(m.Sounds[3], 1046.5);
-            m.Relative = -3.3;
-            foreach (var p in new[] { "2/2=AB", "2/4=AB", "3/4=ABB", "4/4=ABCB", "5/4=ABBCB", "6/4=ABBCBB", "3/8=ABB",
-                                      "5/8=ABBCB", "6/8=ABBCBB", "7/8=ABCBCBB", "9/8=ABBCBBCBB", "12/8=ABBCBBCBBCBB" })
-                m.Patterns[p.Substring(0, p.IndexOf('='))] = p.Substring(p.IndexOf('=') + 1);
             return m;
         }
 
@@ -134,7 +116,12 @@ namespace YargAccess.Audio
         public int SlotAt(int num, int den, int count)
         {
             string p = PatternFor(num, den);
-            if (p == null) return count == 0 ? 0 : 1;
+            if (p == null)
+            {
+                if (count == 0) return 0;
+                // In the Logic style 6/8, 9/8 and 12/8 also mark the first count of each group of three.
+                return Logic && den == 8 && (num == 6 || num == 9 || num == 12) && count % num % 3 == 0 ? 2 : 1;
+            }
             char c = p[Math.Max(0, count) % p.Length];
             return c == '-' ? -1 : c - 'A';
         }
@@ -160,6 +147,7 @@ namespace YargAccess.Audio
                     double t;
                     if (double.TryParse(val, NumberStyles.Float, CultureInfo.InvariantCulture, out t)) m.Tone = Math.Max(0, Math.Min(1, t));
                 }
+                else if (key == "MODE") m.Logic = val.ToLowerInvariant() == "logic";
                 else if (key == "VOICES")
                 {
                     m.Three = val.ToLowerInvariant() == "poly3";
@@ -188,6 +176,7 @@ namespace YargAccess.Audio
                     if (IsPattern(val)) m.Patterns[Key(num, den)] = val;
                 }
             }
+            if (m.Wave == "resonant") m.Logic = true;
             return m;
         }
 
@@ -228,6 +217,7 @@ namespace YargAccess.Audio
         {
             var sb = new StringBuilder();
             sb.Append("# A beat tick sound: four sounds, A to D, and which plays on each count of a bar.\n");
+            if (Logic) sb.Append("mode=logic\n");
             sb.Append("wave=").Append(Wave).Append('\n');
             sb.Append("ms=").Append(Ms.ToString("0.##", CultureInfo.InvariantCulture)).Append('\n');
             sb.Append("volume=").Append(Volume.ToString("0.##", CultureInfo.InvariantCulture)).Append('\n');
@@ -486,8 +476,7 @@ namespace YargAccess.Audio
             {
                 if (!ValidName(name)) return null;
                 string path = Path.Combine(Folder, name + ".txt");
-                // "logic" is built in, unless there is a file of that name.
-                if (!File.Exists(path)) return string.Equals(name, Metronome.Logic, StringComparison.OrdinalIgnoreCase) ? Metronome.LogicClick() : null;
+                if (!File.Exists(path)) return null;
                 return Metronome.Parse(name, File.ReadAllText(path));
             }
             catch (Exception ex) { ModLog.Warn("MetronomeStore.Load " + name, ex); return null; }
@@ -497,9 +486,7 @@ namespace YargAccess.Audio
         public static List<KeyValuePair<string, string>> Options()
         {
             var list = new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>(Metronome.Builtin, Loc.T("Woodblock")) };
-            list.Add(new KeyValuePair<string, string>(Metronome.Logic, Loc.T("Logic style click")));
-            foreach (var n in Names())
-                if (!string.Equals(n, Metronome.Logic, StringComparison.OrdinalIgnoreCase)) list.Add(new KeyValuePair<string, string>(n, n));
+            foreach (var n in Names()) list.Add(new KeyValuePair<string, string>(n, n));
             return list;
         }
     }
