@@ -40,7 +40,7 @@
   "4 bars": "4 compases",
   "4 stars": "4 estrellas",
   "5 stars": "5 estrellas",
-  "A": "La",
+  "A": "A",
   "A and B points": "Puntos A y B",
   "A bar before the song changes time signature, says the new one, for example \"7 4 time next bar\". Not said when Speech During Songs is Off.": "Un compás antes de que la canción cambie de compás, dice el nuevo, por ejemplo \"7 4 en el próximo compás\". No se dice cuando Voz Durante las Canciones está en Apagado.",
   "A black key, C sharp, between C and D.": "Una tecla negra, Do sostenido, entre Do y Re.",
@@ -2145,5 +2145,18 @@
   "Cut Holds at the End of the Answer": "Cortar las notas largas al final de la respuesta",
   "Listen and Repeat: a held note, drum roll, swell or glissando that runs past the end of your turn is made to end there, so its cue and its hold match and the next pattern starts on time. Off: it keeps its whole length, and the next pattern starts after it. When Something Is Cued: only when the next pattern would start while it is still held; a long hold with nothing after it is left alone. Always: every one.": "Escuchar y repetir: una nota larga, redoble, remolino o glissando que pasa del final de tu turno se acorta para terminar ahí, así que su señal y su duración coinciden y el siguiente patrón empieza a tiempo. Desactivado: conserva toda su duración y el siguiente patrón empieza después. Cuando algo se señala: solo cuando el siguiente patrón empezaría mientras aún se sostiene; una nota larga sin nada después se deja. Siempre: todas.",
   "When Something Is Cued": "Cuando algo se señala",
-  "Always": "Siempre"
+  "Always": "Siempre",
+  "Fix bar lines that differ from the time signatures": "Corregir las barras de compás que difieren de los compases indicados",
+  "Start over from the time signatures": "Empezar de nuevo a partir de los compases indicados",
+  "This song has no time signatures": "Esta canción no tiene compases indicados",
+  "The bar lines match the time signatures": "Las barras de compás coinciden con los compases indicados",
+  "Places where the bar lines differ from the time signatures: {0}. Up and Down move between them, Enter fixes one, A fixes all, Space plays, Escape goes back.": "Lugares donde las barras de compás difieren de los compases indicados: {0}. Arriba y Abajo se mueven entre ellos, Intro corrige uno, A corrige todos, Espacio reproduce, Escape vuelve.",
+  "Place {0} of {1}: bar {2} to the end. Bar lines only in the editor: {3}. Only in the time signatures: {4}": "Lugar {0} de {1}: del compás {2} al final. Barras solo en el editor: {3}. Solo en los compases indicados: {4}",
+  "Place {0} of {1}: bar {2} to bar {3}. Bar lines only in the editor: {4}. Only in the time signatures: {5}": "Lugar {0} de {1}: del compás {2} al compás {3}. Barras solo en el editor: {4}. Solo en los compases indicados: {5}",
+  "Fixed": "Corregido",
+  "Fixed. The bar lines match the time signatures now": "Corregido. Las barras de compás ya coinciden con los compases indicados",
+  "Markers rebuilt from the time signatures": "Marcadores rehechos a partir de los compases indicados",
+  "move between the places where the bar lines differ": "moverse entre los lugares donde las barras difieren",
+  "fix this place": "corregir este lugar",
+  "fix every place": "corregir todos los lugares"
 }

@@ -2145,5 +2145,18 @@
   "Cut Holds at the End of the Answer": "応答の終わりでロングノートを切る",
   "Listen and Repeat: a held note, drum roll, swell or glissando that runs past the end of your turn is made to end there, so its cue and its hold match and the next pattern starts on time. Off: it keeps its whole length, and the next pattern starts after it. When Something Is Cued: only when the next pattern would start while it is still held; a long hold with nothing after it is left alone. Always: every one.": "聞いて繰り返す：自分の番の終わりを越えるロングノート、ロール、スウェル、グリッサンドをそこで終わるように短くし、合図と長さを一致させて次のパターンが予定どおり始まるようにします。オフ：全長のままで、次のパターンはその後に始まります。次の合図があるとき：次のパターンがまだ押さえている間に始まる場合だけ。後に何もない長いホールドはそのままです。常に：すべて。",
   "When Something Is Cued": "次の合図があるとき",
-  "Always": "常に"
+  "Always": "常に",
+  "Fix bar lines that differ from the time signatures": "拍子記号と異なる小節線を修正",
+  "Start over from the time signatures": "拍子記号から作り直す",
+  "This song has no time signatures": "この曲には拍子記号がありません",
+  "The bar lines match the time signatures": "小節線は拍子記号と一致しています",
+  "Places where the bar lines differ from the time signatures: {0}. Up and Down move between them, Enter fixes one, A fixes all, Space plays, Escape goes back.": "小節線が拍子記号と異なる箇所：{0}。上下で移動、Enterで1か所を修正、Aですべて修正、スペースで再生、Escapeで戻ります。",
+  "Place {0} of {1}: bar {2} to the end. Bar lines only in the editor: {3}. Only in the time signatures: {4}": "箇所 {0}/{1}：{2}小節から最後まで。エディターのみの小節線：{3}。拍子記号のみ：{4}",
+  "Place {0} of {1}: bar {2} to bar {3}. Bar lines only in the editor: {4}. Only in the time signatures: {5}": "箇所 {0}/{1}：{2}小節から{3}小節まで。エディターのみの小節線：{4}。拍子記号のみ：{5}",
+  "Fixed": "修正しました",
+  "Fixed. The bar lines match the time signatures now": "修正しました。小節線は拍子記号と一致しています",
+  "Markers rebuilt from the time signatures": "拍子記号からマーカーを作り直しました",
+  "move between the places where the bar lines differ": "小節線が異なる箇所の間を移動",
+  "fix this place": "この箇所を修正",
+  "fix every place": "すべての箇所を修正"
 }

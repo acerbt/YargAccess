@@ -310,11 +310,16 @@ namespace YargAccess
         static int _stamp = -1;
         static List<Mark> _grid;
         static Bars _bars;
+        static double _length;
 
         static void Load(SyncTrack sync)
         {
             string hash = SongKey.CurrentHash();
-            if (ReferenceEquals(sync, _sync) && hash == _hash && _stamp == BeatOverrides.Stamp) return;
+            // The song's length, so that a beat track that ends before the music is carried on here as it is in the beat editor.
+            double length = 0;
+            try { var gm = GameplayContext.Manager; if (gm != null && gm.SongLength >= 30.0) length = gm.SongLength; } catch { }
+            if (ReferenceEquals(sync, _sync) && hash == _hash && _stamp == BeatOverrides.Stamp && length == _length) return;
+            _length = length;
             _sync = sync;
             _hash = hash;
             _stamp = BeatOverrides.Stamp;
@@ -324,7 +329,7 @@ namespace YargAccess
             {
                 var edits = hash != null ? BeatOverrides.For(hash) : null;
                 if (edits == null) return;
-                var own = Own(sync, 0);
+                var own = Own(sync, length);
                 if (own.Count < 2) return;
                 var g = Resolve(own, edits);
                 if (g.Count < 2) return;

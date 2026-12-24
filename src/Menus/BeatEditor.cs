@@ -30,7 +30,7 @@ namespace YargAccess
         static int _openedFrame = -1, _closedFrame = -1;
         public static bool HoldsEscape => IsOpen || Time.frameCount == _closedFrame;
 
-        enum Mode { Main, Menu, GoTo, Confirm }
+        enum Mode { Main, Menu, GoTo, Confirm, Fix }
         enum Play { Idle, Playing }
 
         static Mode _mode;
@@ -919,10 +919,11 @@ namespace YargAccess
             return new[]
             {
                 Loc.T("Keep editing"), Loc.T("Quick play the song with these edits"), Loc.T("Save"), Loc.T("Save and exit"),
-                Loc.T("Exit without saving"), Loc.T("Reload the saved edits"), Loc.T("Start over from the chart's own beats")
+                Loc.T("Exit without saving"), Loc.T("Reload the saved edits"), Loc.T("Start over from the chart's own beats"),
+                Loc.T("Fix bar lines that differ from the time signatures"), Loc.T("Start over from the time signatures")
             };
         }
-        const int MenuCount = 7;
+        const int MenuCount = 9;
         static int _item;
 
         static string MenuText() { return MenuItems()[_item] + ", " + Loc.F("{0} of {1}", _item + 1, MenuCount); }
@@ -953,7 +954,112 @@ namespace YargAccess
                 case 4: Shut(true); break;
                 case 5: RequestReload(); break;
                 case 6: Remember(); _marks = Copy(_own); _cursor = _marks[0].Time; _mode = Mode.Main; Say(Loc.T("Back to the chart's own beats")); break;
+                case 7: OpenFix(); break;
+                case 8: StartFromSignatures(); break;
             }
+        }
+
+        // ---- bar lines from the time signatures (BeatFix) ----
+
+        static List<BeatGrid.Mark> _signature = new List<BeatGrid.Mark>();
+        static List<BeatFix.Place> _places = new List<BeatFix.Place>();
+        static int _place;
+
+        static List<BeatGrid.Mark> SignatureMarks()
+        {
+            try
+            {
+                var sync = _chart.SyncTrack;
+                var sigs = new List<BeatFix.Signature>();
+                var ts = sync.TimeSignatures;
+                for (int i = 0; ts != null && i < ts.Count; i++)
+                    sigs.Add(new BeatFix.Signature { Tick = ts[i].Tick, Num = (int) ts[i].Numerator, Den = (int) ts[i].Denominator });
+                uint res = sync.Resolution > 0 ? sync.Resolution : 480;
+                return BeatFix.FromSignatures(sigs, res, t => sync.TickToTime(t), SongSeconds());
+            }
+            catch (Exception ex) { ModLog.Warn("BeatEditor.SignatureMarks", ex); return new List<BeatGrid.Mark>(); }
+        }
+
+        static void StartFromSignatures()
+        {
+            var sig = SignatureMarks();
+            _mode = Mode.Main;
+            if (sig.Count < 2) { Say(Loc.T("This song has no time signatures")); return; }
+            Remember();
+            _marks = sig;
+            _cursor = _marks[0].Time;
+            Say(Loc.T("Markers rebuilt from the time signatures") + ". " + Describe());
+        }
+
+        static void OpenFix()
+        {
+            _signature = SignatureMarks();
+            _mode = Mode.Main;
+            if (_signature.Count < 2) { Say(Loc.T("This song has no time signatures")); return; }
+            _places = BeatFix.Find(_marks, _signature);
+            if (_places.Count == 0) { Say(Loc.T("The bar lines match the time signatures")); return; }
+            _mode = Mode.Fix;
+            _place = 0;
+            GoToPlace();
+            Say(Loc.F("Places where the bar lines differ from the time signatures: {0}. Up and Down move between them, Enter fixes one, A fixes all, Space plays, Escape goes back.", _places.Count) + " " + PlaceText());
+        }
+
+        // The cursor goes to the start of the place, and playback with it.
+        static void GoToPlace()
+        {
+            MoveTo(Math.Max(_places[_place].From, _marks[0].Time), false);
+        }
+
+        static string PlaceText()
+        {
+            var p = _places[_place];
+            int from = BarNo(Math.Max(0, LastAt(Math.Max(p.From, _marks[0].Time))));
+            if (p.To == double.MaxValue)
+                return Loc.F("Place {0} of {1}: bar {2} to the end. Bar lines only in the editor: {3}. Only in the time signatures: {4}", _place + 1, _places.Count, from, p.Extra, p.Missing);
+            return Loc.F("Place {0} of {1}: bar {2} to bar {3}. Bar lines only in the editor: {4}. Only in the time signatures: {5}", _place + 1, _places.Count, from, BarNo(Math.Max(0, LastAt(p.To))), p.Extra, p.Missing);
+        }
+
+        // After a fix or an undo: the places are found again.
+        static void Refind(string said)
+        {
+            _places = BeatFix.Find(_marks, _signature);
+            if (_places.Count == 0) { _mode = Mode.Main; Say(Loc.T("Fixed. The bar lines match the time signatures now")); return; }
+            _place = Math.Min(_place, _places.Count - 1);
+            GoToPlace();
+            Say(said + ". " + PlaceText());
+        }
+
+        static void FixKeys(Keyboard kb)
+        {
+            if (Ctrl(kb))
+            {
+                if (kb.zKey.wasPressedThisFrame) { Undo(); Refind(Loc.T("Undone")); }
+                else if (kb.yKey.wasPressedThisFrame) { Redo(); Refind(Loc.T("Redone")); }
+                else if (kb.sKey.wasPressedThisFrame) { if (Save()) Say(Loc.T("Saved")); }
+                else if (kb.spaceKey.wasPressedThisFrame) CtrlSpace();
+                return;
+            }
+            if (EditorNav.Rep(kb.upArrowKey)) { _place = (_place + _places.Count - 1) % _places.Count; GoToPlace(); Say(PlaceText()); }
+            else if (EditorNav.Rep(kb.downArrowKey)) { _place = (_place + 1) % _places.Count; GoToPlace(); Say(PlaceText()); }
+            else if (kb.spaceKey.wasPressedThisFrame) Space();
+            else if (kb.cKey.wasPressedThisFrame) ToggleClick();
+            else if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)
+            {
+                Remember();
+                _marks = BeatFix.Apply(_marks, _signature, _places[_place]);
+                Refind(Loc.T("Fixed"));
+            }
+            else if (kb.aKey.wasPressedThisFrame)
+            {
+                Remember();
+                for (int n = 0; n < 1000 && _places.Count > 0; n++)
+                {
+                    _marks = BeatFix.Apply(_marks, _signature, _places[0]);
+                    _places = BeatFix.Find(_marks, _signature);
+                }
+                Refind(Loc.T("Fixed"));
+            }
+            else if (kb.escapeKey.wasPressedThisFrame || kb.backspaceKey.wasPressedThisFrame) { _mode = Mode.Main; Say(Loc.T("Editing") + ". " + Describe()); }
         }
 
         // Saves, closes the editor and restarts the song, so the chart loads with the edited beats.
@@ -1034,6 +1140,7 @@ namespace YargAccess
                     case Mode.Main: MainKeys(kb); break;
                     case Mode.Menu: MenuKeys(kb); break;
                     case Mode.Confirm: ConfirmKeys(kb); break;
+                    case Mode.Fix: FixKeys(kb); break;
                     default: GoToKeys(kb); break;
                 }
             }
@@ -1056,6 +1163,16 @@ namespace YargAccess
             {
                 L(Loc.T("Up and Down"), Loc.T("move through the menu"));
                 L(Loc.T("Enter"), Loc.T("choose"));
+                L(Loc.T("Escape"), Loc.T("back to editing"));
+            }
+            else if (_mode == Mode.Fix)
+            {
+                L(Loc.T("Up and Down"), Loc.T("move between the places where the bar lines differ"));
+                L(Loc.T("Enter"), Loc.T("fix this place"));
+                L(Loc.T("A"), Loc.T("fix every place"));
+                L(Loc.T("Space"), Loc.T("play from the cursor, or stop and return to where you started"));
+                L(Loc.T("C"), Loc.T("turn the click on and off, a tick on every marker while playing, higher on bar lines"));
+                L(Loc.T("Control Z and Control Y"), Loc.T("undo and redo"));
                 L(Loc.T("Escape"), Loc.T("back to editing"));
             }
             else if (_mode == Mode.Confirm)
@@ -1094,7 +1211,7 @@ namespace YargAccess
                 L(Loc.T("Escape"), Loc.T("the editor menu, with quick play, save and exit"));
             }
             L(Loc.T("F1"), Loc.T("this help"));
-            HelpList.Open(lines, "keyboard", true, () => Say(Loc.T("Editing") + ". " + (_mode == Mode.Menu ? MenuText() : Describe())));
+            HelpList.Open(lines, "keyboard", true, () => Say(Loc.T("Editing") + ". " + (_mode == Mode.Menu ? MenuText() : _mode == Mode.Fix ? PlaceText() : Describe())));
         }
 
         static int StepMs(Keyboard kb)
