@@ -53,7 +53,7 @@ namespace YargAccess.Audio
         // settings: with 0 and -6, B, C and D are always 6 dB below A.
         public double Volume = 0, Relative = 0;
         // How long the resonant wave rings, 0 (a click) to 1 (a clear note).
-        public double Tone = 0.7;
+        public double Tone = 0.35;
         // Whether the beat note sounds under the others, and whether the bar's first count then has C as well: three notes.
         public bool Poly, Three;
         public readonly Sound[] Sounds = new Sound[Slots];
