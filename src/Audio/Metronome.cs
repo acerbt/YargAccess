@@ -296,7 +296,8 @@ namespace YargAccess.Audio
             return CueBank.Woodblock(w.Hz, peak, 63 + slot);
         }
 
-        // A plain wave at a flat level for its length, with a short fade in and out against clicks, as a DAW's metronome beep is. The
+        // A plain wave at a flat level for its length and then cut off, with no decay, as REAPER's metronome beep is. Only its start
+        // is faded in, for 1 ms. The
         // levels of the waves are roughly matched to the ear: a square wave is much louder than a sine at the same peak.
         static float[] Beep(string shape, double hz, double seconds, double peak)
         {
@@ -304,7 +305,7 @@ namespace YargAccess.Audio
             int n = Math.Max(8, (int) Math.Round(seconds * rate));
             var d = new float[n];
             double gain = shape == "square" ? 0.7 : shape == "trisquare" ? 0.8 : 1.0;
-            int attack = Math.Max(1, Math.Min(n / 4, rate / 1000)), release = Math.Max(1, Math.Min(n / 2, rate / 250));
+            int attack = Math.Max(1, Math.Min(n / 4, rate / 1000));
             for (int i = 0; i < n; i++)
             {
                 double ph = 2 * Math.PI * hz * i / rate, sine = Math.Sin(ph), v;
@@ -318,7 +319,6 @@ namespace YargAccess.Audio
                 }
                 double env = 1.0;
                 if (i < attack) env = (double) i / attack;
-                else if (i >= n - release) env = (double) (n - 1 - i) / release;
                 d[i] = (float) (v * gain * peak * env);
             }
             return d;
