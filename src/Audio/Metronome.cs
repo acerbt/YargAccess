@@ -25,12 +25,15 @@ namespace YargAccess.Audio
     //   7/8=ABCBCBC
     //
     // As in a DAW's metronome settings, each of the four sounds is a frequency or a sample, and every frequency has the one wave
-    // (woodblock, sine, square, triangle or triangle plus square) and the one length. File names for samples are looked for in UserData\YargAccessBeatTicks\Samples. A Beat Tick Sound setting holds the metronome's
+    // (woodblock, sine, square, triangle, triangle plus square or resonant) and the one length. The resonant wave is one impulse
+    // through a very narrow filter, so it rings as a sine and dies away: tone=0 to 1 sets how long it rings, and a higher note
+    // dies away sooner. With voices=poly, the beat note B sounds on every count, under A and C (voices=poly3 puts C on the bar's
+    // first count too); with voices=mono (the default) a count plays only its own sound. File names for samples are looked for in UserData\YargAccessBeatTicks\Samples. A Beat Tick Sound setting holds the metronome's
     // name only, so any number of presets can use the same one.
     public sealed class Metronome
     {
         public const string Builtin = "woodblock";
-        public static readonly string[] Waves = { "woodblock", "sine", "square", "triangle", "trisquare" };
+        public static readonly string[] Waves = { "woodblock", "sine", "square", "triangle", "trisquare", "resonant" };
         public const int Slots = 4;
         public const int MaxPattern = 32;
 
@@ -49,7 +52,13 @@ namespace YargAccess.Audio
         // The volume of the whole metronome in dB, and the gain in dB that B, C and D have relative to A, as in a DAW's metronome
         // settings: with 0 and -6, B, C and D are always 6 dB below A.
         public double Volume = 0, Relative = 0;
+        // How long the resonant wave rings, 0 (a click) to 1 (a clear note).
+        public double Tone = 0.35;
+        // Whether the beat note sounds under the others, and whether the bar's first count then has C as well: three notes.
+        public bool Poly, Three;
         public readonly Sound[] Sounds = new Sound[Slots];
+        // The Logic style (mode=logic, which the resonant wave always is): compound time has its own default grouping.
+        public bool Logic;
         public string Default = "";
         public readonly Dictionary<string, string> Patterns = new Dictionary<string, string>(StringComparer.Ordinal);
 
@@ -107,7 +116,12 @@ namespace YargAccess.Audio
         public int SlotAt(int num, int den, int count)
         {
             string p = PatternFor(num, den);
-            if (p == null) return count == 0 ? 0 : 1;
+            if (p == null)
+            {
+                if (count == 0) return 0;
+                // In the Logic style 6/8, 9/8 and 12/8 also mark the first count of each group of three.
+                return Logic && den == 8 && (num == 6 || num == 9 || num == 12) && count % num % 3 == 0 ? 2 : 1;
+            }
             char c = p[Math.Max(0, count) % p.Length];
             return c == '-' ? -1 : c - 'A';
         }
@@ -128,6 +142,17 @@ namespace YargAccess.Audio
                 string key = line.Substring(0, eq).Trim().ToUpperInvariant(), val = line.Substring(eq + 1).Trim();
                 if (key.Length == 1 && key[0] >= 'A' && key[0] <= 'D') ParseSound(m.Sounds[key[0] - 'A'], val);
                 else if (key == "WAVE") { if (Array.IndexOf(Waves, val.ToLowerInvariant()) >= 0) m.Wave = val.ToLowerInvariant(); }
+                else if (key == "TONE")
+                {
+                    double t;
+                    if (double.TryParse(val, NumberStyles.Float, CultureInfo.InvariantCulture, out t)) m.Tone = Math.Max(0, Math.Min(1, t));
+                }
+                else if (key == "MODE") m.Logic = val.ToLowerInvariant() == "logic";
+                else if (key == "VOICES")
+                {
+                    m.Three = val.ToLowerInvariant() == "poly3";
+                    m.Poly = m.Three || val.ToLowerInvariant() == "poly";
+                }
                 else if (key == "MS")
                 {
                     double ms;
@@ -151,6 +176,7 @@ namespace YargAccess.Audio
                     if (IsPattern(val)) m.Patterns[Key(num, den)] = val;
                 }
             }
+            if (m.Wave == "resonant") m.Logic = true;
             return m;
         }
 
@@ -191,10 +217,13 @@ namespace YargAccess.Audio
         {
             var sb = new StringBuilder();
             sb.Append("# A beat tick sound: four sounds, A to D, and which plays on each count of a bar.\n");
+            if (Logic) sb.Append("mode=logic\n");
             sb.Append("wave=").Append(Wave).Append('\n');
             sb.Append("ms=").Append(Ms.ToString("0.##", CultureInfo.InvariantCulture)).Append('\n');
             sb.Append("volume=").Append(Volume.ToString("0.##", CultureInfo.InvariantCulture)).Append('\n');
             sb.Append("relative=").Append(Relative.ToString("0.##", CultureInfo.InvariantCulture)).Append('\n');
+            if (Wave == "resonant") sb.Append("tone=").Append(Tone.ToString("0.##", CultureInfo.InvariantCulture)).Append('\n');
+            if (Poly) sb.Append(Three ? "voices=poly3\n" : "voices=poly\n");
             for (int i = 0; i < Slots; i++)
             {
                 var s = Sounds[i];
@@ -222,26 +251,51 @@ namespace YargAccess.Audio
         // so a metronome is never silent.
         public float[] Render(int slot)
         {
+            float[] d = One(slot);
+            if (!Poly || slot == 1 || Same(Sounds[slot], Sounds[1])) return d;
+            // The beat note (B) is under every other sound, and with three notes the group note (C) is under the bar's (A) too.
+            if (slot == 0 && Three) d = Mix(d, One(2));
+            d = Mix(d, One(1));
+            float max = 0;
+            foreach (var v in d) max = Math.Max(max, Math.Abs(v));
+            if (max > 0.98f) for (int i = 0; i < d.Length; i++) d[i] *= 0.98f / max;
+            return d;
+        }
+
+        static bool Same(Sound a, Sound b) { return a.Sample == b.Sample && a.Hz == b.Hz && a.File == b.File; }
+
+        static float[] Mix(float[] a, float[] b)
+        {
+            var d = new float[Math.Max(a.Length, b.Length)];
+            for (int i = 0; i < a.Length; i++) d[i] = a[i];
+            for (int i = 0; i < b.Length; i++) d[i] += b[i];
+            return d;
+        }
+
+        float[] One(int slot)
+        {
             var s = Sounds[slot];
             double peak = Peak(slot);
             float[] d = null;
             if (s.Sample) d = ReadWav(MetronomeStore.SamplePath(s.File), peak);
             else if (Wave == "woodblock") d = CueBank.Woodblock(s.Hz, peak, 63 + slot);
-            else d = Tone(Wave, s.Hz, Ms / 1000.0, peak);
+            else if (Wave == "resonant") d = Resonant(s.Hz, Tone, peak);
+            else d = Beep(Wave, s.Hz, Ms / 1000.0, peak);
             if (d != null) return d;
             var w = Woodblock().Sounds[slot];
             return CueBank.Woodblock(w.Hz, peak, 63 + slot);
         }
 
-        // A plain wave at a flat level for its length, with a short fade in and out against clicks, as a DAW's metronome beep is. The
+        // A plain wave at a flat level for its length and then cut off, with no decay, as REAPER's metronome beep is. Only its start
+        // is faded in, for 1 ms. The
         // levels of the waves are roughly matched to the ear: a square wave is much louder than a sine at the same peak.
-        static float[] Tone(string shape, double hz, double seconds, double peak)
+        static float[] Beep(string shape, double hz, double seconds, double peak)
         {
             int rate = CuePlayer.SampleRate;
             int n = Math.Max(8, (int) Math.Round(seconds * rate));
             var d = new float[n];
             double gain = shape == "square" ? 0.7 : shape == "trisquare" ? 0.8 : 1.0;
-            int attack = Math.Max(1, Math.Min(n / 4, rate / 1000)), release = Math.Max(1, Math.Min(n / 2, rate / 250));
+            int attack = Math.Max(1, Math.Min(n / 4, rate / 1000));
             for (int i = 0; i < n; i++)
             {
                 double ph = 2 * Math.PI * hz * i / rate, sine = Math.Sin(ph), v;
@@ -255,9 +309,30 @@ namespace YargAccess.Audio
                 }
                 double env = 1.0;
                 if (i < attack) env = (double) i / attack;
-                else if (i >= n - release) env = (double) (n - 1 - i) / release;
                 d[i] = (float) (v * gain * peak * env);
             }
+            return d;
+        }
+
+        // One impulse through a resonant filter: a sine that starts at once and dies away. The time it takes to die (to 1/e) runs
+        // from 0.2 ms at tone 0 to 60 ms at tone 1 for C5, and a note an octave up takes half as long, as from a filter whose
+        // sharpness stays the same. It is rendered until it is 60 dB down, half a second at most.
+        static float[] Resonant(double hz, double tone, double peak)
+        {
+            int rate = CuePlayer.SampleRate;
+            double tau = 0.0002 * Math.Pow(300.0, tone) * 1046.5 / hz;
+            int n = Math.Max(8, (int) Math.Min(rate / 2, Math.Ceiling(tau * 6.9 * rate)));
+            var d = new float[n];
+            double max = 0;
+            for (int i = 0; i < n; i++)
+            {
+                double v = Math.Sin(2 * Math.PI * hz * i / rate) * Math.Exp(-i / (tau * rate));
+                d[i] = (float) v;
+                max = Math.Max(max, Math.Abs(v));
+            }
+            int fade = Math.Min(n / 4, rate / 500);
+            for (int i = 0; i < n; i++) d[i] *= (float) (peak / Math.Max(1e-9, max));
+            for (int i = 0; i < fade; i++) d[n - 1 - i] *= (float) i / fade;
             return d;
         }
 

@@ -19,6 +19,9 @@ namespace YargAccess
         bool _bySignature;
         string _sound;
         readonly int[] _handles = new int[Metronome.Slots];
+        // The resonant wave's ringing clicks: one at a time in mono, four in poly, the oldest cut off.
+        readonly Queue<int> _ringing = new Queue<int>();
+        int _voices;
         int _bi;
         double _lastTime = double.NaN;
         double _endAt = -1, _endTry;
@@ -48,6 +51,7 @@ namespace YargAccess
                 _handles[i] = 0;
             }
             _sound = null;
+            _ringing.Clear();
         }
 
         public void Tick()
@@ -90,7 +94,12 @@ namespace YargAccess
                 while (_bi < _ticks.Count && _ticks[_bi].Time <= now)
                 {
                     var b = _ticks[_bi];
-                    if (b.Time > now - 0.05 && b.Time <= stopAt) _layer.Bank.PlayTick(_handles[b.Slot], b.Slot == 0, 0.8f);
+                    if (b.Time > now - 0.05 && b.Time <= stopAt)
+                    {
+                        while (_voices > 0 && _ringing.Count >= _voices) CuePlayer.Stop(_ringing.Dequeue());
+                        int channel = _layer.Bank.PlayTick(_handles[b.Slot], b.Slot == 0, 0.8f);
+                        if (_voices > 0 && channel != 0) _ringing.Enqueue(channel);
+                    }
                     _bi++;
                 }
             }
@@ -165,6 +174,7 @@ namespace YargAccess
             }
             for (int i = 0; i < Metronome.Slots; i++) _handles[i] = _layer.Bank.LoadTick(m.Render(i));
             _sound = name;
+            _voices = m.Wave == "resonant" ? (m.Poly ? 4 : 1) : 0;
             return m;
         }
 
