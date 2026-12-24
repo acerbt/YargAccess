@@ -2145,5 +2145,6 @@
   "Cut Holds at the End of the Answer": "応答の終わりでロングノートを切る",
   "Listen and Repeat: a held note, drum roll, swell or glissando that runs past the end of your turn is made to end there, so its cue and its hold match and the next pattern starts on time. Off: it keeps its whole length, and the next pattern starts after it. When Something Is Cued: only when the next pattern would start while it is still held; a long hold with nothing after it is left alone. Always: every one.": "聞いて繰り返す：自分の番の終わりを越えるロングノート、ロール、スウェル、グリッサンドをそこで終わるように短くし、合図と長さを一致させて次のパターンが予定どおり始まるようにします。オフ：全長のままで、次のパターンはその後に始まります。次の合図があるとき：次のパターンがまだ押さえている間に始まる場合だけ。後に何もない長いホールドはそのままです。常に：すべて。",
   "When Something Is Cued": "次の合図があるとき",
-  "Always": "常に"
+  "Always": "常に",
+  "Logic style click": "Logic風クリック"
 }

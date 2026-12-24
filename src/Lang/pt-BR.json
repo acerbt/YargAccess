@@ -2145,5 +2145,6 @@
   "Cut Holds at the End of the Answer": "Cortar notas longas no fim da resposta",
   "Listen and Repeat: a held note, drum roll, swell or glissando that runs past the end of your turn is made to end there, so its cue and its hold match and the next pattern starts on time. Off: it keeps its whole length, and the next pattern starts after it. When Something Is Cued: only when the next pattern would start while it is still held; a long hold with nothing after it is left alone. Always: every one.": "Ouvir e repetir: uma nota longa, rufo, swell ou glissando que passa do fim da sua vez é encurtado para terminar ali, então o sinal e a duração combinam e o próximo padrão começa a tempo. Desligado: mantém todo o comprimento e o próximo padrão começa depois. Quando algo é sinalizado: só quando o próximo padrão começaria enquanto ainda está segurado; uma nota longa sem nada depois fica como está. Sempre: todos.",
   "When Something Is Cued": "Quando algo é sinalizado",
-  "Always": "Sempre"
+  "Always": "Sempre",
+  "Logic style click": "Clique no estilo do Logic"
 }
