@@ -40,7 +40,7 @@
   "4 bars": "4 mesures",
   "4 stars": "4 étoiles",
   "5 stars": "5 étoiles",
-  "A": "La",
+  "A": "A",
   "A and B points": "Points A et B",
   "A bar before the song changes time signature, says the new one, for example \"7 4 time next bar\". Not said when Speech During Songs is Off.": "Une mesure avant que la musique change de signature rythmique, annonce la nouvelle, par exemple \"7 4 à la mesure suivante\". Rien n'est dit quand Parole pendant les musiques est sur Désactivé.",
   "A black key, C sharp, between C and D.": "Une touche noire, do dièse, entre do et ré.",
@@ -2145,5 +2145,18 @@
   "Cut Holds at the End of the Answer": "Couper les notes tenues à la fin de la réponse",
   "Listen and Repeat: a held note, drum roll, swell or glissando that runs past the end of your turn is made to end there, so its cue and its hold match and the next pattern starts on time. Off: it keeps its whole length, and the next pattern starts after it. When Something Is Cued: only when the next pattern would start while it is still held; a long hold with nothing after it is left alone. Always: every one.": "Écouter et répéter : une note tenue, un roulement, un swell ou un glissando qui dépasse la fin de votre tour est raccourci pour finir là, donc son repère et sa tenue concordent et le motif suivant commence à temps. Désactivé : il garde toute sa durée et le motif suivant commence après. Quand quelque chose est signalé : seulement si le motif suivant commencerait pendant qu'il est encore tenu ; une longue tenue sans rien après est laissée. Toujours : chacun.",
   "When Something Is Cued": "Quand quelque chose est signalé",
-  "Always": "Toujours"
+  "Always": "Toujours",
+  "Fix bar lines that differ from the time signatures": "Corriger les barres de mesure qui diffèrent des signatures rythmiques",
+  "Start over from the time signatures": "Recommencer à partir des signatures rythmiques",
+  "This song has no time signatures": "Ce morceau n'a pas de signatures rythmiques",
+  "The bar lines match the time signatures": "Les barres de mesure correspondent aux signatures rythmiques",
+  "Places where the bar lines differ from the time signatures: {0}. Up and Down move between them, Enter fixes one, A fixes all, Space plays, Escape goes back.": "Endroits où les barres de mesure diffèrent des signatures rythmiques : {0}. Haut et Bas passent de l'un à l'autre, Entrée en corrige un, A les corrige tous, Espace lit, Échap revient.",
+  "Place {0} of {1}: bar {2} to the end. Bar lines only in the editor: {3}. Only in the time signatures: {4}": "Endroit {0} sur {1} : de la mesure {2} à la fin. Barres seulement dans l'éditeur : {3}. Seulement dans les signatures : {4}",
+  "Place {0} of {1}: bar {2} to bar {3}. Bar lines only in the editor: {4}. Only in the time signatures: {5}": "Endroit {0} sur {1} : de la mesure {2} à la mesure {3}. Barres seulement dans l'éditeur : {4}. Seulement dans les signatures : {5}",
+  "Fixed": "Corrigé",
+  "Fixed. The bar lines match the time signatures now": "Corrigé. Les barres de mesure correspondent maintenant aux signatures rythmiques",
+  "Markers rebuilt from the time signatures": "Repères reconstruits à partir des signatures rythmiques",
+  "move between the places where the bar lines differ": "passer d'un endroit où les barres diffèrent à l'autre",
+  "fix this place": "corriger cet endroit",
+  "fix every place": "corriger tous les endroits"
 }

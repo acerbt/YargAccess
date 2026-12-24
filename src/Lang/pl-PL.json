@@ -2145,5 +2145,18 @@
   "Cut Holds at the End of the Answer": "Skracaj długie nuty na końcu odpowiedzi",
   "Listen and Repeat: a held note, drum roll, swell or glissando that runs past the end of your turn is made to end there, so its cue and its hold match and the next pattern starts on time. Off: it keeps its whole length, and the next pattern starts after it. When Something Is Cued: only when the next pattern would start while it is still held; a long hold with nothing after it is left alone. Always: every one.": "Słuchaj i powtarzaj: długa nuta, werbel, swell lub glissando, które wykraczają poza koniec twojej tury, są skracane, by kończyć się tam, więc sygnał i trzymanie się zgadzają, a następny wzór zaczyna się na czas. Wyłączone: zachowuje pełną długość, a następny wzór zaczyna się po nim. Gdy coś jest sygnalizowane: tylko gdy następny wzór zacząłby się, gdy nuta jest jeszcze trzymana; długa nuta bez niczego po niej zostaje. Zawsze: każde.",
   "When Something Is Cued": "Gdy coś jest sygnalizowane",
-  "Always": "Zawsze"
+  "Always": "Zawsze",
+  "Fix bar lines that differ from the time signatures": "Popraw kreski taktowe niezgodne z oznaczeniami metrum",
+  "Start over from the time signatures": "Zacznij od nowa według oznaczeń metrum",
+  "This song has no time signatures": "Ten utwór nie ma oznaczeń metrum",
+  "The bar lines match the time signatures": "Kreski taktowe zgadzają się z oznaczeniami metrum",
+  "Places where the bar lines differ from the time signatures: {0}. Up and Down move between them, Enter fixes one, A fixes all, Space plays, Escape goes back.": "Miejsca, w których kreski taktowe różnią się od oznaczeń metrum: {0}. Góra i dół przechodzą między nimi, Enter poprawia jedno, A wszystkie, spacja odtwarza, Escape wraca.",
+  "Place {0} of {1}: bar {2} to the end. Bar lines only in the editor: {3}. Only in the time signatures: {4}": "Miejsce {0} z {1}: od taktu {2} do końca. Kreski tylko w edytorze: {3}. Tylko w oznaczeniach metrum: {4}",
+  "Place {0} of {1}: bar {2} to bar {3}. Bar lines only in the editor: {4}. Only in the time signatures: {5}": "Miejsce {0} z {1}: od taktu {2} do taktu {3}. Kreski tylko w edytorze: {4}. Tylko w oznaczeniach metrum: {5}",
+  "Fixed": "Poprawiono",
+  "Fixed. The bar lines match the time signatures now": "Poprawiono. Kreski taktowe zgadzają się teraz z oznaczeniami metrum",
+  "Markers rebuilt from the time signatures": "Znaczniki odbudowane według oznaczeń metrum",
+  "move between the places where the bar lines differ": "przechodzenie między miejscami, w których kreski się różnią",
+  "fix this place": "popraw to miejsce",
+  "fix every place": "popraw wszystkie miejsca"
 }
