@@ -54,7 +54,7 @@ namespace YargAccess.Audio
         // settings: with 0 and -6, B, C and D are always 6 dB below A.
         public double Volume = 0, Relative = 0;
         // How long the resonant wave rings, 0 (a click) to 1 (a clear note).
-        public double Tone = 0.5;
+        public double Tone = 0.7;
         // Whether the beat note sounds under the others, and whether the bar's first count then has C as well: three notes.
         public bool Poly, Three;
         public readonly Sound[] Sounds = new Sound[Slots];
@@ -325,12 +325,12 @@ namespace YargAccess.Audio
         }
 
         // One impulse through a resonant filter: a sine that starts at once and dies away. The time it takes to die (to 1/e) runs
-        // from 2 ms at tone 0 to 60 ms at tone 1 for C5, and a note an octave up takes half as long, as from a filter whose
+        // from 0.2 ms at tone 0 to 60 ms at tone 1 for C5, and a note an octave up takes half as long, as from a filter whose
         // sharpness stays the same. It is rendered until it is 60 dB down, half a second at most.
         static float[] Resonant(double hz, double tone, double peak)
         {
             int rate = CuePlayer.SampleRate;
-            double tau = 0.002 * Math.Pow(30.0, tone) * 1046.5 / hz;
+            double tau = 0.0002 * Math.Pow(300.0, tone) * 1046.5 / hz;
             int n = Math.Max(8, (int) Math.Min(rate / 2, Math.Ceiling(tau * 6.9 * rate)));
             var d = new float[n];
             double max = 0;
