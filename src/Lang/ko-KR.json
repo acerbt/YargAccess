@@ -2145,6 +2145,5 @@
   "Cut Holds at the End of the Answer": "응답이 끝날 때 길게 누르는 음 자르기",
   "Listen and Repeat: a held note, drum roll, swell or glissando that runs past the end of your turn is made to end there, so its cue and its hold match and the next pattern starts on time. Off: it keeps its whole length, and the next pattern starts after it. When Something Is Cued: only when the next pattern would start while it is still held; a long hold with nothing after it is left alone. Always: every one.": "듣고 따라하기: 내 차례의 끝을 넘어가는 길게 누르는 음, 롤, 스웰, 글리산도를 그 끝에서 끝나도록 줄여, 신호와 길이가 맞고 다음 패턴이 제때 시작되게 합니다. 끔: 원래 길이를 유지하고 다음 패턴은 그 뒤에 시작됩니다. 무언가 신호될 때: 아직 누르고 있는 동안 다음 패턴이 시작될 때만 줄입니다. 뒤에 아무것도 없는 긴 음은 그대로 둡니다. 항상: 모두 줄입니다.",
   "When Something Is Cued": "무언가 신호될 때",
-  "Always": "항상",
-  "Logic style click": "Logic 스타일 클릭"
+  "Always": "항상"
 }
