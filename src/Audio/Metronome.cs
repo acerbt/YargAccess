@@ -27,8 +27,8 @@ namespace YargAccess.Audio
     // As in a DAW's metronome settings, each of the four sounds is a frequency or a sample, and every frequency has the one wave
     // (woodblock, sine, square, triangle, triangle plus square or resonant) and the one length. The resonant wave is one impulse
     // through a very narrow filter, so it rings as a sine and dies away: tone=0 to 1 sets how long it rings, and a higher note
-    // dies away sooner. With voices=poly, A sounds with C and B under it and C with B under it, as a DAW sends the bar, group and
-    // beat notes together; with voices=mono (the default) a count plays its one sound. File names for samples are looked for in UserData\YargAccessBeatTicks\Samples. A Beat Tick Sound setting holds the metronome's
+    // dies away sooner. With voices=poly, the beat note B sounds on every count, under A and C (voices=poly3 puts C on the bar's
+    // first count too); with voices=mono (the default) a count plays only its own sound. File names for samples are looked for in UserData\YargAccessBeatTicks\Samples. A Beat Tick Sound setting holds the metronome's
     // name only, so any number of presets can use the same one.
     public sealed class Metronome
     {
@@ -55,8 +55,8 @@ namespace YargAccess.Audio
         public double Volume = 0, Relative = 0;
         // How long the resonant wave rings, 0 (a click) to 1 (a clear note).
         public double Tone = 0.5;
-        // Whether the stronger counts sound with the weaker ones' notes under them.
-        public bool Poly;
+        // Whether the beat note sounds under the others, and whether the bar's first count then has C as well: three notes.
+        public bool Poly, Three;
         public readonly Sound[] Sounds = new Sound[Slots];
         public string Default = "";
         public readonly Dictionary<string, string> Patterns = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -160,7 +160,11 @@ namespace YargAccess.Audio
                     double t;
                     if (double.TryParse(val, NumberStyles.Float, CultureInfo.InvariantCulture, out t)) m.Tone = Math.Max(0, Math.Min(1, t));
                 }
-                else if (key == "VOICES") m.Poly = val.ToLowerInvariant() == "poly";
+                else if (key == "VOICES")
+                {
+                    m.Three = val.ToLowerInvariant() == "poly3";
+                    m.Poly = m.Three || val.ToLowerInvariant() == "poly";
+                }
                 else if (key == "MS")
                 {
                     double ms;
@@ -229,7 +233,7 @@ namespace YargAccess.Audio
             sb.Append("volume=").Append(Volume.ToString("0.##", CultureInfo.InvariantCulture)).Append('\n');
             sb.Append("relative=").Append(Relative.ToString("0.##", CultureInfo.InvariantCulture)).Append('\n');
             if (Wave == "resonant") sb.Append("tone=").Append(Tone.ToString("0.##", CultureInfo.InvariantCulture)).Append('\n');
-            if (Poly) sb.Append("voices=poly\n");
+            if (Poly) sb.Append(Three ? "voices=poly3\n" : "voices=poly\n");
             for (int i = 0; i < Slots; i++)
             {
                 var s = Sounds[i];
@@ -258,15 +262,17 @@ namespace YargAccess.Audio
         public float[] Render(int slot)
         {
             float[] d = One(slot);
-            if (!Poly || slot == 1 || slot == 3) return d;
-            // The bar (A) has the group and beat notes under it, a group (C) the beat note.
-            if (slot == 0) d = Mix(d, One(2));
+            if (!Poly || slot == 1 || Same(Sounds[slot], Sounds[1])) return d;
+            // The beat note (B) is under every other sound, and with three notes the group note (C) is under the bar's (A) too.
+            if (slot == 0 && Three) d = Mix(d, One(2));
             d = Mix(d, One(1));
             float max = 0;
             foreach (var v in d) max = Math.Max(max, Math.Abs(v));
             if (max > 0.98f) for (int i = 0; i < d.Length; i++) d[i] *= 0.98f / max;
             return d;
         }
+
+        static bool Same(Sound a, Sound b) { return a.Sample == b.Sample && a.Hz == b.Hz && a.File == b.File; }
 
         static float[] Mix(float[] a, float[] b)
         {
