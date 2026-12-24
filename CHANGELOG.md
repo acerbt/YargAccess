@@ -1,5 +1,20 @@
 # Changelog
 
+12/24/2026 (0.1.11.4, the build from the acerbt/YargAccess fork):
+
+Beat tick sounds
+
+- New: a resonant click for beat tick profiles, a click that rings at a note's pitch and dies away, made in the launcher's Logic style editor mode. Tone, from 0 to 1, sets how long it rings, and a higher note dies away sooner. The default, 0.35, is short and barely tonal.
+- New: Voices for a resonant profile. Mono plays one note on each count. Poly plays the beat note (tick B) on every count, under the down beat and the semi-strong notes, so the down beat has two notes, or three if you choose.
+- New: in a Logic style profile, a time signature with no pattern of its own plays 6/8, 9/8 and 12/8 in groups of three, so 6/8 is ABBCBB. Every other time signature is an A and then B on every other count, as before.
+- Changed: the sine, square, triangle and triangle plus square ticks no longer fade out. They play at full level for their length and stop, as REAPER's metronome does.
+
+Beat editor
+
+- New: Fix bar lines that differ from the time signatures, in the editor's menu. It lists each place where the bar lines and the chart's time signatures disagree. Up and Down move between them, Enter fixes one, A fixes all, Space plays it and Control Z undoes. A difference can be what the charter meant, so listen before fixing everything.
+- New: Start over from the time signatures, in the editor's menu, replaces every marker with ones made from the chart's time signatures.
+- Fixed: in a song with saved beat edits, the game now carries the bar lines on to the end of the song where the chart's beat track stops early, as the editor does.
+
 12/23/2026 (0.1.11.3, the build from the acerbt/YargAccess fork):
 
 - New: the Beat editor, for songs whose bar lines or beats do not match the music, such as a count-in written at double speed. It edits where one chart's bar lines and beats fall, without changing the chart, and saves the edits by the song's hash in UserData\YargAccessBeats.txt. Open it with Control F10 in a song's pause menu, or from Beat editor (advanced) on a song's difficulty screen. B drops a bar line and N a beat marker, the comma and period keys (or the brackets) move the marker at the cursor, Delete removes it, Control Z and Control Y undo and redo, Control S saves, and Escape opens a menu with quick play, save, exit and "Start over from the chart's own beats". Space and Control Space play, and playback follows the cursor.
