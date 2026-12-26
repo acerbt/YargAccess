@@ -98,7 +98,8 @@ namespace YargAccess
             {
                 double res = sync.Resolution > 0 ? sync.Resolution : 480;
                 uint at = TickAt(sync, time);
-                double pos = at - Count(drums) * 4.0 * res / div;
+                // With a tempo map at half speed, a note value is half as many ticks.
+                double pos = at - Count(drums) * 4.0 * res / div * (BeatGrid.DoubleTime(sync) ? 0.5 : 1.0);
                 double start;
                 if (pos >= 0) start = sync.TickToTime((uint) Math.Round(pos));
                 else
@@ -132,7 +133,7 @@ namespace YargAccess
             uint res = sync.Resolution > 0 ? sync.Resolution : 480;
             if (!ReferenceEquals(sync, _barSync) || _bars == null || at + res >= _bars[_bars.Count - 1])
             {
-                _bars = Tally(ListenRepeat.BarTicks(sync, 0, at + res * 400, 1), res);
+                _bars = Tally(ListenRepeat.BarTicks(sync, 0, at + res * 400, 1), res, BeatGrid.DoubleTime(sync) ? 3 * res / 2 : 3 * res);
                 _barSync = sync;
             }
             i = ListenRepeat.BarOf(_bars, at);
@@ -328,11 +329,10 @@ namespace YargAccess
         // Short bars are tallied: bars run together until they add up to at least three quarter notes, and
         // the run counts as one bar. A 7/16 bar and a 3/8 bar after it (13 sixteenths) are one bar of 13, so
         // a Look-ahead of a bar is never shorter than three quarter notes however small the bars get.
-        // Everything is in ticks, which every denominator divides into.
-        static System.Collections.Generic.List<uint> Tally(System.Collections.Generic.List<uint> bars, uint res)
+        // Everything is in ticks, which every denominator divides into. `least` is half that with a tempo map at half speed.
+        static System.Collections.Generic.List<uint> Tally(System.Collections.Generic.List<uint> bars, uint res, uint least)
         {
             var lines = new System.Collections.Generic.List<uint>();
-            uint least = 3 * res;
             for (int k = 0; k < bars.Count; k++)
                 if (lines.Count == 0 || bars[k] - lines[lines.Count - 1] >= least) lines.Add(bars[k]);
             if (lines.Count < 2) lines.Add(lines[0] + 4 * res);

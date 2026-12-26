@@ -141,6 +141,49 @@ namespace YargAccess
             return list;
         }
 
+        // A chart whose tempo map runs at half the song's speed, while its beat track has the real beats: nearly every bar line
+        // comes half a time signature bar after the one before, with a bar's worth of beat markers between them, as in The
+        // Beatles' I'm Looking Through You (Harmonix: 86 BPM in the tempo map, bars and beats at 172). The bar lines are then
+        // the real bars, and a note value is half as long as the tempo map says. Not with Look-ahead Bar Source on Time signatures.
+        static SyncTrack _doubleSync;
+        static bool _double;
+
+        internal static bool DoubleTime(SyncTrack sync)
+        {
+            if (AccessSettings.Current.BarLineSource == "signature") return false;
+            if (ReferenceEquals(sync, _doubleSync)) return _double;
+            _doubleSync = sync;
+            _double = false;
+            try
+            {
+                uint res = sync.Resolution > 0 ? sync.Resolution : 480;
+                var ts = sync.TimeSignatures;
+                if (ts == null || ts.Count == 0) return false;
+                int ti = 0, beats = 0, total = 0, half = 0;
+                long prev = -1;
+                foreach (var b in sync.Beatlines)
+                {
+                    if (b.Type == BeatlineType.Strong) { beats++; continue; }
+                    if (b.Type != BeatlineType.Measure || b.Tick <= prev) continue;
+                    if (prev >= 0)
+                    {
+                        while (ti + 1 < ts.Count && ts[ti + 1].Tick <= prev) ti++;
+                        long want = ListenRepeat.BarLength(ts[ti].Numerator, ts[ti].Denominator, res);
+                        total++;
+                        // The bar line itself is one beat, so two more make a bar of at least three.
+                        if (beats >= 2 && Math.Abs((b.Tick - prev) * 2 - want) <= 4) half++;
+                    }
+                    prev = b.Tick;
+                    beats = 0;
+                }
+                _double = total >= 8 && half * 10 >= total * 7;
+                if (_double)
+                    MelonLoader.MelonLogger.Msg("Bars: the tempo map runs at half the song's speed (" + half + " of " + total + " bars are half a time signature bar); using the chart's bar lines and halving note values.");
+            }
+            catch (Exception ex) { ModLog.Warn("BeatGrid.DoubleTime", ex); }
+            return _double;
+        }
+
         // Where the game's own filler begins, as an index into the beat lines, or -1. When a chart's beat track stops before its music
         // the game fills the rest with lines of its own, and that filler starts a new bar at the last real beat, so a weak beat and a
         // bar line sit on the same tick and the bar lines are out of step from there. Found as a bar line on the same tick as the line
@@ -175,6 +218,7 @@ namespace YargAccess
                     while (ts != null && ti + 1 < ts.Count && ts[ti + 1].Tick <= b.Tick) ti++;
                     bool dup = lines[i - 1].Tick == b.Tick;
                     long want = ts != null && ts.Count > 0 ? ListenRepeat.BarLength(ts[ti].Numerator, ts[ti].Denominator, res) : 4 * res;
+                    if (DoubleTime(sync)) want /= 2;
                     bool early = prevBar >= 0 && i > lines.Count / 2 && b.Tick - prevBar <= want - res / 2 && ts != null && (ti + 1 >= ts.Count || ts[ti + 1].Tick > b.Tick) && prevBar >= (ts.Count > 0 ? ts[ti].Tick : 0);
                     if (dup || early)
                     {

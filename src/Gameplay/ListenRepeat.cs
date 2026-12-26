@@ -698,6 +698,8 @@ namespace YargAccess
         // half time feel, is on a start and so agrees. Worked out once per song, and written to the log when it says yes.
         internal static bool LinesDisagree(SyncTrack sync)
         {
+            // Bar lines at twice the time signatures' pace are the real bars (BeatGrid.DoubleTime).
+            if (BeatGrid.DoubleTime(sync)) return false;
             if (ReferenceEquals(sync, _disagreeSync)) return _disagree;
             _disagreeSync = sync;
             _disagree = false;
