@@ -3,7 +3,7 @@
 12/25/2026 (0.1.11.5, the build from the acerbt/YargAccess fork):
 
 - Fixed: in a chart whose tempo map runs at half the song's speed, as I'm Looking Through You (Harmonix), a Bar Look-ahead now uses the chart's own shorter bars, and note value Look-aheads are halved to match. Look-ahead Bar Source on Time signatures keeps the old timing.
-- New: Beat Tick Interval has a third choice, Automatic: it uses the same bar lines as a Bar Look-ahead, and ticks every count in time signatures over 8 or 16.
+- New: Beat Tick Interval has a third choice, Automatic: it uses the same bar lines as a Bar Look-ahead, and ticks every count in time signatures over 8 or 16, including short bars such as 7/16 and 3/8 that the look-ahead joins into one.
 - New: in the Beat editor's menu, Double the beat ticks, Halve the beat ticks, and Set the time signature from here, which writes the markers for you.
 - New: Long Holds, in Cue sounds, off at first. Start only fades a long held tone to a lower level after a few seconds. Bookend also fades it back up as the hold's tone ends. Long Hold Fades After, Long Hold Level and Long Hold Fade Time set it.
 - New: Key Change Timing, in Cue sounds. With the note, the default, works as before: each note's sound ahead is in that note's key. At the hit bar changes key when the song does, so a long Look-ahead such as a bar no longer brings the new key in early.
