@@ -402,6 +402,11 @@ namespace YargAccess
 
         public bool FollowSongKey { get { return Str("CueKey") == "song"; } }
         public bool KeyChangesAtHit { get { return Str("KeyChangeTiming") == "hit"; } }
+        public bool LongHoldsOn { get { return Str("LongHolds") != "off"; } }
+        public bool LongHoldBookend { get { return Str("LongHolds") == "bookend"; } }
+        public double LongHoldAfterSeconds { get { return Int("LongHoldAfter", 3000) / 1000.0; } }
+        public double LongHoldLevel { get { return Int("LongHoldLevel", 35) / 100.0; } }
+        public double LongHoldFadeSeconds { get { return Math.Max(100, Int("LongHoldFade", 2000)) / 1000.0; } }
         public bool NoiseHolds { get { return Str("HoldSound") != "tone"; } }
         // How much the pitched cues are levelled for how loud they seem: 0 off, 0.5 gentle, 1 strong.
         public double LoudnessBalanceAmount { get { string v = Str("LoudnessBalance"); return v == "strong" ? 1.0 : v == "gentle" ? 0.5 : 0.0; } }

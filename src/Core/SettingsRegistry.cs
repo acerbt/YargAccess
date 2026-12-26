@@ -59,7 +59,7 @@ namespace YargAccess
                 "DrumLookAhead", "DrumLookAheadCount", "LargerBars", "SmartBarMode", "BarLineSource", "ReducedFrequency", "NoSimultaneous", "NoHolds");
 
             // Cue sounds: what the cues are and how they sound.
-            P(SettingGroup.CueSounds, "CueKey", "KeyChangeTiming", "HoldSound", "LoudnessBalance", "MonoCues", "CueRepeats", "CueVolume",
+            P(SettingGroup.CueSounds, "CueKey", "KeyChangeTiming", "HoldSound", "LongHolds", "LongHoldAfter", "LongHoldLevel", "LongHoldFade", "LoudnessBalance", "MonoCues", "CueRepeats", "CueVolume",
                 "HitBarCue", "LeadInStart", "LeadInLength", "LeadInNoise", "LeadInClick",
                 "DrumHitBar", "DrumHitBarCue", "DrumRollEnd", "DrumLeadInStart", "DrumLeadInLength", "DrumLeadInNoise",
                 "BeatTicks", "BeatTickInterval", "BeatTickSound", "BeatTickStop", "TimeSigSource",

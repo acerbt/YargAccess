@@ -570,6 +570,10 @@ namespace YargAccess.Audio
             return PlayOn(KeyOf(midi).Strike, pan, volume * Get("keynote").Volume * MasterVolume);
         }
 
+        // The full volume of the held tones, for Long Holds to work from.
+        public float KeyHoldVolume => Get("keynote").Volume * MasterVolume;
+        public float HoldVolume(int fret) => Get(FretIds[fret]).Volume * MasterVolume;
+
         public int StartKeyHold(int midi, float pan)
         {
             if (!EnsureLoaded()) return 0;

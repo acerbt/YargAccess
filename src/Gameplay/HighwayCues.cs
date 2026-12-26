@@ -52,7 +52,7 @@ namespace YargAccess
             public bool HasCall => !double.IsNaN(Call);
         }
 
-        class Hold { public int Channel; public double StopAt; public double StartAt; public double NoteTime; public int Fret; }
+        class Hold { public int Channel; public double StopAt; public double StartAt; public double NoteTime; public int Fret; public LongHold Long; }
 
         TrackPlayer _player;
         GuitarEngine _engine;
@@ -460,7 +460,9 @@ namespace YargAccess
                     {
                         SongKey.Ahead(_layer, hold.NoteTime, hold.StartAt);
                         hold.Channel = _layer.Bank.StartHold(hold.Fret);
+                        hold.Long = Longer(hold.Channel, hold.Fret, hold.StartAt, hold.StopAt);
                     }
+                    if (hold.Long != null) hold.Long.Update(_layer.Settings, now, _builtSpeed);
                     if (hold.StopAt <= now) { if (hold.Channel != 0) CuePlayer.FadeOut(hold.Channel, 25); _holds.RemoveAt(h); }
                 }
 
@@ -548,13 +550,18 @@ namespace YargAccess
                     else
                     {
                         int hc = _layer.Bank.StartHold(f);
-                        if (hc != 0) _holds.Add(new Hold { Channel = hc, StopAt = holdStop });
+                        if (hc != 0) _holds.Add(new Hold { Channel = hc, StopAt = holdStop, Long = Longer(hc, f, e.Cue, holdStop) });
                     }
                 }
             }
             if (e.Star) Sparkle(e);
             if (!e.Open && (e.Mask & (e.Mask - 1)) != 0) _layer.Bank.Play("chord", 0.8f);
             _lastCueTime = e.Time;
+        }
+
+        LongHold Longer(int channel, int fret, double start, double stop)
+        {
+            return new LongHold { Channel = channel, StartAt = start, StopAt = stop, Full = _layer.Bank.HoldVolume(fret) };
         }
 
         float LanePan(Event e)

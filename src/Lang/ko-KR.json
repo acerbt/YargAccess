@@ -2162,5 +2162,16 @@
   "Key Change Timing": "조 바꿈 시점",
   "With the note": "노트에 맞춤",
   "At the hit bar": "히트 바에서",
-  "When the note sounds change key in Play What You Hear, in a song with key changes. With the note: each note's sound ahead is in the key of that note, so you hear a new key a Look-ahead before the song gets there. At the hit bar: the sounds change key when the song does, so a sound ahead of a change is still in the old key. This helps with a long Look-ahead such as a bar. The lane lead-in, the hit bar sound and the sound of a note you hit are always in the note's own key.": "조가 바뀌는 곡에서 듣고 연주하기의 노트 소리가 언제 조를 바꿀지 정합니다. 노트에 맞춤: 각 노트의 예고음은 그 노트의 조이므로, 곡보다 미리 듣기 시간만큼 먼저 새 조가 들립니다. 히트 바에서: 곡이 바뀔 때 소리의 조도 바뀌므로, 변경 전에 나는 예고음은 이전 조입니다. 한 마디처럼 긴 미리 듣기에 도움이 됩니다. 레인 리드인, 히트 바 소리, 맞힌 노트의 소리는 항상 그 노트의 조입니다."
+  "When the note sounds change key in Play What You Hear, in a song with key changes. With the note: each note's sound ahead is in the key of that note, so you hear a new key a Look-ahead before the song gets there. At the hit bar: the sounds change key when the song does, so a sound ahead of a change is still in the old key. This helps with a long Look-ahead such as a bar. The lane lead-in, the hit bar sound and the sound of a note you hit are always in the note's own key.": "조가 바뀌는 곡에서 듣고 연주하기의 노트 소리가 언제 조를 바꿀지 정합니다. 노트에 맞춤: 각 노트의 예고음은 그 노트의 조이므로, 곡보다 미리 듣기 시간만큼 먼저 새 조가 들립니다. 히트 바에서: 곡이 바뀔 때 소리의 조도 바뀌므로, 변경 전에 나는 예고음은 이전 조입니다. 한 마디처럼 긴 미리 듣기에 도움이 됩니다. 레인 리드인, 히트 바 소리, 맞힌 노트의 소리는 항상 그 노트의 조입니다.",
+  "Long Holds": "긴 지속 노트",
+  "Start only": "시작만",
+  "Bookend": "시작과 끝",
+  "Quietens the tone of a long held note on guitar, bass, keys and pro keys, so it is less tiring to hear. Off: the tone stays at one level. Start only: after the time set in Long Hold Fades After, it fades down and stays down. Bookend: it fades down the same way, then fades back up to full as the hold's tone ends, so you can tell the end is coming. Drum rolls are not changed.": "기타, 베이스, 키보드, 프로 키보드의 긴 지속 노트 소리를 줄여 덜 피로하게 합니다. 끔: 소리가 같은 크기를 유지합니다. 시작만: '긴 지속 노트 줄이기 시작 시간'이 지나면 소리가 줄어든 채 유지됩니다. 시작과 끝: 같은 방식으로 줄었다가 지속음이 끝날 때 다시 최대로 커져서 끝이 다가오는 것을 알 수 있습니다. 드럼 롤은 바뀌지 않습니다.",
+  "Long Hold Fades After": "긴 지속 노트 줄이기 시작 시간",
+  "How long a held tone plays at full level before Long Holds fades it down, in real time whatever the tempo.": "긴 지속 노트가 소리를 줄이기 전에 최대 크기로 나는 시간입니다. 템포와 관계없이 실제 시간입니다.",
+  "Long Hold Level": "긴 지속 노트 음량",
+  "How loud the held tone is once Long Holds has faded it down, as a share of its full level.": "줄어든 뒤 지속음의 크기입니다. 최대 크기에 대한 비율입니다.",
+  "Long Hold Fade Time": "긴 지속 노트 페이드 시간",
+  "How long Long Holds takes to fade the tone down, and with Bookend to fade it back up before it ends.": "소리를 줄이는 데 걸리는 시간이며, 시작과 끝에서는 끝나기 전에 다시 키우는 시간이기도 합니다.",
+  "{0} second": "{0}초"
 }

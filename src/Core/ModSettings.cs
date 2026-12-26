@@ -81,6 +81,10 @@ namespace YargAccess
         // Note Sound Key: "fixed" (A minor pentatonic for every song) or "song" (follow the song's key).
         public static NamedDropdown CueKey { get; private set; }
         public static NamedDropdown KeyChangeTiming { get; private set; }
+        public static NamedDropdown LongHolds { get; private set; }
+        public static NamedDropdown LongHoldAfter { get; private set; }
+        public static NamedDropdown LongHoldLevel { get; private set; }
+        public static NamedDropdown LongHoldFade { get; private set; }
         // Held Note Sound: "noise" (a hiss, no pitch) or "tone" (the note's pitch held).
         public static NamedDropdown HoldSound { get; private set; }
         public static NamedDropdown LoudnessBalance { get; private set; }
@@ -582,6 +586,33 @@ namespace YargAccess
             CueKey.Add("song", Loc.T("Follow the song's key, recommended for musicians"));
             Register("CueKey", Loc.T("Note Sound Key"),
                 Loc.T("The key the note sounds play in. Same key for every song: always A minor pentatonic, a neutral key that is easy to follow from song to song. Recommended for consistency. Follow the song's key: the mod works out each song's key from its chart and plays the note sounds in it, and changes key where the song does, so they blend with the music. Recommended for musicians. Starts with the next song."), CueKey);
+
+            // Long Holds: a long held tone fades to a lower level.
+            var longHolds = _category.CreateEntry("LongHolds", "off");
+            LongHolds = new NamedDropdown(longHolds.Value, v => { longHolds.Value = v; Save(); });
+            LongHolds.Add("off", Loc.T("Off"));
+            LongHolds.Add("start", Loc.T("Start only"));
+            LongHolds.Add("bookend", Loc.T("Bookend"));
+            Register("LongHolds", Loc.T("Long Holds"),
+                Loc.T("Quietens the tone of a long held note on guitar, bass, keys and pro keys, so it is less tiring to hear. Off: the tone stays at one level. Start only: after the time set in Long Hold Fades After, it fades down and stays down. Bookend: it fades down the same way, then fades back up to full as the hold's tone ends, so you can tell the end is coming. Drum rolls are not changed."), LongHolds);
+
+            var longHoldAfter = _category.CreateEntry("LongHoldAfter", "3000");
+            LongHoldAfter = new NamedDropdown(longHoldAfter.Value, v => { longHoldAfter.Value = v; Save(); });
+            foreach (int ms in new[] { 1000, 2000, 3000, 4000, 5000, 6000, 8000, 10000 }) LongHoldAfter.Add(ms.ToString(), ms == 1000 ? Loc.F("{0} second", 1) : Loc.F("{0} seconds", ms / 1000));
+            Register("LongHoldAfter", Loc.T("Long Hold Fades After"),
+                Loc.T("How long a held tone plays at full level before Long Holds fades it down, in real time whatever the tempo."), LongHoldAfter);
+
+            var longHoldLevel = _category.CreateEntry("LongHoldLevel", "35");
+            LongHoldLevel = new NamedDropdown(longHoldLevel.Value, v => { longHoldLevel.Value = v; Save(); });
+            foreach (int pct in new[] { 10, 20, 25, 35, 50, 70 }) LongHoldLevel.Add(pct.ToString(), Loc.F("{0} percent", pct));
+            Register("LongHoldLevel", Loc.T("Long Hold Level"),
+                Loc.T("How loud the held tone is once Long Holds has faded it down, as a share of its full level."), LongHoldLevel);
+
+            var longHoldFade = _category.CreateEntry("LongHoldFade", "2000");
+            LongHoldFade = new NamedDropdown(longHoldFade.Value, v => { longHoldFade.Value = v; Save(); });
+            foreach (int ms in new[] { 500, 1000, 2000, 3000, 4000 }) LongHoldFade.Add(ms.ToString(), ms == 1000 ? Loc.F("{0} second", 1) : ms < 1000 ? Loc.F("{0} milliseconds", ms) : Loc.F("{0} seconds", ms / 1000));
+            Register("LongHoldFade", Loc.T("Long Hold Fade Time"),
+                Loc.T("How long Long Holds takes to fade the tone down, and with Bookend to fade it back up before it ends."), LongHoldFade);
 
             // Whether a sound ahead of a key change takes its note's key or the song's key at that moment.
             var keyTiming = _category.CreateEntry("KeyChangeTiming", "note");

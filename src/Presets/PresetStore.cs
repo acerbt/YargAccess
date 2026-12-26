@@ -69,7 +69,7 @@ namespace YargAccess
             P("PlayStyle", "hear"), P("CallLength", "2"), P("CutHolds", "off"), P("DuckMusic", "false"), P("DuckAmount", "50"),
             P("LookAhead", "300"), P("LookAheadCount", "1"), P("DrumLookAhead", "200"), P("DrumLookAheadCount", "1"),
             P("LargerBars", "compress"), P("SmartBarMode", "off"), P("BarLineSource", "lines"), P("ReducedFrequency", "off"), P("NoSimultaneous", "off"), P("NoHolds", "false"),
-            P("CueKey", "fixed"), P("KeyChangeTiming", "note"), P("HoldSound", "noise"), P("LoudnessBalance", "off"), P("MonoCues", "false"),
+            P("CueKey", "fixed"), P("KeyChangeTiming", "note"), P("HoldSound", "noise"), P("LongHolds", "off"), P("LongHoldAfter", "3000"), P("LongHoldLevel", "35"), P("LongHoldFade", "2000"), P("LoudnessBalance", "off"), P("MonoCues", "false"),
             P("CueRepeats", "true"), P("CueVolume", "100"),
             P("HitBarCue", "classic"), P("LeadInStart", "20"), P("LeadInLength", "300"), P("LeadInNoise", "0"), P("LeadInClick", "center"),
             P("DrumHitBar", "off"), P("DrumHitBarCue", "off"), P("DrumRollEnd", "off"), P("DrumLeadInStart", "20"), P("DrumLeadInLength", "300"), P("DrumLeadInNoise", "0"),

@@ -45,7 +45,7 @@ namespace YargAccess
             public int GlissFrom, GlissTo;
         }
 
-        class Hold { public int Channel; public double StopAt; }
+        class Hold { public int Channel; public double StopAt; public LongHold Long; }
 
         ProKeysPlayer _player;
         ProKeysEngine _engine;
@@ -318,7 +318,10 @@ namespace YargAccess
                 if (_dropAt > 0 && real >= _dropAt) { _dropAt = -1; _layer.Bank.Play("dropped", 0.6f); }
 
                 for (int h = _holds.Count - 1; h >= 0; h--)
+                {
                     if (_holds[h].StopAt <= now) { CuePlayer.FadeOut(_holds[h].Channel, 25); _holds.RemoveAt(h); }
+                    else _holds[h].Long.Update(_layer.Settings, now, _builtSpeed);
+                }
 
                 while (_ei < _order.Count && _events[_order[_ei]].Cue <= now)
                 {
@@ -397,7 +400,8 @@ namespace YargAccess
                 {
                     int hc = _layer.Bank.StartKeyHold(MidiOf(key), PanOf(key));
                     // Hold Releases Follow Look-ahead: see HighwaySound.PlayEvent. A run held as one tone lasts to its last note.
-                    if (hc != 0) _holds.Add(new Hold { Channel = hc, StopAt = !e.HasCall && _layer.Settings.HoldReleasesFollowLookAhead ? (runs ? Math.Max(stop - e.Lead, e.RunLast) : stop - e.Lead) : stop });
+                    double until = !e.HasCall && _layer.Settings.HoldReleasesFollowLookAhead ? (runs ? Math.Max(stop - e.Lead, e.RunLast) : stop - e.Lead) : stop;
+                    if (hc != 0) _holds.Add(new Hold { Channel = hc, StopAt = until, Long = new LongHold { Channel = hc, StartAt = e.Cue, StopAt = until, Full = _layer.Bank.KeyHoldVolume } });
                 }
             }
             _lastCueTime = e.Time;
