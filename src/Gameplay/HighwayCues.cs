@@ -52,7 +52,7 @@ namespace YargAccess
             public bool HasCall => !double.IsNaN(Call);
         }
 
-        class Hold { public int Channel; public double StopAt; public double StartAt; public int Fret; }
+        class Hold { public int Channel; public double StopAt; public double StartAt; public double NoteTime; public int Fret; }
 
         TrackPlayer _player;
         GuitarEngine _engine;
@@ -456,7 +456,11 @@ namespace YargAccess
                 {
                     var hold = _holds[h];
                     // A hold that waits for its note's tone (the tone is later than its tap's first knock).
-                    if (hold.Channel == 0 && hold.StartAt <= now && hold.StopAt > now) hold.Channel = _layer.Bank.StartHold(hold.Fret);
+                    if (hold.Channel == 0 && hold.StartAt <= now && hold.StopAt > now)
+                    {
+                        SongKey.Ahead(_layer, hold.NoteTime, hold.StartAt);
+                        hold.Channel = _layer.Bank.StartHold(hold.Fret);
+                    }
                     if (hold.StopAt <= now) { if (hold.Channel != 0) CuePlayer.FadeOut(hold.Channel, 25); _holds.RemoveAt(h); }
                 }
 
@@ -466,6 +470,8 @@ namespace YargAccess
                     var e = _events[i];
                     if (e.Time > now)
                     {
+                        // A tap's tone comes after its first knock, so that is when its key is taken.
+                        if (e.HasCall) SongKey.At(_layer, now); else SongKey.Ahead(_layer, e.Time, now + e.Pre);
                         if (_layer.Settings.CueRepeats || !e.Repeat || e.HasCall) PlayEvent(i, e.Lead);
                         else if (e.Star) Sparkle(e);
                         if (!e.HasCall && e.LeadLen == 0 && e.Gap >= e.Lead + 0.02) _layer.Bank.PlayRiser(CueLead.RiserSeconds(e.Lead, _builtSpeed), 0.8f);
@@ -475,7 +481,7 @@ namespace YargAccess
                 while (_li < _leadOrder.Count && _events[_leadOrder[_li]].LeadAt <= now)
                 {
                     var e = _events[_leadOrder[_li]];
-                    if (e.Time > now + 0.02 && e.LeadAt > now - 0.05) PlayLeadIn(e);
+                    if (e.Time > now + 0.02 && e.LeadAt > now - 0.05) { SongKey.At(_layer, e.Time); PlayLeadIn(e); }
                     _li++;
                 }
                 while (_ci < _events.Count && _events[_ci].Time <= now)
@@ -538,7 +544,7 @@ namespace YargAccess
                 if (ch != 0) _lastCue.Add(ch);
                 if (held)
                 {
-                    if (e.Pre > 0) _holds.Add(new Hold { Fret = f, StartAt = e.Cue + e.Pre, StopAt = holdStop });
+                    if (e.Pre > 0) _holds.Add(new Hold { Fret = f, StartAt = e.Cue + e.Pre, NoteTime = e.Time, StopAt = holdStop });
                     else
                     {
                         int hc = _layer.Bank.StartHold(f);
@@ -617,6 +623,7 @@ namespace YargAccess
                 _dropAt = -1;
                 double off = GameplayContext.JudgeTime(_gm, _player) - parent.Time;
                 _hits++; _offsetSum += off; _absOffsetSum += Math.Abs(off);
+                SongKey.At(_layer, parent.Time);
                 foreach (var c in parent.AllNotes)
                 {
                     if (c.Fret == (int) FiveFretGuitarFret.Open) _layer.Bank.PlayHit(0, 0.9f);

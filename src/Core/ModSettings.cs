@@ -80,6 +80,7 @@ namespace YargAccess
         public static ToggleSetting CueRepeats { get; private set; }
         // Note Sound Key: "fixed" (A minor pentatonic for every song) or "song" (follow the song's key).
         public static NamedDropdown CueKey { get; private set; }
+        public static NamedDropdown KeyChangeTiming { get; private set; }
         // Held Note Sound: "noise" (a hiss, no pitch) or "tone" (the note's pitch held).
         public static NamedDropdown HoldSound { get; private set; }
         public static NamedDropdown LoudnessBalance { get; private set; }
@@ -581,6 +582,15 @@ namespace YargAccess
             CueKey.Add("song", Loc.T("Follow the song's key, recommended for musicians"));
             Register("CueKey", Loc.T("Note Sound Key"),
                 Loc.T("The key the note sounds play in. Same key for every song: always A minor pentatonic, a neutral key that is easy to follow from song to song. Recommended for consistency. Follow the song's key: the mod works out each song's key from its chart and plays the note sounds in it, and changes key where the song does, so they blend with the music. Recommended for musicians. Starts with the next song."), CueKey);
+
+            // Whether a sound ahead of a key change takes its note's key or the song's key at that moment.
+            var keyTiming = _category.CreateEntry("KeyChangeTiming", "note");
+            if (keyTiming.Value != "note" && keyTiming.Value != "hit") keyTiming.Value = "note";
+            KeyChangeTiming = new NamedDropdown(keyTiming.Value, v => { keyTiming.Value = v; Save(); });
+            KeyChangeTiming.Add("note", Loc.T("With the note"));
+            KeyChangeTiming.Add("hit", Loc.T("At the hit bar"));
+            Register("KeyChangeTiming", Loc.T("Key Change Timing"),
+                Loc.T("When the note sounds change key in Play What You Hear, in a song with key changes. With the note: each note's sound ahead is in the key of that note, so you hear a new key a Look-ahead before the song gets there. At the hit bar: the sounds change key when the song does, so a sound ahead of a change is still in the old key. This helps with a long Look-ahead such as a bar. The lane lead-in, the hit bar sound and the sound of a note you hit are always in the note's own key."), KeyChangeTiming);
 
             // The sound of a held note: the upstream hiss, or the fret's own pitch held.
             var holdSound = _category.CreateEntry("HoldSound", "noise");

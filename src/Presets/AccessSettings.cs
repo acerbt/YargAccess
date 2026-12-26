@@ -401,6 +401,7 @@ namespace YargAccess
         // ---- Cue sounds -------------------------------------------------------------------------------------------------
 
         public bool FollowSongKey { get { return Str("CueKey") == "song"; } }
+        public bool KeyChangesAtHit { get { return Str("KeyChangeTiming") == "hit"; } }
         public bool NoiseHolds { get { return Str("HoldSound") != "tone"; } }
         // How much the pitched cues are levelled for how loud they seem: 0 off, 0.5 gentle, 1 strong.
         public double LoudnessBalanceAmount { get { string v = Str("LoudnessBalance"); return v == "strong" ? 1.0 : v == "gentle" ? 0.5 : 0.0; } }

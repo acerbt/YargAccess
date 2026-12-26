@@ -2158,5 +2158,9 @@
   "Markers rebuilt from the time signatures": "Marcadores refeitos a partir das fórmulas de compasso",
   "move between the places where the bar lines differ": "mover entre os lugares onde as barras diferem",
   "fix this place": "corrigir este lugar",
-  "fix every place": "corrigir todos os lugares"
+  "fix every place": "corrigir todos os lugares",
+  "Key Change Timing": "Momento da mudança de tom",
+  "With the note": "Com a nota",
+  "At the hit bar": "Na barra de acerto",
+  "When the note sounds change key in Play What You Hear, in a song with key changes. With the note: each note's sound ahead is in the key of that note, so you hear a new key a Look-ahead before the song gets there. At the hit bar: the sounds change key when the song does, so a sound ahead of a change is still in the old key. This helps with a long Look-ahead such as a bar. The lane lead-in, the hit bar sound and the sound of a note you hit are always in the note's own key.": "Quando os sons das notas mudam de tom em Toque o que ouve, numa música com mudanças de tom. Com a nota: o som antecipado de cada nota está no tom dessa nota, então você ouve o novo tom uma antecipação antes de a música chegar lá. Na barra de acerto: os sons mudam de tom quando a música muda, então um som antecipado antes de uma mudança ainda está no tom antigo. Ajuda com uma antecipação longa, como um compasso. A entrada de pista, o som da barra de acerto e o de uma nota acertada estão sempre no tom da nota."
 }

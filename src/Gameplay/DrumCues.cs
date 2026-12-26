@@ -460,35 +460,39 @@ namespace YargAccess
                 while (_ei < _order.Count && _events[_order[_ei]].Cue <= now)
                 {
                     var e = _events[_order[_ei]];
-                    if (e.Time > now) Fire(e, e.Lead);
+                    if (e.Time > now)
+                    {
+                        if (e.HasCall) SongKey.At(_layer, now); else SongKey.Ahead(_layer, e.Time, now);
+                        Fire(e, e.Lead);
+                    }
                     _ei++;
                 }
                 while (_ldi < _leadOrder.Count && _events[_leadOrder[_ldi]].LeadAt <= now)
                 {
                     var e = _events[_leadOrder[_ldi++]];
-                    if (e.Time > now + 0.02 && e.LeadAt > now - 0.05 && _layer.Settings.DrumLaneLeadIn) PlayLeadIn(e);
+                    if (e.Time > now + 0.02 && e.LeadAt > now - 0.05 && _layer.Settings.DrumLaneLeadIn) { SongKey.At(_layer, e.Time); PlayLeadIn(e); }
                 }
                 // The hit bar sound: at the moment each note reaches the hit bar, after its sound ahead.
                 while (_hi < _events.Count && _events[_hi].Time <= now)
                 {
                     var e = _events[_hi++];
-                    if (e.Time > now - 0.05 && _layer.Settings.DrumHitBarOn && !e.HasCall) HitBar(e);
+                    if (e.Time > now - 0.05 && _layer.Settings.DrumHitBarOn && !e.HasCall) { SongKey.At(_layer, e.Time); HitBar(e); }
                 }
                 while (_lldi < _laneLead.Count && _lanes[_laneLead[_lldi]].LeadAt <= now)
                 {
                     var l = _lanes[_laneLead[_lldi++]];
-                    if (l.Start > now + 0.02 && l.LeadAt > now - 0.05 && _layer.Settings.DrumLaneLeadIn) PlayLaneLeadIn(l);
+                    if (l.Start > now + 0.02 && l.LeadAt > now - 0.05 && _layer.Settings.DrumLaneLeadIn) { SongKey.At(_layer, l.Start); PlayLaneLeadIn(l); }
                 }
                 // The hit bar sound at the start of a roll or tremolo, where its first note is.
                 while (_lhi < _lanes.Count && _lanes[_lhi].Start <= now)
                 {
                     var l = _lanes[_lhi++];
-                    if (l.Start > now - 0.05 && _layer.Settings.DrumHitBarOn) LaneHitBar(l);
+                    if (l.Start > now - 0.05 && _layer.Settings.DrumHitBarOn) { SongKey.At(_layer, l.Start); LaneHitBar(l); }
                 }
                 while (_li < _lanes.Count && _lanes[_li].Cue <= now)
                 {
                     var l = _lanes[_li++];
-                    if (l.Stop > now) StartLane(l);
+                    if (l.Stop > now) { SongKey.Ahead(_layer, l.Start, now); StartLane(l); }
                 }
                 while (_lei < _laneEnd.Count && _lanes[_laneEnd[_lei]].EndAt <= now)
                 {
@@ -675,7 +679,11 @@ namespace YargAccess
             {
                 double off = GameplayContext.JudgeTime(_gm, _player) - note.Time;
                 _hits++; _offsetSum += off; _absOffsetSum += Math.Abs(off);
-                if (_layer.NoteSoundsOn) _layer.Bank.PlayDrumHit(SoundOf(note.Pad), PanOf(note.Pad), 0.9f);
+                if (_layer.NoteSoundsOn)
+                {
+                    SongKey.At(_layer, note.Time);
+                    _layer.Bank.PlayDrumHit(SoundOf(note.Pad), PanOf(note.Pad), 0.9f);
+                }
             }
             catch { }
         }

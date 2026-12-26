@@ -10,10 +10,11 @@ namespace YargAccess
     // pro keys notes change key (KeyDetect.DetectSegments). Every key's sounds are made when the song
     // starts. Used only when Note Sound Key is Follow the song's key; otherwise every song is in A minor.
     //
-    // When the key changes: Play What You Hear plays a note's sound a Look-ahead early, so the new key
-    // starts that much before the change and the first note of the new key already sounds in it. Listen
-    // and Repeat plays its calls bars early, so there the new key starts at the change itself: a call
-    // heard in the bars before the change is in the old key, like the music around it.
+    // When the key changes, for Play What You Hear's sounds ahead, is the Key Change Timing setting. With the note
+    // (the default): a sound is in the key of its note, so the new key is heard a Look-ahead before the change.
+    // At the hit bar: a sound is in the key the song is in when it plays. Listen and Repeat plays its calls bars
+    // early, and there the new key always starts at the change itself. Sounds at the hit bar (the lane lead-in,
+    // the hit bar sound, the sound of a note you hit) are always in their note's key.
     public static class SongKey
     {
         static readonly List<KeyDetect.Segment> _segments = new List<KeyDetect.Segment>();
@@ -131,6 +132,28 @@ namespace YargAccess
             try { return YARG.GlobalVariables.State.CurrentSong.Hash.ToString(); } catch { return null; }
         }
 
+        static int IndexAt(double time)
+        {
+            int i = 0;
+            while (i + 1 < _segments.Count && _segments[i + 1].Start <= time) i++;
+            return i;
+        }
+
+        // Called just before a sound ahead of a note: the key is the note's, or with Key Change Timing at the hit
+        // bar, the key at the time the sound plays.
+        public static void Ahead(CueLayer layer, double noteTime, double now)
+        {
+            At(layer, layer.Settings.KeyChangesAtHit ? now : noteTime);
+        }
+
+        // Called just before a sound that belongs to the hit itself: always the note's key.
+        public static void At(CueLayer layer, double time)
+        {
+            if (!layer.FollowingKey || !_active || _segments.Count < 2) return;
+            // A little leeway, for a note or cue that falls exactly on the change.
+            layer.Bank.SetBank(_segments[IndexAt(time + 0.005)].Bank);
+        }
+
         // While a song plays: switches to the key of the current time.
         public static void Tick()
         {
@@ -144,9 +167,10 @@ namespace YargAccess
                 {
                     if (!layer.FollowingKey) continue;
                     double now = now0;
+                    bool atHit = layer.Settings.KeyChangesAtHit;
                     var owner = layer.Owner ?? SoundOwner.PlayerOne();
                     var profile = owner != null ? owner.Profile : null;
-                    if (profile == null || ListenRepeat.SizeOf(profile) <= 0)
+                    if (!atHit && (profile == null || ListenRepeat.SizeOf(profile) <= 0))
                     {
                         bool drums = profile != null && profile.GameMode.ToString().Contains("Drums");
                         double speed = gm.SongSpeed > 0 ? gm.SongSpeed : 1.0;
@@ -156,11 +180,11 @@ namespace YargAccess
                         double at = now + CueLead.Before(sync, drums, now, speed);
                         now += CueLead.Before(sync, drums, at, speed);
                     }
-                    int i = 0;
-                    while (i + 1 < _segments.Count && _segments[i + 1].Start <= now) i++;
+                    int i = IndexAt(now);
+                    // A note's own sound may have moved the bank since the last frame, so it is set every time.
+                    layer.Bank.SetBank(_segments[i].Bank);
                     if (i == layer.KeyIndex) continue;
                     layer.KeyIndex = i;
-                    layer.Bank.SetBank(_segments[i].Bank);
                     if (layer.Owner == null) MelonLogger.Msg("SongKey: " + _segments[i].Name + " at " + Math.Round(gm.SongTime, 1) + " s");
                 }
             }

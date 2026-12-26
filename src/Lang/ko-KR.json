@@ -2158,5 +2158,9 @@
   "Markers rebuilt from the time signatures": "박자표에서 마커를 다시 만들었습니다",
   "move between the places where the bar lines differ": "마디선이 다른 곳 사이를 이동",
   "fix this place": "이곳 고치기",
-  "fix every place": "모든 곳 고치기"
+  "fix every place": "모든 곳 고치기",
+  "Key Change Timing": "조 바꿈 시점",
+  "With the note": "노트에 맞춤",
+  "At the hit bar": "히트 바에서",
+  "When the note sounds change key in Play What You Hear, in a song with key changes. With the note: each note's sound ahead is in the key of that note, so you hear a new key a Look-ahead before the song gets there. At the hit bar: the sounds change key when the song does, so a sound ahead of a change is still in the old key. This helps with a long Look-ahead such as a bar. The lane lead-in, the hit bar sound and the sound of a note you hit are always in the note's own key.": "조가 바뀌는 곡에서 듣고 연주하기의 노트 소리가 언제 조를 바꿀지 정합니다. 노트에 맞춤: 각 노트의 예고음은 그 노트의 조이므로, 곡보다 미리 듣기 시간만큼 먼저 새 조가 들립니다. 히트 바에서: 곡이 바뀔 때 소리의 조도 바뀌므로, 변경 전에 나는 예고음은 이전 조입니다. 한 마디처럼 긴 미리 듣기에 도움이 됩니다. 레인 리드인, 히트 바 소리, 맞힌 노트의 소리는 항상 그 노트의 조입니다."
 }

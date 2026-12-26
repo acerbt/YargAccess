@@ -1,5 +1,10 @@
 # Changelog
 
+12/25/2026 (0.1.11.5, the build from the acerbt/YargAccess fork):
+
+- New: Key Change Timing, in Cue sounds. With the note, the default, works as before: each note's sound ahead is in that note's key. At the hit bar changes key when the song does, so a long Look-ahead such as a bar no longer brings the new key in early.
+- Fixed: the lane lead-in, the hit bar sound and the sound of a note you hit are now in their own note's key. Near a key change they could take the key of a note a Look-ahead later.
+
 12/24/2026 (0.1.11.4, the build from the acerbt/YargAccess fork):
 
 Beat tick sounds
