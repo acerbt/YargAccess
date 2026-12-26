@@ -23,53 +23,42 @@ namespace YargAccess
 
         const double Tol = 0.03;
 
-        // One count of a bar: where it is, its signature, which count of that signature it is (0 the first), and whether it
-        // starts a signature part of the way through a followed bar.
+        // One count of a bar: where it is, its signature, and which count of the bar it is (0 the first).
         public struct Count
         {
             public uint Tick;
             public int Num, Den, At;
-            public bool Inner;
         }
 
-        // The counts of the followed bar from the tick `from` up to `end`, where it has a time signature over 8 or 16 in it (else
-        // null): every count of each such signature, even where short bars have been joined into one, and the beat markers
-        // for any simpler time inside it. `pace` is how long a count is against the tempo map's (0.5 where it runs half speed).
-        public static List<Count> CountBar(IList<Signature> sigs, uint from, uint end, IList<uint> markers, uint res, double pace)
+        // Counting by the time signatures up to the tick `end`, as Time signature based Beat Ticks do: every count of the
+        // bottom number, never slower than a quarter note, each signature starting its own bar. `pace` is how long a count is
+        // against the tempo map's (0.5 where it runs half speed). `lines` are bar lines that fit the signature: one of them off
+        // the signature's own count of bars starts a bar there.
+        public static List<Count> Counts(IList<Signature> sigs, uint res, double pace, IList<uint> lines, uint end)
         {
             const uint Slack = 2;
             var list = new List<Count>();
-            bool counted = false;
-            for (uint a = from; a + Slack < end; )
+            int line = 0;
+            for (int i = 0; i < sigs.Count; i++)
             {
-                int i = -1;
-                while (i + 1 < sigs.Count && sigs[i + 1].Tick <= a + Slack) i++;
-                if (i < 0 || sigs[i].Num <= 0 || sigs[i].Den <= 0) return null;
-                int num = sigs[i].Num, den = sigs[i].Den;
-                uint b = i + 1 < sigs.Count && sigs[i + 1].Tick + Slack < end ? sigs[i + 1].Tick : end;
-                if (den >= 8)
+                int num = sigs[i].Num <= 0 ? 4 : sigs[i].Num, den = sigs[i].Den <= 0 ? 4 : sigs[i].Den;
+                double bar = Math.Max(1.0, 4.0 * res * num / den * pace);
+                double step = Math.Max(1.0, Math.Min(res, 4.0 * res / den) * pace);
+                uint stop = i + 1 < sigs.Count ? sigs[i + 1].Tick : end;
+                for (uint a = sigs[i].Tick; a < stop && list.Count < 400000; )
                 {
-                    counted = true;
-                    double step = Math.Max(1.0, 4.0 * res / den * pace);
-                    for (int k = 0; a + k * step < b - step / 2.0; k++)
+                    while (line < lines.Count && lines[line] <= a + Slack) line++;
+                    uint b = line < lines.Count && lines[line] + Slack < stop ? lines[line] : stop;
+                    for (int k = 0; a + k * step < b - step / 2.0 && list.Count < 400000; k++)
                     {
-                        uint tick = (uint) Math.Round(a + k * step);
-                        list.Add(new Count { Tick = tick, Num = num, Den = den, At = k % num, Inner = k % num == 0 && tick > from + Slack });
+                        double into = (k * step) % bar;
+                        int at = bar - into < 0.5 ? 0 : (int) Math.Round(into / step);
+                        list.Add(new Count { Tick = (uint) Math.Round(a + k * step), Num = num, Den = den, At = at });
                     }
+                    a = b;
                 }
-                else
-                {
-                    int j = 0;
-                    foreach (uint m in markers)
-                        if (m + Slack >= a && m + Slack < b)
-                        {
-                            list.Add(new Count { Tick = m, Num = num, Den = den, At = j, Inner = j == 0 && m > from + Slack });
-                            j++;
-                        }
-                }
-                a = b;
             }
-            return counted ? list : null;
+            return list;
         }
 
         // A marker on each count of the signature's bottom number, never slower than a quarter note, with a bar line on each

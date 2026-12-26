@@ -245,31 +245,72 @@ namespace YargAccess
             return list;
         }
 
-        // Automatic: the bars the bar Look-ahead uses. Simple time ticks on those bars' beats. A time signature over 8 or 16
-        // ticks on each of its counts, also where the Look-ahead has joined short bars into one (BeatFix.CountBar); only the
-        // followed bar's start has the down beat, and a signature starting inside it has the third sound. A song with beat edits
-        // ticks on its markers, and only splits them where there are fewer than the signature's counts and they divide evenly
-        // (6/8 marked in two).
+        // Automatic: Time signature based, with the speed and the bar lines worked out from the chart, as a Bar Look-ahead
+        // follows them. Where the chart's bar lines run at half or double the tempo map's speed the counts do too, and a bar line
+        // that fits its signature but not the signature's own count of bars starts a bar. Other bar lines (short bars the
+        // Look-ahead joins into one) are left aside. A song with beat edits ticks on its markers, and only splits them where
+        // there are fewer than the signature's counts and they divide evenly (6/8 marked in two).
         static void Automatic(SyncTrack sync, double length, List<Tk> list, Metronome metronome)
         {
             var ts = sync.TimeSignatures;
             var grid = BeatGrid.ForSync(sync);
-            bool edited = grid != null;
-            if (!edited)
+            if (grid != null) { AutomaticEdited(sync, grid, list, metronome); return; }
+            if (ts == null || ts.Count == 0) return;
+            uint res = sync.Resolution > 0 ? sync.Resolution : 480;
+            var sigs = new List<BeatFix.Signature>();
+            foreach (var s in ts) sigs.Add(new BeatFix.Signature { Tick = s.Tick, Num = (int) s.Numerator, Den = (int) s.Denominator });
+
+            var lines = new List<uint>();
+            double pace = 1.0;
+            string source = AccessSettings.Current.BarLineSource;
+            if (!(source == "signature" || (source == "auto" && ListenRepeat.LinesDisagree(sync))))
             {
-                string source = AccessSettings.Current.BarLineSource;
-                if (ts != null && ts.Count > 0 && (source == "signature" || (source == "auto" && ListenRepeat.LinesDisagree(sync))))
+                var own = BeatGrid.Own(sync, length);
+                var starts = new List<uint>();
+                var markers = new List<int>();
+                for (int a = 0; a < own.Count; )
                 {
-                    BySignature(sync, length, list, metronome);
-                    return;
+                    int z = a + 1;
+                    while (z < own.Count && !own[z].Bar) z++;
+                    starts.Add(CueLead.TickAt(sync, own[a].Time));
+                    markers.Add(z - a);
+                    a = z;
                 }
-                grid = BeatGrid.Own(sync, length);
+                if (BeatGrid.DoubleTime(sync)) pace = 0.5;
+                else
+                {
+                    // Bar lines two signature bars apart with a marker every other count: the tempo map runs at double speed.
+                    int doubled = 0, ti = 0;
+                    for (int i = 0; i + 1 < starts.Count; i++)
+                    {
+                        while (ti + 1 < sigs.Count && sigs[ti + 1].Tick <= starts[i]) ti++;
+                        long bar = ListenRepeat.BarLength((uint) sigs[ti].Num, (uint) sigs[ti].Den, res);
+                        if (markers[i] == sigs[ti].Num && Math.Abs((long) starts[i + 1] - starts[i] - 2 * bar) <= res / 8) doubled++;
+                    }
+                    if (doubled >= 8 && doubled >= 0.7 * (starts.Count - 1)) pace = 2.0;
+                }
+                int t = 0;
+                for (int i = 0; i + 1 < starts.Count; i++)
+                {
+                    while (t + 1 < sigs.Count && sigs[t + 1].Tick <= starts[i]) t++;
+                    double bar = ListenRepeat.BarLength((uint) sigs[t].Num, (uint) sigs[t].Den, res) * pace;
+                    if (Math.Abs(starts[i + 1] - (double) starts[i] - bar) <= res / 8.0) lines.Add(starts[i]);
+                }
             }
+
+            uint end = CueLead.TickAt(sync, Math.Min(length, 7200.0) + 2.0);
+            foreach (var c in BeatFix.Counts(sigs, res, pace, lines, end))
+            {
+                int slot = metronome.SlotAt(c.Num, c.Den, c.At);
+                if (slot >= 0) list.Add(new Tk { Time = sync.TickToTime(c.Tick), Slot = slot });
+            }
+        }
+
+        static void AutomaticEdited(SyncTrack sync, List<BeatGrid.Mark> grid, List<Tk> list, Metronome metronome)
+        {
+            var ts = sync.TimeSignatures;
             uint res = sync.Resolution > 0 ? sync.Resolution : 480;
             double pace = BeatGrid.DoubleTime(sync) ? 0.5 : 1.0;
-            var sigs = new List<BeatFix.Signature>();
-            if (ts != null)
-                foreach (var s in ts) sigs.Add(new BeatFix.Signature { Tick = s.Tick, Num = (int) s.Numerator, Den = (int) s.Denominator });
             int ti = 0, first = 0;
             while (first < grid.Count)
             {
@@ -277,31 +318,11 @@ namespace YargAccess
                 while (to < grid.Count && !grid[to].Bar) to++;
                 int n = to - first;
                 uint tick = CueLead.TickAt(sync, grid[first].Time);
-                while (ti + 1 < sigs.Count && sigs[ti + 1].Tick <= tick) ti++;
-                bool signed = sigs.Count > 0 && sigs[ti].Num != 0;
-                int num = signed ? sigs[ti].Num : n;
-                int den = signed && sigs[ti].Den != 0 ? sigs[ti].Den : 4;
-                if (!edited)
-                {
-                    // The last bar ends a signature's bar after it starts.
-                    uint end = to < grid.Count ? CueLead.TickAt(sync, grid[to].Time)
-                        : tick + (uint) Math.Round(ListenRepeat.BarLength((uint) num, (uint) den, res) * pace);
-                    var markers = new List<uint>();
-                    for (int k = first; k < to; k++) markers.Add(CueLead.TickAt(sync, grid[k].Time));
-                    var counts = BeatFix.CountBar(sigs, tick, end, markers, res, pace);
-                    if (counts != null)
-                    {
-                        foreach (var c in counts)
-                        {
-                            int slot = metronome.SlotAt(c.Num, c.Den, c.At);
-                            if (c.Inner && slot == 0) slot = 2;
-                            if (slot >= 0) list.Add(new Tk { Time = sync.TickToTime(c.Tick), Slot = slot });
-                        }
-                        first = to;
-                        continue;
-                    }
-                }
-                bool split = edited && den >= 8 && to < grid.Count && n < num && num % n == 0;
+                while (ts != null && ti + 1 < ts.Count && ts[ti + 1].Tick <= tick) ti++;
+                bool signed = ts != null && ts.Count > 0 && ts[ti].Numerator != 0;
+                int num = signed ? (int) ts[ti].Numerator : n;
+                int den = signed && ts[ti].Denominator != 0 ? (int) ts[ti].Denominator : 4;
+                bool split = den >= 8 && to < grid.Count && n < num && num % n == 0;
                 if (split)
                 {
                     uint end = CueLead.TickAt(sync, grid[to].Time);
@@ -316,7 +337,7 @@ namespace YargAccess
                 if (!split)
                     for (int k = first; k < to; k++)
                     {
-                        int slot = metronome.SlotAt(edited ? n : num, den, k - first);
+                        int slot = metronome.SlotAt(n, den, k - first);
                         if (slot >= 0) list.Add(new Tk { Time = grid[k].Time, Slot = slot });
                     }
                 first = to;
