@@ -418,7 +418,7 @@ namespace YargAccess
         public bool BeatTicks { get { return AudioOn && Bool("BeatTicks"); } }
         public bool SignatureFromLines { get { return Str("TimeSigSource") == "lines"; } }
         public bool BeatStopAtEnd { get { return Bool("BeatTickStop"); } }
-        public string BeatTickInterval { get { return Str("BeatTickInterval"); } }
+        public bool BeatBySignature { get { return Str("BeatTickInterval") == "signature"; } }
         public string BeatTickSound { get { var v = Str("BeatTickSound"); return string.IsNullOrEmpty(v) ? "woodblock" : v; } }
 
         // The guitar, bass and keys hit bar cue: the classic sweep, or a lane lead-in (Play What You Hear only).

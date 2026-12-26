@@ -13,6 +13,7 @@ namespace YargAccess
     //   start <ms>   from this time the chart's own markers are not used (when the stretch has no marker of its own to start it)
     //   follow <ms>  from this time the chart's own markers are used again
     //   reset <ms>   Listen and Repeat answers on the bar that starts here (the beat editor's answer mark); not a marker
+    //   sig <ms> <n> <d>  bars from here have this time signature (0 0: the chart's again); not a marker
     // From the first bar, beat or start line until the next follow line, only the markers listed here count. Before it, and after
     // a follow line, the chart's own bar lines and beats do. A song can have any number of such stretches.
     public static class BeatOverrides
@@ -27,6 +28,8 @@ namespace YargAccess
 
         static Dictionary<string, List<Entry>> _all;
         static Dictionary<string, List<int>> _resets = new Dictionary<string, List<int>>();
+
+        static Dictionary<string, List<BeatFix.SigAt>> _sigs = new Dictionary<string, List<BeatFix.SigAt>>();
 
         // Changes every time a list is saved, so what was worked out from the edits is worked out again.
         public static int Stamp { get; private set; }
@@ -50,6 +53,7 @@ namespace YargAccess
                 List<Entry> cur = null;
                 string curHash = null;
                 _resets = new Dictionary<string, List<int>>();
+                _sigs = new Dictionary<string, List<BeatFix.SigAt>>();
                 foreach (var raw in File.ReadAllLines(FilePath))
                 {
                     var p = raw.Trim().Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
@@ -65,6 +69,16 @@ namespace YargAccess
                         rl.Add(ms);
                         continue;
                     }
+                    if (p[0] == "sig")
+                    {
+                        int num, den;
+                        if (p.Length < 4 || !int.TryParse(p[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out num)
+                            || !int.TryParse(p[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out den)) continue;
+                        List<BeatFix.SigAt> sl;
+                        if (!_sigs.TryGetValue(curHash, out sl)) { sl = new List<BeatFix.SigAt>(); _sigs[curHash] = sl; }
+                        sl.Add(new BeatFix.SigAt { Ms = ms, Num = num, Den = den });
+                        continue;
+                    }
                     Kind k;
                     if (p[0] == "bar") k = Kind.Bar;
                     else if (p[0] == "beat") k = Kind.Beat;
@@ -75,6 +89,7 @@ namespace YargAccess
                 }
                 foreach (var l in _all.Values) Order(l);
                 foreach (var l in _resets.Values) l.Sort();
+                foreach (var l in _sigs.Values) l.Sort((a, b) => a.Ms.CompareTo(b.Ms));
             }
             catch (Exception ex) { ModLog.Warn("BeatOverrides.Load", ex); }
             return _all;
@@ -114,10 +129,35 @@ namespace YargAccess
             catch (Exception ex) { ModLog.Warn("BeatOverrides.SaveResets", ex); return false; }
         }
 
+        // The time signatures set for a chart, in order, or null when it has none.
+        public static List<BeatFix.SigAt> Sigs(string hash)
+        {
+            All();
+            List<BeatFix.SigAt> l;
+            if (hash != null && _sigs.TryGetValue(hash, out l) && l.Count > 0) return l;
+            return null;
+        }
+
+        // Saves them; an empty list removes them. False on failure.
+        public static bool SetSigs(string hash, List<BeatFix.SigAt> list)
+        {
+            try
+            {
+                All();
+                if (list == null || list.Count == 0) _sigs.Remove(hash);
+                else _sigs[hash] = new List<BeatFix.SigAt>(list);
+                Write();
+                Stamp++;
+                return true;
+            }
+            catch (Exception ex) { ModLog.Warn("BeatOverrides.SaveSigs", ex); return false; }
+        }
+
         static void Write()
         {
             var keys = new List<string>(_all.Keys);
             foreach (var k in _resets.Keys) if (!keys.Contains(k)) keys.Add(k);
+            foreach (var k in _sigs.Keys) if (!keys.Contains(k)) keys.Add(k);
             var sb = new StringBuilder();
             foreach (var key in keys)
             {
@@ -130,6 +170,11 @@ namespace YargAccess
                 List<int> rs;
                 if (_resets.TryGetValue(key, out rs))
                     foreach (int r in rs) sb.Append("reset ").Append(r.ToString(CultureInfo.InvariantCulture)).Append('\n');
+                List<BeatFix.SigAt> ss;
+                if (_sigs.TryGetValue(key, out ss))
+                    foreach (var s in ss)
+                        sb.Append("sig ").Append(s.Ms.ToString(CultureInfo.InvariantCulture)).Append(' ').Append(s.Num.ToString(CultureInfo.InvariantCulture))
+                          .Append(' ').Append(s.Den.ToString(CultureInfo.InvariantCulture)).Append('\n');
             }
             Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
             File.WriteAllText(FilePath, sb.ToString());

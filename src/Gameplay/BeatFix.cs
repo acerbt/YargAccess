@@ -23,120 +23,78 @@ namespace YargAccess
 
         const double Tol = 0.03;
 
-        // One count of a bar: where it is, its signature, and which count of the bar it is (0 the first).
-        public struct Count
+        // A time signature set in the beat editor: from this time (milliseconds) bars have it. Num 0: the chart's again.
+        public struct SigAt
         {
-            public uint Tick;
-            public int Num, Den, At;
+            public int Ms, Num, Den;
         }
 
-        // Counting by the time signatures up to the tick `end`, as Time signature based Beat Ticks do: every count of the
-        // bottom number, never slower than a quarter note, each signature starting its own bar. `pace` is how long a count is
-        // against the tempo map's (0.5 where it runs half speed). `lines` are bar lines that fit the signature: one of them off
-        // the signature's own count of bars starts a bar there.
-        public static List<Count> Counts(IList<Signature> sigs, uint res, double pace, IList<uint> lines, uint end)
+        // The signature set for a bar that starts at `ms`, if there is one.
+        public static bool Effective(IList<SigAt> sigs, int ms, out int num, out int den)
         {
-            const uint Slack = 2;
-            var list = new List<Count>();
-            int line = 0;
-            for (int i = 0; i < sigs.Count; i++)
+            num = 0;
+            den = 0;
+            if (sigs == null) return false;
+            foreach (var s in sigs)
             {
-                int num = sigs[i].Num <= 0 ? 4 : sigs[i].Num, den = sigs[i].Den <= 0 ? 4 : sigs[i].Den;
-                double bar = Math.Max(1.0, 4.0 * res * num / den * pace);
-                double step = Math.Max(1.0, Math.Min(res, 4.0 * res / den) * pace);
-                uint stop = i + 1 < sigs.Count ? sigs[i + 1].Tick : end;
-                for (uint a = sigs[i].Tick; a < stop && list.Count < 400000; )
+                if (s.Ms > ms + 2) break;
+                num = s.Num;
+                den = s.Den;
+            }
+            return num > 0 && den > 0;
+        }
+
+        // The settings with the stretch from `from` up to `to` (int.MaxValue: the end) given a signature; what was in force at
+        // `to` goes on from there.
+        public static List<SigAt> SetSig(IList<SigAt> sigs, int from, int to, int num, int den)
+        {
+            var res = new List<SigAt>();
+            var after = new SigAt { Ms = to };
+            bool atEnd = false;
+            foreach (var s in sigs)
+            {
+                if (s.Ms <= to) { after.Num = s.Num; after.Den = s.Den; }
+                if (s.Ms == to) atEnd = true;
+                if (s.Ms < from || s.Ms >= to) res.Add(s);
+            }
+            res.Add(new SigAt { Ms = from, Num = num, Den = den });
+            if (to != int.MaxValue && !atEnd) res.Add(after);
+            res.Sort((a, b) => a.Ms.CompareTo(b.Ms));
+            return res;
+        }
+
+        // Double time with the bar lines: the ticks are doubled and each bar becomes two of its own number of beats.
+        public static List<BeatGrid.Mark> DoubleBars(List<BeatGrid.Mark> marks, double from, double to)
+        {
+            var res = Double(marks, from, to);
+            int at = 0;
+            for (int i = 0; i < marks.Count; )
+            {
+                int z = i + 1;
+                while (z < marks.Count && !marks[z].Bar) z++;
+                if (marks[i].Time >= from - Tol && marks[i].Time < to - Tol)
                 {
-                    while (line < lines.Count && lines[line] <= a + Slack) line++;
-                    uint b = line < lines.Count && lines[line] + Slack < stop ? lines[line] : stop;
-                    for (int k = 0; a + k * step < b - step / 2.0 && list.Count < 400000; k++)
-                    {
-                        double into = (k * step) % bar;
-                        int at = bar - into < 0.5 ? 0 : (int) Math.Round(into / step);
-                        list.Add(new Count { Tick = (uint) Math.Round(a + k * step), Num = num, Den = den, At = at });
-                    }
-                    a = b;
+                    while (at < res.Count && res[at].Time < marks[i].Time - 0.0005) at++;
+                    int mid = at + (z - i);
+                    if (mid < res.Count) res[mid] = new BeatGrid.Mark { Time = res[mid].Time, Bar = true };
                 }
+                i = z;
             }
-            return list;
+            return res;
         }
 
-        // A marker on each count of the signature's bottom number, never slower than a quarter note, with a bar line on each
-        // bar's first. A time signature change starts a new bar. Up to just past `length` seconds.
-        public static List<BeatGrid.Mark> FromSignatures(IList<Signature> sigs, uint res, Func<uint, double> time, double length)
+        // Half time with the bar lines: each pair of bars becomes one, with half the ticks.
+        public static List<BeatGrid.Mark> HalveBars(List<BeatGrid.Mark> marks, double from, double to)
         {
-            var list = new List<BeatGrid.Mark>();
-            if (sigs == null || sigs.Count == 0 || res == 0 || length <= 0) return list;
-            var all = new List<Signature>(sigs);
-            if (all[0].Tick > 0) all.Insert(0, new Signature { Tick = 0, Num = 4, Den = 4 });
-            for (int i = 0; i < all.Count; i++)
+            var joined = new List<BeatGrid.Mark>(marks);
+            bool second = false;
+            for (int i = 0; i < joined.Count; i++)
             {
-                int num = all[i].Num > 0 ? all[i].Num : 4, den = all[i].Den > 0 ? all[i].Den : 4;
-                long bar = Math.Max(1L, (long) Math.Round(4.0 * res * num / den));
-                long step = Math.Max(1L, Math.Min((long) res, (long) Math.Round(4.0 * res / den)));
-                long end = i + 1 < all.Count ? all[i + 1].Tick : long.MaxValue;
-                for (long start = all[i].Tick; start < end; start += bar)
-                    for (long t = start; t < start + bar && t < end; t += step)
-                    {
-                        double at = time((uint) t);
-                        if (at > length + 2.0 || list.Count >= 200000) return list;
-                        if (list.Count > 0 && at <= list[list.Count - 1].Time) continue;
-                        list.Add(new BeatGrid.Mark { Time = at, Bar = t == start });
-                    }
+                if (!joined[i].Bar || joined[i].Time < from - Tol || joined[i].Time >= to - Tol) continue;
+                if (second) joined[i] = new BeatGrid.Mark { Time = joined[i].Time, Bar = false };
+                second = !second;
             }
-            return list;
-        }
-
-        static List<double> BarTimes(List<BeatGrid.Mark> marks)
-        {
-            var l = new List<double>();
-            foreach (var m in marks) if (m.Bar) l.Add(m.Time);
-            return l;
-        }
-
-        // The places where the bar lines differ, up to the end of the shorter of the two. Places that meet at a single agreed
-        // bar line are one place, so a chart with a line on every second bar is one place, not hundreds.
-        public static List<Place> Find(List<BeatGrid.Mark> marks, List<BeatGrid.Mark> signature)
-        {
-            var places = new List<Place>();
-            var a = BarTimes(marks);
-            var b = BarTimes(signature);
-            if (a.Count == 0 || b.Count == 0) return places;
-            double limit = Math.Min(a[a.Count - 1], b[b.Count - 1]) + Tol;
-            double anchor = -1.0;
-            int extra = 0, missing = 0, i = 0, j = 0;
-            while (true)
-            {
-                double x = i < a.Count && a[i] <= limit ? a[i] : double.MaxValue;
-                double y = j < b.Count && b[j] <= limit ? b[j] : double.MaxValue;
-                if (x == double.MaxValue && y == double.MaxValue) break;
-                if (x != double.MaxValue && y != double.MaxValue && Math.Abs(x - y) <= Tol)
-                {
-                    if (extra + missing > 0) Add(places, anchor, x, extra, missing);
-                    anchor = x;
-                    extra = missing = 0;
-                    i++;
-                    j++;
-                }
-                else if (x < y) { extra++; i++; }
-                else { missing++; j++; }
-            }
-            if (extra + missing > 0) Add(places, anchor, double.MaxValue, extra, missing);
-            return places;
-        }
-
-        static void Add(List<Place> places, double from, double to, int extra, int missing)
-        {
-            int n = places.Count;
-            if (n > 0 && Math.Abs(places[n - 1].To - from) <= Tol)
-            {
-                var p = places[n - 1];
-                p.To = to;
-                p.Extra += extra;
-                p.Missing += missing;
-                places[n - 1] = p;
-            }
-            else places.Add(new Place { From = from, To = to, Extra = extra, Missing = missing });
+            return Halve(joined, from, to);
         }
 
         // Twice the beat ticks from `from` up to `to`: a beat marker halfway between each marker there and the one after it.

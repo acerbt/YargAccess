@@ -372,7 +372,12 @@ namespace YargAccess
             try
             {
                 var edits = hash != null ? BeatOverrides.For(hash) : null;
-                if (edits == null) return;
+                if (edits == null)
+                {
+                    // Only time signatures set: the chart's own markers, read as an edited song's so that they apply.
+                    if (BeatOverrides.Sigs(hash) == null) return;
+                    edits = new List<BeatOverrides.Entry>();
+                }
                 var own = Own(sync, length);
                 if (own.Count < 2) return;
                 var g = Resolve(own, edits);

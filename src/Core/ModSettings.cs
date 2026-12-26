@@ -472,9 +472,8 @@ namespace YargAccess
             BeatInterval = new NamedDropdown(interval.Value, v => { interval.Value = v; Save(); });
             BeatInterval.Add("chart", Loc.T("Chart based"));
             BeatInterval.Add("signature", Loc.T("Time signature based"));
-            BeatInterval.Add("auto", Loc.T("Automatic"));
             Register("BeatTickInterval", Loc.T("Beat Tick Interval"),
-                Loc.T("Where Beat Ticks fall. Chart based follows the chart's own beat lines, as the highway shows them. Time signature based ticks on every count of the time signature's bottom number, so a bar of 7/8 has seven ticks and a bar of 6/8 has six, which makes an odd-time passage easier to follow. It never ticks slower than a quarter note, so 2/2 still has quarter notes. Automatic ticks as Time signature based does, and works out the speed and the bar lines from the chart, as a Bar Look-ahead follows them: where the bar lines run at half or double the tempo map's speed, the ticks do too. Takes effect from the next song."), BeatInterval);
+                Loc.T("Where Beat Ticks fall. Chart based follows the chart's own beat lines, as the highway shows them. Time signature based ticks on every count of the time signature's bottom number, so a bar of 7/8 has seven ticks and a bar of 6/8 has six, which makes an odd-time passage easier to follow. It never ticks slower than a quarter note, so 2/2 still has quarter notes. The first tick of each bar is still the higher one. It follows each time signature as the song changes. Takes effect from the next song."), BeatInterval);
 
             var tickStop = _category.CreateEntry("BeatTickStop", false);
             BeatTickStop = new ToggleSetting(tickStop.Value, v => { tickStop.Value = v; Save(); });

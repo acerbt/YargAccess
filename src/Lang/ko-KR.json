@@ -1381,6 +1381,7 @@
   "When the timer runs out, the most voted choice joins the show and new choices appear. With no votes, the choices just change": "타이머가 끝나면 가장 많이 투표된 선택지가 쇼에 들어가고 새 선택지가 나옵니다. 투표가 없으면 선택지만 바뀝니다",
   "When you play it back, hold the fret as long as the sound lasted.": "따라 연주할 때 소리가 이어진 만큼 프렛을 누르고 있으세요.",
   "When you play it back, hold the key as long as the sound lasted.": "따라 연주할 때 소리가 이어진 만큼 건반을 누르고 있으세요.",
+  "Where Beat Ticks fall. Chart based follows the chart's own beat lines, as the highway shows them. Time signature based ticks on every count of the time signature's bottom number, so a bar of 7/8 has seven ticks and a bar of 6/8 has six, which makes an odd-time passage easier to follow. It never ticks slower than a quarter note, so 2/2 still has quarter notes. The first tick of each bar is still the higher one. It follows each time signature as the song changes. Takes effect from the next song.": "박자 틱이 울리는 위치입니다. 차트 기준는 하이웨이에 보이는 대로 차트 자체의 박자 선을 따릅니다. 박자표 기준은 박자표 아래 숫자가 가리키는 박마다 틱을 울리므로, 7/8 마디에는 틱이 일곱 번, 6/8 마디에는 여섯 번 울려 변박 구간을 따라가기 쉬워집니다. 4분음표보다 느려지지 않으므로 2/2에서도 4분음표마다 울립니다. 각 마디의 첫 틱은 여전히 더 높은 소리입니다. 곡 중간에 박자가 바뀌면 각 박자표를 따릅니다. 다음 곡부터 적용됩니다.",
   "Where the click that cuts off each lane lead-in, at the moment to hit, sounds. Centered: always in the centre, the same place every time, so it is an easy fixed marker for when to hit. In its lane: in the note's own lane, so it also tells you which lane. The lead-in itself is always in its lane. Needs Hit Bar Cue on Lane lead-in.": "치는 순간 각 레인 리드인을 끊는 클릭이 울리는 위치입니다. 가운데: 항상 가운데의 같은 자리에서 울려, 언제 쳐야 하는지 알려 주는 쉬운 고정 표지가 됩니다. 해당 레인: 그 노트의 레인에서 울려 어느 레인인지도 알려 줍니다. 리드인 자체는 항상 해당 레인에서 들립니다. 히트 바 신호가 레인 리드인일 때 필요합니다.",
   "Whether the highway shows a lane for open notes: never, always, or only when the chart has open notes. Visual only.": "하이웨이에 오픈 노트 레인을 보일지: 안 보임, 항상, 차트에 오픈 노트가 있을 때만. 화면에만 영향을 줍니다.",
   "Which profile the Accessibility Preset row below is for.": "아래 접근성 프리셋 행이 어느 프로필의 것인지 고릅니다.",
@@ -2190,5 +2191,14 @@
   "Beat ticks doubled": "비트 틱을 두 배로 했습니다",
   "Beat ticks halved": "비트 틱을 절반으로 했습니다",
   "Time signature {0} over {1} written": "{1}분의 {0}박자를 썼습니다",
-  "Where Beat Ticks fall. Chart based follows the chart's own beat lines, as the highway shows them. Time signature based ticks on every count of the time signature's bottom number, so a bar of 7/8 has seven ticks and a bar of 6/8 has six, which makes an odd-time passage easier to follow. It never ticks slower than a quarter note, so 2/2 still has quarter notes. Automatic ticks as Time signature based does, and works out the speed and the bar lines from the chart, as a Bar Look-ahead follows them: where the bar lines run at half or double the tempo map's speed, the ticks do too. Takes effect from the next song.": "박자 틱이 울리는 위치입니다. 차트 기준는 하이웨이에 보이는 대로 차트 자체의 박자 선을 따릅니다. 박자표 기준은 박자표 아래 숫자가 가리키는 박마다 틱을 울리므로, 7/8 마디에는 틱이 일곱 번, 6/8 마디에는 여섯 번 울려 변박 구간을 따라가기 쉬워집니다. 4분음표보다 느려지지 않으므로 2/2에서도 4분음표마다 울립니다. 각 마디의 첫 틱은 여전히 더 높은 소리입니다. 곡 중간에 박자가 바뀌면 각 박자표를 따릅니다. 다음 곡부터 적용됩니다. 자동은 박자표 기반처럼 울리며, 빠르기와 마디선은 마디 미리 듣기처럼 차트에서 알아냅니다. 마디선이 템포 맵의 절반이나 두 배 빠르기면 틱도 그렇게 됩니다."
+  "Beat ticks only": "비트 틱만",
+  "Beat ticks and bar lines": "비트 틱과 마디선",
+  "Double what?": "무엇을 두 배로 할까요?",
+  "Halve what?": "무엇을 절반으로 할까요?",
+  "{0} over {1} time starts here": "여기부터 {1}분의 {0}박자",
+  "H": "H",
+  "T": "T",
+  "double time from here": "여기부터 두 배 빠르기",
+  "half time from here": "여기부터 절반 빠르기",
+  "set the time signature from here": "여기부터 박자표 설정"
 }

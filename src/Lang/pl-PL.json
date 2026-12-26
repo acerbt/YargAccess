@@ -1381,6 +1381,7 @@
   "When the timer runs out, the most voted choice joins the show and new choices appear. With no votes, the choices just change": "Gdy skończy się czas, wybór z największą liczbą głosów dołącza do koncertu i pojawiają się nowe wybory. Bez głosów wybory po prostu się zmieniają",
   "When you play it back, hold the fret as long as the sound lasted.": "Gdy to powtarzasz, trzymaj próg tak długo, jak trwał dźwięk.",
   "When you play it back, hold the key as long as the sound lasted.": "Gdy to powtarzasz, trzymaj klawisz tak długo, jak trwał dźwięk.",
+  "Where Beat Ticks fall. Chart based follows the chart's own beat lines, as the highway shows them. Time signature based ticks on every count of the time signature's bottom number, so a bar of 7/8 has seven ticks and a bar of 6/8 has six, which makes an odd-time passage easier to follow. It never ticks slower than a quarter note, so 2/2 still has quarter notes. The first tick of each bar is still the higher one. It follows each time signature as the song changes. Takes effect from the next song.": "Gdzie wypadają tyknięcia bitu. Według charta podąża za własnymi liniami bitu charta, tak jak pokazuje je tor. Według metrum tyka na każdą miarę dolnej liczby metrum, więc takt 7/8 ma siedem tyknięć, a takt 6/8 sześć, co ułatwia śledzenie fragmentu w nieparzystym metrum. Nigdy nie tyka wolniej niż ćwierćnuta, więc 2/2 nadal ma ćwierćnuty. Pierwsze tyknięcie każdego taktu nadal jest wyższe. Podąża za każdym metrum, gdy utwór się zmienia. Działa od następnego utworu.",
   "Where the click that cuts off each lane lead-in, at the moment to hit, sounds. Centered: always in the centre, the same place every time, so it is an easy fixed marker for when to hit. In its lane: in the note's own lane, so it also tells you which lane. The lead-in itself is always in its lane. Needs Hit Bar Cue on Lane lead-in.": "Gdzie rozbrzmiewa kliknięcie, które ucina każde narastanie na torze w momencie uderzenia. Wyśrodkowane: zawsze pośrodku, w tym samym miejscu, więc to łatwy, stały znacznik momentu uderzenia. Na swoim torze: na torze danej nuty, więc mówi też, który to tor. Samo narastanie zawsze jest na swoim torze. Wymaga ustawienia Sygnału linii trafienia na Narastanie na torze.",
   "Whether the highway shows a lane for open notes: never, always, or only when the chart has open notes. Visual only.": "Czy tor pokazuje linię dla pustych strun: nigdy, zawsze lub tylko gdy chart ma puste struny. Tylko wizualne.",
   "Which profile the Accessibility Preset row below is for.": "Dla którego profilu jest wiersz Preset dostępności poniżej.",
@@ -2190,5 +2191,14 @@
   "Beat ticks doubled": "Podwojono tyknięcia",
   "Beat ticks halved": "Zmniejszono tyknięcia o połowę",
   "Time signature {0} over {1} written": "Zapisano metrum {0} na {1}",
-  "Where Beat Ticks fall. Chart based follows the chart's own beat lines, as the highway shows them. Time signature based ticks on every count of the time signature's bottom number, so a bar of 7/8 has seven ticks and a bar of 6/8 has six, which makes an odd-time passage easier to follow. It never ticks slower than a quarter note, so 2/2 still has quarter notes. Automatic ticks as Time signature based does, and works out the speed and the bar lines from the chart, as a Bar Look-ahead follows them: where the bar lines run at half or double the tempo map's speed, the ticks do too. Takes effect from the next song.": "Gdzie wypadają tyknięcia bitu. Według charta podąża za własnymi liniami bitu charta, tak jak pokazuje je tor. Według metrum tyka na każdą miarę dolnej liczby metrum, więc takt 7/8 ma siedem tyknięć, a takt 6/8 sześć, co ułatwia śledzenie fragmentu w nieparzystym metrum. Nigdy nie tyka wolniej niż ćwierćnuta, więc 2/2 nadal ma ćwierćnuty. Pierwsze tyknięcie każdego taktu nadal jest wyższe. Podąża za każdym metrum, gdy utwór się zmienia. Działa od następnego utworu. Automatycznie tyka jak tryb według metrum, a tempo i kreski taktowe ustala z charta, tak jak wyprzedzenie w taktach: gdy kreski idą o połowę wolniej lub dwa razy szybciej niż mapa tempa, tyknięcia też."
+  "Beat ticks only": "Tylko tyknięcia",
+  "Beat ticks and bar lines": "Tyknięcia i kreski taktowe",
+  "Double what?": "Co podwoić?",
+  "Halve what?": "Co zmniejszyć o połowę?",
+  "{0} over {1} time starts here": "Tu zaczyna się metrum {0} na {1}",
+  "H": "H",
+  "T": "T",
+  "double time from here": "podwójne tempo od tego miejsca",
+  "half time from here": "połowa tempa od tego miejsca",
+  "set the time signature from here": "ustaw metrum od tego miejsca"
 }

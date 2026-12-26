@@ -44,6 +44,8 @@ namespace YargAccess
         static List<BeatGrid.Mark> _marks = new List<BeatGrid.Mark>();
         static double _cursor;
         static bool _dirty;
+        // Time signatures set here (see BeatOverrides).
+        static List<BeatFix.SigAt> _sigs = new List<BeatFix.SigAt>();
         // The answer marks (milliseconds of bar starts): Listen and Repeat answers on a marked bar (see ListenRepeat.PlanBars).
         static List<int> _resets = new List<int>();
         static bool _pendingExit;
@@ -115,6 +117,8 @@ namespace YargAccess
         {
             var saved = BeatOverrides.For(_hash);
             _marks = saved != null ? BeatGrid.Resolve(_own, saved) : Copy(_own);
+            var ss = BeatOverrides.Sigs(_hash);
+            _sigs = ss != null ? new List<BeatFix.SigAt>(ss) : new List<BeatFix.SigAt>();
             var rs = BeatOverrides.Resets(_hash);
             _resets = rs != null ? new List<int>(rs) : new List<int>();
             ClearHistory();
@@ -256,6 +260,9 @@ namespace YargAccess
             {
                 var m = _marks[at];
                 string s = Where(at) + ". " + (m.Bar ? Loc.F("Bar line, {0} beats", BeatsIn(at)) : Loc.T("Beat marker")) + ". " + Loc.F("{0} seconds", Sec(m.Time));
+                if (m.Bar)
+                    foreach (var sa in _sigs)
+                        if (sa.Num > 0 && Math.Abs(sa.Ms - BeatGrid.Ms(m.Time)) <= 2) s += ". " + Loc.F("{0} over {1} time starts here", sa.Num, sa.Den);
                 if (m.Bar && ResetAt(m.Time) >= 0) s += ". " + Loc.T("Listen and Repeat answer mark");
                 if (at > 0) s += ". " + Loc.F("{0} milliseconds after the marker before", Math.Round((m.Time - _marks[at - 1].Time) * 1000.0).ToString(CultureInfo.InvariantCulture));
                 return s;
@@ -554,12 +561,20 @@ namespace YargAccess
 
         // ---- editing ----
 
-        static readonly List<List<BeatGrid.Mark>> _undo = new List<List<BeatGrid.Mark>>();
-        static readonly List<List<BeatGrid.Mark>> _redo = new List<List<BeatGrid.Mark>>();
+        struct Snap
+        {
+            public List<BeatGrid.Mark> Marks;
+            public List<BeatFix.SigAt> Sigs;
+        }
+
+        static readonly List<Snap> _undo = new List<Snap>();
+        static readonly List<Snap> _redo = new List<Snap>();
+
+        static Snap Now() { return new Snap { Marks = Copy(_marks), Sigs = new List<BeatFix.SigAt>(_sigs) }; }
 
         static void Remember()
         {
-            _undo.Add(Copy(_marks));
+            _undo.Add(Now());
             if (_undo.Count > 200) _undo.RemoveAt(0);
             _redo.Clear();
             _dirty = true;
@@ -570,8 +585,9 @@ namespace YargAccess
         static void Undo()
         {
             if (_undo.Count == 0) { Say(Loc.T("Nothing to undo")); return; }
-            _redo.Add(Copy(_marks));
-            _marks = _undo[_undo.Count - 1];
+            _redo.Add(Now());
+            _marks = _undo[_undo.Count - 1].Marks;
+            _sigs = _undo[_undo.Count - 1].Sigs;
             _undo.RemoveAt(_undo.Count - 1);
             _dirty = true;
             Say(Loc.T("Undone") + ". " + Describe());
@@ -580,8 +596,9 @@ namespace YargAccess
         static void Redo()
         {
             if (_redo.Count == 0) { Say(Loc.T("Nothing to redo")); return; }
-            _undo.Add(Copy(_marks));
-            _marks = _redo[_redo.Count - 1];
+            _undo.Add(Now());
+            _marks = _redo[_redo.Count - 1].Marks;
+            _sigs = _redo[_redo.Count - 1].Sigs;
             _redo.RemoveAt(_redo.Count - 1);
             _dirty = true;
             Say(Loc.T("Redone") + ". " + Describe());
@@ -939,7 +956,7 @@ namespace YargAccess
         static bool Save()
         {
             var edits = BeatGrid.Encode(_own, _marks);
-            if (!BeatOverrides.Set(_hash, edits) || !BeatOverrides.SetResets(_hash, _resets)) { Say(Loc.T("The beat edits could not be saved")); return false; }
+            if (!BeatOverrides.Set(_hash, edits) || !BeatOverrides.SetResets(_hash, _resets) || !BeatOverrides.SetSigs(_hash, _sigs)) { Say(Loc.T("The beat edits could not be saved")); return false; }
             _dirty = false;
             return true;
         }
@@ -954,7 +971,7 @@ namespace YargAccess
                 case 3: if (Save()) Shut(true); break;
                 case 4: Shut(true); break;
                 case 5: RequestReload(); break;
-                case 6: Remember(); _marks = Copy(_own); _cursor = _marks[0].Time; _mode = Mode.Main; Say(Loc.T("Back to the chart's own beats")); break;
+                case 6: Remember(); _sigs.Clear(); _marks = Copy(_own); _cursor = _marks[0].Time; _mode = Mode.Main; Say(Loc.T("Back to the chart's own beats")); break;
                 case 7: OpenFix(); break;
                 case 8: StartFromSignatures(); break;
                 case 9: OpenSpeed(true); break;
@@ -1009,31 +1026,45 @@ namespace YargAccess
         {
             _mode = Mode.Main;
             if (_marks.Count < 2) return;
-            var items = new[] { Loc.T("This bar"), Loc.T("To the next section"), Loc.T("To the end of the song"), Loc.T("The whole song") };
-            Pick(Loc.T("Which part?"), items, 0, pick =>
+            var what = new[] { Loc.T("Beat ticks only"), Loc.T("Beat ticks and bar lines") };
+            Pick(doubled ? Loc.T("Double what?") : Loc.T("Halve what?"), what, 0, kind =>
             {
-                int start = CursorBar();
-                double from = _marks[start].Time, to = SongSeconds() + 2.0;
-                if (pick == 0)
-                {
-                    int next = start + 1;
-                    while (next < _marks.Count && !_marks[next].Bar) next++;
-                    if (next < _marks.Count) to = _marks[next].Time;
-                }
-                else if (pick == 1) to = NextSection(from);
-                else if (pick == 3) from = 0.0;
-                var made = doubled ? BeatFix.Double(_marks, from, to) : BeatFix.Halve(_marks, from, to);
-                if (made.Count == _marks.Count) { Say(Loc.T("Nothing to change there")); return; }
-                Remember();
-                _marks = made;
-                Say((doubled ? Loc.T("Beat ticks doubled") : Loc.T("Beat ticks halved")) + ". " + Describe());
+                var items = new[] { Loc.T("This bar"), Loc.T("To the next section"), Loc.T("To the end of the song"), Loc.T("The whole song") };
+                Pick(Loc.T("Which part?"), items, 0, part => ChangeSpeed(doubled, kind == 1, part));
             });
+        }
+
+        static void ChangeSpeed(bool doubled, bool bars, int part)
+        {
+            int start = CursorBar();
+            double from = _marks[start].Time, to = SongSeconds() + 2.0;
+            if (part == 0)
+            {
+                // Half time with bar lines joins two bars, so "this bar" takes the one after it too.
+                int next = start + 1;
+                for (int left = bars && !doubled ? 2 : 1; left > 0; left--)
+                {
+                    while (next < _marks.Count && !_marks[next].Bar) next++;
+                    if (left > 1) next++;
+                }
+                if (next < _marks.Count) to = _marks[next].Time;
+            }
+            else if (part == 1) to = NextSection(from);
+            else if (part == 3) from = 0.0;
+            var made = doubled
+                ? (bars ? BeatFix.DoubleBars(_marks, from, to) : BeatFix.Double(_marks, from, to))
+                : (bars ? BeatFix.HalveBars(_marks, from, to) : BeatFix.Halve(_marks, from, to));
+            if (made.Count == _marks.Count) { Say(Loc.T("Nothing to change there")); return; }
+            Remember();
+            _marks = made;
+            Say((doubled ? Loc.T("Beat ticks doubled") : Loc.T("Beat ticks halved")) + ". " + Describe());
         }
 
         static readonly int[][] Signatures =
         {
             new[] { 2, 4 }, new[] { 3, 4 }, new[] { 4, 4 }, new[] { 5, 4 }, new[] { 6, 4 }, new[] { 7, 4 }, new[] { 2, 2 },
-            new[] { 3, 8 }, new[] { 5, 8 }, new[] { 6, 8 }, new[] { 7, 8 }, new[] { 9, 8 }, new[] { 12, 8 }
+            new[] { 3, 8 }, new[] { 4, 8 }, new[] { 5, 8 }, new[] { 6, 8 }, new[] { 7, 8 }, new[] { 9, 8 }, new[] { 11, 8 }, new[] { 12, 8 },
+            new[] { 15, 8 }, new[] { 5, 16 }, new[] { 7, 16 }, new[] { 15, 16 }
         };
 
         static void OpenSignature()
@@ -1045,25 +1076,28 @@ namespace YargAccess
             {
                 var speeds = new[] { Loc.T("At the chart's tempo"), Loc.T("Double time"), Loc.T("Half time") };
                 Pick(Loc.T("How fast?"), speeds, BeatGrid.DoubleTime(_chart.SyncTrack) ? 1 : 0, speed =>
-                    Pick(Loc.T("Which part?"), new[] { Loc.T("To the next section"), Loc.T("To the end of the song") }, 0,
-                        part => WriteSignature(Signatures[sig][0], Signatures[sig][1], speed == 1 ? 0.5 : speed == 2 ? 2.0 : 1.0, part == 0)));
+                    Pick(Loc.T("Which part?"), new[] { Loc.T("This bar"), Loc.T("To the next section"), Loc.T("To the end of the song") }, 0,
+                        part => WriteSignature(Signatures[sig][0], Signatures[sig][1], speed == 1 ? 0.5 : speed == 2 ? 2.0 : 1.0, part)));
             });
         }
 
         // Starts at the marker under the cursor, which becomes a down beat, else at the start of the cursor's bar.
-        static void WriteSignature(int num, int den, double speed, bool toSection)
+        static void WriteSignature(int num, int den, double speed, int part)
         {
             try
             {
                 var sync = _chart.SyncTrack;
                 int at = IndexAt(_cursor);
                 double from = at >= 0 ? _marks[at].Time : _marks.Count > 0 ? _marks[CursorBar()].Time : _cursor;
-                double to = toSection ? NextSection(from) : SongSeconds() + 2.0;
                 uint res = sync.Resolution > 0 ? sync.Resolution : 480;
-                var made = BeatFix.Write(_marks, CueLead.TickAt(sync, from), to, num, den, speed, res, t => sync.TickToTime(t));
+                uint tick = CueLead.TickAt(sync, from);
+                double to = part == 0 ? sync.TickToTime(tick + (uint) Math.Round(4.0 * res / den * speed * num))
+                    : part == 1 ? NextSection(from) : SongSeconds() + 2.0;
+                var made = BeatFix.Write(_marks, tick, to, num, den, speed, res, t => sync.TickToTime(t));
                 if (made.Count < 2) { Say(Loc.T("Nothing to change there")); return; }
                 Remember();
                 _marks = made;
+                _sigs = BeatFix.SetSig(_sigs, BeatGrid.Ms(from), part == 2 ? int.MaxValue : BeatGrid.Ms(to), num, den);
                 _cursor = from;
                 Say(Loc.F("Time signature {0} over {1} written", num, den) + ". " + Describe());
             }
@@ -1097,6 +1131,7 @@ namespace YargAccess
             _mode = Mode.Main;
             if (sig.Count < 2) { Say(Loc.T("This song has no time signatures")); return; }
             Remember();
+            _sigs.Clear();
             _marks = sig;
             _cursor = _marks[0].Time;
             Say(Loc.T("Markers rebuilt from the time signatures") + ". " + Describe());
@@ -1312,6 +1347,9 @@ namespace YargAccess
                 L(Loc.T("Comma and Period, or Left and Right Bracket"), Loc.T("move the marker at the cursor earlier or later by a pixel, with Shift by a tenth of a pixel"));
                 L(Loc.T("Delete"), Loc.T("remove the marker at the cursor"));
                 L(Loc.T("R"), Loc.T("Listen and Repeat answers on the bar at the cursor, or take that answer mark off"));
+                L(Loc.T("D"), Loc.T("double time from here"));
+                L(Loc.T("H"), Loc.T("half time from here"));
+                L(Loc.T("T"), Loc.T("set the time signature from here"));
                 L(Loc.T("P"), Loc.T("say the position in full"));
                 L(Loc.T("C"), Loc.T("turn the click on and off, a tick on every marker while playing, higher on bar lines"));
                 L(Loc.T("Space"), Loc.T("play from the cursor, or stop and return to where you started"));
@@ -1375,6 +1413,9 @@ namespace YargAccess
                     if (kb.nKey.wasPressedThisFrame) { Drop(false); return; }
                     if (kb.pKey.wasPressedThisFrame) { Say(Describe()); return; }
                     if (kb.cKey.wasPressedThisFrame) { ToggleClick(); return; }
+                    if (kb.dKey.wasPressedThisFrame) { OpenSpeed(true); return; }
+                    if (kb.hKey.wasPressedThisFrame) { OpenSpeed(false); return; }
+                    if (kb.tKey.wasPressedThisFrame) { OpenSignature(); return; }
                     if (kb.rKey.wasPressedThisFrame) { ToggleReset(); return; }
                     if (EditorNav.Rep(kb.equalsKey) || EditorNav.Rep(kb.numpadPlusKey)) { Zoom(-1); return; }
                     if (EditorNav.Rep(kb.minusKey) || EditorNav.Rep(kb.numpadMinusKey)) { Zoom(1); return; }
