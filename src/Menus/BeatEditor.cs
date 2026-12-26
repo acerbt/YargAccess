@@ -30,7 +30,7 @@ namespace YargAccess
         static int _openedFrame = -1, _closedFrame = -1;
         public static bool HoldsEscape => IsOpen || Time.frameCount == _closedFrame;
 
-        enum Mode { Main, Menu, GoTo, Confirm, Fix }
+        enum Mode { Main, Menu, GoTo, Confirm, Fix, Pick }
         enum Play { Idle, Playing }
 
         static Mode _mode;
@@ -920,10 +920,11 @@ namespace YargAccess
             {
                 Loc.T("Keep editing"), Loc.T("Quick play the song with these edits"), Loc.T("Save"), Loc.T("Save and exit"),
                 Loc.T("Exit without saving"), Loc.T("Reload the saved edits"), Loc.T("Start over from the chart's own beats"),
-                Loc.T("Fix bar lines that differ from the time signatures"), Loc.T("Start over from the time signatures")
+                Loc.T("Fix bar lines that differ from the time signatures"), Loc.T("Start over from the time signatures"),
+                Loc.T("Double the beat ticks"), Loc.T("Halve the beat ticks"), Loc.T("Set the time signature from here")
             };
         }
-        const int MenuCount = 9;
+        const int MenuCount = 12;
         static int _item;
 
         static string MenuText() { return MenuItems()[_item] + ", " + Loc.F("{0} of {1}", _item + 1, MenuCount); }
@@ -956,7 +957,117 @@ namespace YargAccess
                 case 6: Remember(); _marks = Copy(_own); _cursor = _marks[0].Time; _mode = Mode.Main; Say(Loc.T("Back to the chart's own beats")); break;
                 case 7: OpenFix(); break;
                 case 8: StartFromSignatures(); break;
+                case 9: OpenSpeed(true); break;
+                case 10: OpenSpeed(false); break;
+                case 11: OpenSignature(); break;
             }
+        }
+
+        // ---- lists the menu opens: which part, which time signature ----
+
+        static string _pickTitle = "";
+        static string[] _pickItems = new string[0];
+        static int _pickAt;
+        static Action<int> _pickDone;
+
+        static void Pick(string title, string[] items, int at, Action<int> done)
+        {
+            _mode = Mode.Pick;
+            _pickTitle = title;
+            _pickItems = items;
+            _pickAt = at;
+            _pickDone = done;
+            Say(title + " " + PickText());
+        }
+
+        static string PickText() { return _pickItems[_pickAt] + ", " + Loc.F("{0} of {1}", _pickAt + 1, _pickItems.Length); }
+
+        static void PickKeys(Keyboard kb)
+        {
+            int n = _pickItems.Length;
+            if (EditorNav.Rep(kb.upArrowKey)) { _pickAt = (_pickAt + n - 1) % n; Say(PickText()); }
+            else if (EditorNav.Rep(kb.downArrowKey)) { _pickAt = (_pickAt + 1) % n; Say(PickText()); }
+            else if (kb.homeKey.wasPressedThisFrame) { _pickAt = 0; Say(PickText()); }
+            else if (kb.endKey.wasPressedThisFrame) { _pickAt = n - 1; Say(PickText()); }
+            else if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame) { _mode = Mode.Main; _pickDone(_pickAt); }
+            else if (kb.escapeKey.wasPressedThisFrame || kb.backspaceKey.wasPressedThisFrame) { _mode = Mode.Main; Say(Loc.T("Cancelled") + ". " + Describe()); }
+        }
+
+        // ---- beat tick speed and time signatures ----
+
+        // The first marker of the bar the cursor is in.
+        static int CursorBar() { return BarStart(Math.Max(0, LastAt(_cursor))); }
+
+        // The start of the first section after a time, or past the end of the song.
+        static double NextSection(double after)
+        {
+            foreach (var s in _sections) if (s.Time > after + 0.05) return s.Time;
+            return SongSeconds() + 2.0;
+        }
+
+        static void OpenSpeed(bool doubled)
+        {
+            _mode = Mode.Main;
+            if (_marks.Count < 2) return;
+            var items = new[] { Loc.T("This bar"), Loc.T("To the next section"), Loc.T("To the end of the song"), Loc.T("The whole song") };
+            Pick(Loc.T("Which part?"), items, 0, pick =>
+            {
+                int start = CursorBar();
+                double from = _marks[start].Time, to = SongSeconds() + 2.0;
+                if (pick == 0)
+                {
+                    int next = start + 1;
+                    while (next < _marks.Count && !_marks[next].Bar) next++;
+                    if (next < _marks.Count) to = _marks[next].Time;
+                }
+                else if (pick == 1) to = NextSection(from);
+                else if (pick == 3) from = 0.0;
+                var made = doubled ? BeatFix.Double(_marks, from, to) : BeatFix.Halve(_marks, from, to);
+                if (made.Count == _marks.Count) { Say(Loc.T("Nothing to change there")); return; }
+                Remember();
+                _marks = made;
+                Say((doubled ? Loc.T("Beat ticks doubled") : Loc.T("Beat ticks halved")) + ". " + Describe());
+            });
+        }
+
+        static readonly int[][] Signatures =
+        {
+            new[] { 2, 4 }, new[] { 3, 4 }, new[] { 4, 4 }, new[] { 5, 4 }, new[] { 6, 4 }, new[] { 7, 4 }, new[] { 2, 2 },
+            new[] { 3, 8 }, new[] { 5, 8 }, new[] { 6, 8 }, new[] { 7, 8 }, new[] { 9, 8 }, new[] { 12, 8 }
+        };
+
+        static void OpenSignature()
+        {
+            _mode = Mode.Main;
+            var names = new string[Signatures.Length];
+            for (int i = 0; i < names.Length; i++) names[i] = Signatures[i][0] + "/" + Signatures[i][1];
+            Pick(Loc.T("Which time signature?"), names, 2, sig =>
+            {
+                var speeds = new[] { Loc.T("At the chart's tempo"), Loc.T("Double time"), Loc.T("Half time") };
+                Pick(Loc.T("How fast?"), speeds, BeatGrid.DoubleTime(_chart.SyncTrack) ? 1 : 0, speed =>
+                    Pick(Loc.T("Which part?"), new[] { Loc.T("To the next section"), Loc.T("To the end of the song") }, 0,
+                        part => WriteSignature(Signatures[sig][0], Signatures[sig][1], speed == 1 ? 0.5 : speed == 2 ? 2.0 : 1.0, part == 0)));
+            });
+        }
+
+        // Starts at the marker under the cursor, which becomes a down beat, else at the start of the cursor's bar.
+        static void WriteSignature(int num, int den, double speed, bool toSection)
+        {
+            try
+            {
+                var sync = _chart.SyncTrack;
+                int at = IndexAt(_cursor);
+                double from = at >= 0 ? _marks[at].Time : _marks.Count > 0 ? _marks[CursorBar()].Time : _cursor;
+                double to = toSection ? NextSection(from) : SongSeconds() + 2.0;
+                uint res = sync.Resolution > 0 ? sync.Resolution : 480;
+                var made = BeatFix.Write(_marks, CueLead.TickAt(sync, from), to, num, den, speed, res, t => sync.TickToTime(t));
+                if (made.Count < 2) { Say(Loc.T("Nothing to change there")); return; }
+                Remember();
+                _marks = made;
+                _cursor = from;
+                Say(Loc.F("Time signature {0} over {1} written", num, den) + ". " + Describe());
+            }
+            catch (Exception ex) { ModLog.Warn("BeatEditor.WriteSignature", ex); }
         }
 
         // ---- bar lines from the time signatures (BeatFix) ----
@@ -1141,6 +1252,7 @@ namespace YargAccess
                     case Mode.Menu: MenuKeys(kb); break;
                     case Mode.Confirm: ConfirmKeys(kb); break;
                     case Mode.Fix: FixKeys(kb); break;
+                    case Mode.Pick: PickKeys(kb); break;
                     default: GoToKeys(kb); break;
                 }
             }
@@ -1159,7 +1271,7 @@ namespace YargAccess
                 L(Loc.T("Enter"), Loc.T("go there"));
                 L(Loc.T("Escape"), Loc.T("close without going"));
             }
-            else if (_mode == Mode.Menu)
+            else if (_mode == Mode.Menu || _mode == Mode.Pick)
             {
                 L(Loc.T("Up and Down"), Loc.T("move through the menu"));
                 L(Loc.T("Enter"), Loc.T("choose"));
@@ -1211,7 +1323,7 @@ namespace YargAccess
                 L(Loc.T("Escape"), Loc.T("the editor menu, with quick play, save and exit"));
             }
             L(Loc.T("F1"), Loc.T("this help"));
-            HelpList.Open(lines, "keyboard", true, () => Say(Loc.T("Editing") + ". " + (_mode == Mode.Menu ? MenuText() : _mode == Mode.Fix ? PlaceText() : Describe())));
+            HelpList.Open(lines, "keyboard", true, () => Say(Loc.T("Editing") + ". " + (_mode == Mode.Menu ? MenuText() : _mode == Mode.Pick ? PickText() : _mode == Mode.Fix ? PlaceText() : Describe())));
         }
 
         static int StepMs(Keyboard kb)

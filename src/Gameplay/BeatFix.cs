@@ -101,6 +101,65 @@ namespace YargAccess
             else places.Add(new Place { From = from, To = to, Extra = extra, Missing = missing });
         }
 
+        // Twice the beat ticks from `from` up to `to`: a beat marker halfway between each marker there and the one after it.
+        public static List<BeatGrid.Mark> Double(List<BeatGrid.Mark> marks, double from, double to)
+        {
+            var res = new List<BeatGrid.Mark>();
+            for (int i = 0; i < marks.Count; i++)
+            {
+                res.Add(marks[i]);
+                if (i + 1 < marks.Count && marks[i].Time >= from - Tol && marks[i].Time < to - Tol)
+                    res.Add(new BeatGrid.Mark { Time = (marks[i].Time + marks[i + 1].Time) / 2.0, Bar = false });
+            }
+            return res;
+        }
+
+        // Half the beat ticks: every second marker of each bar from `from` up to `to` is taken out. Bar lines stay.
+        public static List<BeatGrid.Mark> Halve(List<BeatGrid.Mark> marks, double from, double to)
+        {
+            var res = new List<BeatGrid.Mark>();
+            int inBar = 0;
+            foreach (var m in marks)
+            {
+                inBar = m.Bar ? 0 : inBar + 1;
+                if (inBar % 2 == 1 && m.Time >= from - Tol && m.Time < to - Tol) continue;
+                res.Add(m);
+            }
+            return res;
+        }
+
+        // The markers of a time signature written from the tick `start` up to the time `to`: a marker on each count, a bar line
+        // on each bar's first, in place of what was there. `speed` is how long a count is against the tempo map's: 1 as written,
+        // 0.5 double time, 2 half time.
+        public static List<BeatGrid.Mark> Write(List<BeatGrid.Mark> marks, uint start, double to, int num, int den, double speed, uint res, Func<uint, double> time)
+        {
+            var made = new List<BeatGrid.Mark>();
+            double step = Math.Max(1.0, 4.0 * res / Math.Max(1, den) * speed);
+            for (int k = 0; k < 100000; k++)
+            {
+                double at = time((uint) Math.Round(start + k * step));
+                if (at >= to - Tol) break;
+                if (made.Count > 0 && at <= made[made.Count - 1].Time) continue;
+                made.Add(new BeatGrid.Mark { Time = at, Bar = k % Math.Max(1, num) == 0 });
+            }
+            if (made.Count == 0) return new List<BeatGrid.Mark>(marks);
+            var result = new List<BeatGrid.Mark>();
+            bool after = false;
+            foreach (var m in marks)
+            {
+                if (m.Time < made[0].Time - Tol) result.Add(m);
+                else if (m.Time >= to - Tol)
+                {
+                    // What follows the written stretch starts a bar of its own.
+                    result.Add(after ? m : new BeatGrid.Mark { Time = m.Time, Bar = true });
+                    after = true;
+                }
+            }
+            result.AddRange(made);
+            result.Sort((p, q) => p.Time.CompareTo(q.Time));
+            return result;
+        }
+
         // The markers with the place's stretch taken from the time signatures.
         public static List<BeatGrid.Mark> Apply(List<BeatGrid.Mark> marks, List<BeatGrid.Mark> signature, Place place)
         {
