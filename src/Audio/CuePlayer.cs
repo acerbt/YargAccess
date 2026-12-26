@@ -233,9 +233,10 @@ namespace YargAccess.Audio
         }
 
         // Moves a playing sound to a new volume, on the same scale as Play's.
-        public static void SlideTo(int channel, float volume, int milliseconds)
+        public static bool SlideTo(int channel, float volume, int milliseconds)
         {
-            try { if (channel != 0) Bass.ChannelSlideAttribute(channel, ChannelAttribute.Volume, Scaled(volume), milliseconds); } catch { }
+            try { return channel != 0 && Bass.ChannelSlideAttribute(channel, ChannelAttribute.Volume, Scaled(volume), milliseconds); }
+            catch { return false; }
         }
 
         public static void Stop(int channel)

@@ -13,6 +13,7 @@ namespace YargAccess
         public double StartAt, StopAt;
         public float Full;
         float _gain = 1f;
+        bool _logged;
 
         // The tone's level, 0 to 1 of full. elapsed and remaining are real seconds since the start and to the end.
         public static float Gain(double elapsed, double remaining, double after, double fade, double floor, bool bookend)
@@ -33,7 +34,12 @@ namespace YargAccess
                               settings.LongHoldFadeSeconds, settings.LongHoldLevel, settings.LongHoldBookend);
             if (Math.Abs(gain - _gain) < 0.004f) return;
             _gain = gain;
-            CuePlayer.SlideTo(Channel, Full * gain, 40);
+            bool moved = CuePlayer.SlideTo(Channel, Full * gain, 40);
+            // One line for each hold that fades, so a log shows whether it happened and whether BASS took it.
+            if (_logged) return;
+            _logged = true;
+            MelonLoader.MelonLogger.Msg("LongHold: a " + Math.Round((StopAt - StartAt) / speed, 1) + " s tone started fading"
+                + (moved ? "" : ", but the volume change failed: " + ManagedBass.Bass.LastError));
         }
     }
 }

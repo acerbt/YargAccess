@@ -45,6 +45,10 @@ namespace YargAccess
                 + ", Beat Ticks " + OnOff(AccessSettings.Current.BeatTicks)
                 + ", Note Sound Key " + (AccessSettings.Current.FollowSongKey ? "follows the song" : "same for every song")
                 + ", Held Note Sound " + (AccessSettings.Current.NoiseHolds ? "noise" : "tone")
+                + ", Long Holds " + (AccessSettings.Current.LongHoldsOn
+                    ? (AccessSettings.Current.LongHoldBookend ? "bookend" : "start only") + " after " + AccessSettings.Current.LongHoldAfterSeconds
+                      + " s to " + Math.Round(AccessSettings.Current.LongHoldLevel * 100) + "% over " + AccessSettings.Current.LongHoldFadeSeconds + " s"
+                    : "off")
                 + ", Cue Repeated Notes " + OnOff(AccessSettings.Current.CueRepeats)
                 + ", hit bar " + (AccessSettings.Current.LaneLeadIn ? "lane lead-in " + AccessSettings.Current.LeadInSeconds * 1000 + " ms from " + AccessSettings.Current.LeadInStartPercent + "%, noise " + AccessSettings.Current.LeadInNoisePercent + "%, click " + (AccessSettings.Current.LeadInClickInLane ? "in lane" : "centred") : "classic sweep")
                 + ", Mono Sound " + OnOff(AccessSettings.Current.MonoCues)
