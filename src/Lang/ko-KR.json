@@ -2213,5 +2213,7 @@
   "half time, on the selection or a part you choose": "절반 빠르기, 선택 범위 또는 고른 부분",
   "set the time signature, on the selection or a part you choose": "박자표 설정, 선택 범위 또는 고른 부분",
   "clear the selection; with none, the editor menu": "선택 지우기, 선택이 없으면 편집기 메뉴",
-  "F4": "F4"
+  "F4": "F4",
+  "Two bars in each chart bar": "차트 한 마디에 두 마디",
+  "One bar in each chart bar": "차트 한 마디에 한 마디"
 }

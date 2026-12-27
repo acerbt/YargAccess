@@ -2213,5 +2213,7 @@
   "half time, on the selection or a part you choose": "deux fois plus lent, sur la sélection ou une partie au choix",
   "set the time signature, on the selection or a part you choose": "définir la mesure, sur la sélection ou une partie au choix",
   "clear the selection; with none, the editor menu": "effacer la sélection ; sans sélection, le menu de l'éditeur",
-  "F4": "F4"
+  "F4": "F4",
+  "Two bars in each chart bar": "Deux mesures dans chaque mesure du chart",
+  "One bar in each chart bar": "Une mesure dans chaque mesure du chart"
 }

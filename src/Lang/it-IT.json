@@ -2213,5 +2213,7 @@
   "half time, on the selection or a part you choose": "tempo dimezzato, sulla selezione o su una parte a scelta",
   "set the time signature, on the selection or a part you choose": "imposta il tempo in chiave, sulla selezione o su una parte a scelta",
   "clear the selection; with none, the editor menu": "annulla la selezione; senza selezione, il menu dell'editor",
-  "F4": "F4"
+  "F4": "F4",
+  "Two bars in each chart bar": "Due battute in ogni battuta della chart",
+  "One bar in each chart bar": "Una battuta in ogni battuta della chart"
 }

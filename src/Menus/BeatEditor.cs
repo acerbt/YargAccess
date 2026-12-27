@@ -1098,14 +1098,28 @@ namespace YargAccess
             for (int i = 0; i < names.Length; i++) names[i] = Signatures[i][0] + "/" + Signatures[i][1];
             Pick(Loc.T("Which time signature?"), names, 2, sig =>
             {
-                var speeds = new[] { Loc.T("At the chart's tempo"), Loc.T("Double time"), Loc.T("Half time") };
+                // The last two fit the signature's bars into the chart's bar, however many counts that takes (6/8 twice in
+                // a slow 4/4 gives triplets).
+                var speeds = new[] { Loc.T("At the chart's tempo"), Loc.T("Double time"), Loc.T("Half time"),
+                    Loc.T("Two bars in each chart bar"), Loc.T("One bar in each chart bar") };
+                double[] factors = { 1.0, 0.5, 2.0, -2.0, -1.0 };
                 Pick(Loc.T("How fast?"), speeds, BeatGrid.DoubleTime(_chart.SyncTrack) ? 1 : 0, speed =>
                 {
-                    if (Selected) WriteSignature(Signatures[sig][0], Signatures[sig][1], speed == 1 ? 0.5 : speed == 2 ? 2.0 : 1.0, -1);
+                    if (Selected) WriteSignature(Signatures[sig][0], Signatures[sig][1], factors[speed], -1);
                     else Pick(Loc.T("Which part?"), new[] { Loc.T("This bar"), Loc.T("To the next section"), Loc.T("To the end of the song") }, 0,
-                        part => WriteSignature(Signatures[sig][0], Signatures[sig][1], speed == 1 ? 0.5 : speed == 2 ? 2.0 : 1.0, part));
+                        part => WriteSignature(Signatures[sig][0], Signatures[sig][1], factors[speed], part));
                 });
             });
+        }
+
+        // The length in ticks of the chart's own bar at a tick.
+        static double ChartBar(SyncTrack sync, uint tick, uint res)
+        {
+            uint num = 4, den = 4;
+            var ts = sync.TimeSignatures;
+            for (int i = 0; ts != null && i < ts.Count && ts[i].Tick <= tick; i++)
+                if (ts[i].Numerator != 0 && ts[i].Denominator != 0) { num = ts[i].Numerator; den = ts[i].Denominator; }
+            return 4.0 * res * num / den * (BeatGrid.DoubleTime(sync) ? 0.5 : 1.0);
         }
 
         // Starts at the marker under the cursor, which becomes a down beat, else at the start of the cursor's bar.
@@ -1119,7 +1133,14 @@ namespace YargAccess
                 uint res = sync.Resolution > 0 ? sync.Resolution : 480;
                 if (part < 0) from = !double.IsNaN(_selFrom) ? _selFrom : _marks[0].Time;
                 uint tick = CueLead.TickAt(sync, from);
-                double to = part == 0 ? sync.TickToTime(tick + (uint) Math.Round(4.0 * res / den * speed * num))
+                double length = 4.0 * res / den * speed * num; // one bar of the new signature, in ticks
+                if (speed < 0)
+                {
+                    // So many bars to one of the chart's: the counts are spread evenly over it.
+                    length = ChartBar(sync, tick, res);
+                    speed = length / (-speed * num) / (4.0 * res / den);
+                }
+                double to = part == 0 ? sync.TickToTime(tick + (uint) Math.Round(length))
                     : part == 1 ? NextSection(from)
                     : part < 0 && !double.IsNaN(_selTo) ? _selTo : SongSeconds() + 2.0;
                 var made = BeatFix.Write(_marks, tick, to, num, den, speed, res, t => sync.TickToTime(t));

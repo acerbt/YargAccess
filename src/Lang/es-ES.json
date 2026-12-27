@@ -2213,5 +2213,7 @@
   "half time, on the selection or a part you choose": "a la mitad, en la selección o en la parte que elijas",
   "set the time signature, on the selection or a part you choose": "poner el compás, en la selección o en la parte que elijas",
   "clear the selection; with none, the editor menu": "borrar la selección; sin selección, el menú del editor",
-  "F4": "F4"
+  "F4": "F4",
+  "Two bars in each chart bar": "Dos compases en cada compás del chart",
+  "One bar in each chart bar": "Un compás en cada compás del chart"
 }

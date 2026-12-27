@@ -2213,5 +2213,7 @@
   "half time, on the selection or a part you choose": "połowa tempa, na zaznaczeniu lub wybranej części",
   "set the time signature, on the selection or a part you choose": "ustaw metrum, na zaznaczeniu lub wybranej części",
   "clear the selection; with none, the editor menu": "usuń zaznaczenie; bez zaznaczenia menu edytora",
-  "F4": "F4"
+  "F4": "F4",
+  "Two bars in each chart bar": "Dwa takty w każdym takcie charta",
+  "One bar in each chart bar": "Jeden takt w każdym takcie charta"
 }

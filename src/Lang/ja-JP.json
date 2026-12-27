@@ -2213,5 +2213,7 @@
   "half time, on the selection or a part you choose": "ハーフテンポ（選択範囲または選んだ部分）",
   "set the time signature, on the selection or a part you choose": "拍子を設定（選択範囲または選んだ部分）",
   "clear the selection; with none, the editor menu": "選択を解除。選択がなければエディターのメニュー",
-  "F4": "F4"
+  "F4": "F4",
+  "Two bars in each chart bar": "譜面の1小節に2小節",
+  "One bar in each chart bar": "譜面の1小節に1小節"
 }
