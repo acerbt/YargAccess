@@ -2037,7 +2037,7 @@
   "Beat editor": "拍エディター",
   "Beat editor (advanced)": "拍エディター(上級)",
   "Beat editor closed": "拍エディターを閉じました",
-  "Beat editor. {0}. Basic controls: Left and Right move by a pixel, Page Up and Page Down by bar, B drops a bar line and N a beat marker, Space plays or stops, Escape opens the menu. Press F1 for help.": "拍エディター。{0}。基本操作: 左右キーで1ピクセル移動、Page UpとPage Downで1小節移動、Bで小節線、Nで拍マーカーを置く、スペースで再生または停止、Escでメニューを開きます。F1でヘルプを表示します。",
+  "Beat editor. {0}. Basic controls: Left and Right move by a pixel, Page Up and Page Down by bar, B drops a bar line and N a beat marker, Space plays or stops, F4 opens the menu. Press F1 for help.": "拍エディター。{0}。基本操作: 左右キーで1ピクセル移動、Page UpとPage Downで1小節移動、Bで小節線、Nで拍マーカーを置く、スペースで再生または停止、F4でメニューを開きます。F1でヘルプを表示します。",
   "Beat marker": "拍マーカー",
   "Control Page Up and Page Down": "Ctrl Page UpとPage Down",
   "Edited": "編集済み",
@@ -2211,5 +2211,7 @@
   "clear the selection": "選択を解除",
   "double time, on the selection or a part you choose": "倍テンポ（選択範囲または選んだ部分）",
   "half time, on the selection or a part you choose": "ハーフテンポ（選択範囲または選んだ部分）",
-  "set the time signature, on the selection or a part you choose": "拍子を設定（選択範囲または選んだ部分）"
+  "set the time signature, on the selection or a part you choose": "拍子を設定（選択範囲または選んだ部分）",
+  "clear the selection; with none, the editor menu": "選択を解除。選択がなければエディターのメニュー",
+  "F4": "F4"
 }

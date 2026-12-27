@@ -2037,7 +2037,7 @@
   "Beat editor": "Editor de batidas",
   "Beat editor (advanced)": "Editor de batidas (avançado)",
   "Beat editor closed": "Editor de batidas fechado",
-  "Beat editor. {0}. Basic controls: Left and Right move by a pixel, Page Up and Page Down by bar, B drops a bar line and N a beat marker, Space plays or stops, Escape opens the menu. Press F1 for help.": "Editor de batidas. {0}. Controles básicos: Esquerda e Direita movem um pixel, Page Up e Page Down um compasso, B coloca uma linha de compasso e N um marcador de batida, Espaço toca ou para, Escape abre o menu. Pressione F1 para a ajuda.",
+  "Beat editor. {0}. Basic controls: Left and Right move by a pixel, Page Up and Page Down by bar, B drops a bar line and N a beat marker, Space plays or stops, F4 opens the menu. Press F1 for help.": "Editor de batidas. {0}. Controles básicos: Esquerda e Direita movem um pixel, Page Up e Page Down um compasso, B coloca uma linha de compasso e N um marcador de batida, Espaço toca ou para, F4 abre o menu. Pressione F1 para a ajuda.",
   "Beat marker": "Marcador de batida",
   "Control Page Up and Page Down": "Control Page Up e Page Down",
   "Edited": "Editado",
@@ -2211,5 +2211,7 @@
   "clear the selection": "limpar a seleção",
   "double time, on the selection or a part you choose": "tempo dobrado, na seleção ou na parte que você escolher",
   "half time, on the selection or a part you choose": "meio tempo, na seleção ou na parte que você escolher",
-  "set the time signature, on the selection or a part you choose": "definir a fórmula de compasso, na seleção ou na parte que você escolher"
+  "set the time signature, on the selection or a part you choose": "definir a fórmula de compasso, na seleção ou na parte que você escolher",
+  "clear the selection; with none, the editor menu": "limpar a seleção; sem seleção, o menu do editor",
+  "F4": "F4"
 }

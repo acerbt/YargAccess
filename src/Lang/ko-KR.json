@@ -2037,7 +2037,7 @@
   "Beat editor": "박 편집기",
   "Beat editor (advanced)": "박 편집기(고급)",
   "Beat editor closed": "박 편집기를 닫았습니다",
-  "Beat editor. {0}. Basic controls: Left and Right move by a pixel, Page Up and Page Down by bar, B drops a bar line and N a beat marker, Space plays or stops, Escape opens the menu. Press F1 for help.": "박 편집기. {0}. 기본 조작: 왼쪽과 오른쪽은 한 픽셀 이동, Page Up과 Page Down은 한 마디 이동, B는 마디선을, N은 박 마커를 놓고, 스페이스는 재생 또는 정지, Esc는 메뉴를 엽니다. 도움말은 F1을 누르세요.",
+  "Beat editor. {0}. Basic controls: Left and Right move by a pixel, Page Up and Page Down by bar, B drops a bar line and N a beat marker, Space plays or stops, F4 opens the menu. Press F1 for help.": "박 편집기. {0}. 기본 조작: 왼쪽과 오른쪽은 한 픽셀 이동, Page Up과 Page Down은 한 마디 이동, B는 마디선을, N은 박 마커를 놓고, 스페이스는 재생 또는 정지, F4는 메뉴를 엽니다. 도움말은 F1을 누르세요.",
   "Beat marker": "박 마커",
   "Control Page Up and Page Down": "Ctrl Page Up과 Page Down",
   "Edited": "편집됨",
@@ -2211,5 +2211,7 @@
   "clear the selection": "선택 지우기",
   "double time, on the selection or a part you choose": "두 배 빠르기, 선택 범위 또는 고른 부분",
   "half time, on the selection or a part you choose": "절반 빠르기, 선택 범위 또는 고른 부분",
-  "set the time signature, on the selection or a part you choose": "박자표 설정, 선택 범위 또는 고른 부분"
+  "set the time signature, on the selection or a part you choose": "박자표 설정, 선택 범위 또는 고른 부분",
+  "clear the selection; with none, the editor menu": "선택 지우기, 선택이 없으면 편집기 메뉴",
+  "F4": "F4"
 }

@@ -2037,7 +2037,7 @@
   "Beat editor": "Editor de pulsos",
   "Beat editor (advanced)": "Editor de pulsos (avanzado)",
   "Beat editor closed": "Editor de pulsos cerrado",
-  "Beat editor. {0}. Basic controls: Left and Right move by a pixel, Page Up and Page Down by bar, B drops a bar line and N a beat marker, Space plays or stops, Escape opens the menu. Press F1 for help.": "Editor de pulsos. {0}. Controles básicos: Izquierda y Derecha mueven un píxel, Re Pág y Av Pág un compás, B coloca una línea de compás y N un marcador de pulso, Espacio reproduce o detiene, Escape abre el menú. Pulsa F1 para la ayuda.",
+  "Beat editor. {0}. Basic controls: Left and Right move by a pixel, Page Up and Page Down by bar, B drops a bar line and N a beat marker, Space plays or stops, F4 opens the menu. Press F1 for help.": "Editor de pulsos. {0}. Controles básicos: Izquierda y Derecha mueven un píxel, Re Pág y Av Pág un compás, B coloca una línea de compás y N un marcador de pulso, Espacio reproduce o detiene, F4 abre el menú. Pulsa F1 para la ayuda.",
   "Beat marker": "Marcador de pulso",
   "Control Page Up and Page Down": "Control Re Pág y Av Pág",
   "Edited": "Editado",
@@ -2211,5 +2211,7 @@
   "clear the selection": "borrar la selección",
   "double time, on the selection or a part you choose": "al doble, en la selección o en la parte que elijas",
   "half time, on the selection or a part you choose": "a la mitad, en la selección o en la parte que elijas",
-  "set the time signature, on the selection or a part you choose": "poner el compás, en la selección o en la parte que elijas"
+  "set the time signature, on the selection or a part you choose": "poner el compás, en la selección o en la parte que elijas",
+  "clear the selection; with none, the editor menu": "borrar la selección; sin selección, el menú del editor",
+  "F4": "F4"
 }

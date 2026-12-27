@@ -2037,7 +2037,7 @@
   "Beat editor": "Éditeur de temps",
   "Beat editor (advanced)": "Éditeur de temps (avancé)",
   "Beat editor closed": "Éditeur de temps fermé",
-  "Beat editor. {0}. Basic controls: Left and Right move by a pixel, Page Up and Page Down by bar, B drops a bar line and N a beat marker, Space plays or stops, Escape opens the menu. Press F1 for help.": "Éditeur de temps. {0}. Commandes de base : Gauche et Droite avancent d'un pixel, Page précédente et Page suivante d'une mesure, B pose une barre de mesure et N un marqueur de temps, Espace lit ou arrête, Échap ouvre le menu. Appuyez sur F1 pour l'aide.",
+  "Beat editor. {0}. Basic controls: Left and Right move by a pixel, Page Up and Page Down by bar, B drops a bar line and N a beat marker, Space plays or stops, F4 opens the menu. Press F1 for help.": "Éditeur de temps. {0}. Commandes de base : Gauche et Droite avancent d'un pixel, Page précédente et Page suivante d'une mesure, B pose une barre de mesure et N un marqueur de temps, Espace lit ou arrête, F4 ouvre le menu. Appuyez sur F1 pour l'aide.",
   "Beat marker": "Marqueur de temps",
   "Control Page Up and Page Down": "Ctrl Page précédente et Page suivante",
   "Edited": "Modifié",
@@ -2211,5 +2211,7 @@
   "clear the selection": "effacer la sélection",
   "double time, on the selection or a part you choose": "deux fois plus vite, sur la sélection ou une partie au choix",
   "half time, on the selection or a part you choose": "deux fois plus lent, sur la sélection ou une partie au choix",
-  "set the time signature, on the selection or a part you choose": "définir la mesure, sur la sélection ou une partie au choix"
+  "set the time signature, on the selection or a part you choose": "définir la mesure, sur la sélection ou une partie au choix",
+  "clear the selection; with none, the editor menu": "effacer la sélection ; sans sélection, le menu de l'éditeur",
+  "F4": "F4"
 }

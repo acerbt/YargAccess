@@ -23,7 +23,7 @@ namespace YargAccess
     // bar line at the cursor and N a beat marker (on a marker, they turn it into one); the comma and period keys (or the brackets) move the marker at the cursor
     // by a pixel, and Delete removes it. Space plays from the cursor, or stops and returns it; Control+Space plays, or pauses and
     // leaves the cursor where playback is. Moving the cursor moves playback with it. Control+Z and Control+Y undo and redo, Control+S
-    // saves, F5 or Control+R reloads the saved edits and Control+Q leaves. Escape opens the menu.
+    // saves, F5 or Control+R reloads the saved edits and Control+Q leaves. F4 opens the menu; Escape clears a selection first.
     public static class BeatEditor
     {
         public static bool IsOpen { get; private set; }
@@ -98,7 +98,7 @@ namespace YargAccess
                 _openedFrame = Time.frameCount;
                 var tk = Keyboard.current;
                 if (tk != null) { tk.onTextInput -= OnText; tk.onTextInput += OnText; }
-                Say(Loc.F("Beat editor. {0}. Basic controls: Left and Right move by a pixel, Page Up and Page Down by bar, B drops a bar line and N a beat marker, Space plays or stops, Escape opens the menu. Press F1 for help.", Describe()));
+                Say(Loc.F("Beat editor. {0}. Basic controls: Left and Right move by a pixel, Page Up and Page Down by bar, B drops a bar line and N a beat marker, Space plays or stops, F4 opens the menu. Press F1 for help.", Describe()));
             }
             catch (Exception ex) { ModLog.Warn("BeatEditor.Open", ex); IsOpen = false; }
         }
@@ -1027,6 +1027,8 @@ namespace YargAccess
 
         static bool Selected { get { return !double.IsNaN(_selFrom) || !double.IsNaN(_selTo); } }
 
+        static void ClearSelection() { _selFrom = _selTo = double.NaN; Say(Loc.T("Selection cleared")); }
+
         // The bracket keys. An end that would come before the start (or a start after the end) drops the other one.
         static void Select(bool start)
         {
@@ -1387,7 +1389,8 @@ namespace YargAccess
                 L(Loc.T("Control S"), Loc.T("save"));
                 L(Loc.T("F5 or Control R"), Loc.T("reload the saved edits"));
                 L(Loc.T("Control Q"), Loc.T("exit"));
-                L(Loc.T("Escape"), Loc.T("the editor menu, with quick play, save and exit"));
+                L(Loc.T("F4"), Loc.T("the editor menu, with quick play, save and exit"));
+                L(Loc.T("Escape"), Loc.T("clear the selection; with none, the editor menu"));
             }
             L(Loc.T("F1"), Loc.T("this help"));
             HelpList.Open(lines, "keyboard", true, () => Say(Loc.T("Editing") + ". " + (_mode == Mode.Menu ? MenuText() : _mode == Mode.Pick ? PickText() : _mode == Mode.Fix ? PlaceText() : Describe())));
@@ -1447,7 +1450,7 @@ namespace YargAccess
                     if (kb.tKey.wasPressedThisFrame) { OpenSignature(); return; }
                     if (kb.leftBracketKey.wasPressedThisFrame) { Select(true); return; }
                     if (kb.rightBracketKey.wasPressedThisFrame) { Select(false); return; }
-                    if (kb.backslashKey.wasPressedThisFrame) { _selFrom = _selTo = double.NaN; Say(Loc.T("Selection cleared")); return; }
+                    if (kb.backslashKey.wasPressedThisFrame) { ClearSelection(); return; }
                     if (kb.rKey.wasPressedThisFrame) { ToggleReset(); return; }
                     if (EditorNav.Rep(kb.equalsKey) || EditorNav.Rep(kb.numpadPlusKey)) { Zoom(-1); return; }
                     if (EditorNav.Rep(kb.minusKey) || EditorNav.Rep(kb.numpadMinusKey)) { Zoom(1); return; }
@@ -1457,7 +1460,8 @@ namespace YargAccess
                 if (kb.homeKey.wasPressedThisFrame) { MoveMarker(0); return; }
                 if (kb.endKey.wasPressedThisFrame) { MoveMarker(_marks.Count - 1); return; }
                 if (kb.deleteKey.wasPressedThisFrame) { Remove(); return; }
-                if (kb.escapeKey.wasPressedThisFrame) { OpenMenu(); return; }
+                if (kb.f4Key.wasPressedThisFrame || (kb.escapeKey.wasPressedThisFrame && !Selected)) { OpenMenu(); return; }
+                if (kb.escapeKey.wasPressedThisFrame) { ClearSelection(); return; }
             }
         }
 

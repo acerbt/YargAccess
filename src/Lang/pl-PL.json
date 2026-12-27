@@ -2037,7 +2037,7 @@
   "Beat editor": "Edytor uderzeń",
   "Beat editor (advanced)": "Edytor uderzeń (zaawansowany)",
   "Beat editor closed": "Edytor uderzeń zamknięty",
-  "Beat editor. {0}. Basic controls: Left and Right move by a pixel, Page Up and Page Down by bar, B drops a bar line and N a beat marker, Space plays or stops, Escape opens the menu. Press F1 for help.": "Edytor uderzeń. {0}. Podstawowe klawisze: Lewo i Prawo przesuwają o piksel, Page Up i Page Down o takt, B stawia kreskę taktu, a N znacznik uderzenia, Spacja odtwarza lub zatrzymuje, Escape otwiera menu. Naciśnij F1, aby uzyskać pomoc.",
+  "Beat editor. {0}. Basic controls: Left and Right move by a pixel, Page Up and Page Down by bar, B drops a bar line and N a beat marker, Space plays or stops, F4 opens the menu. Press F1 for help.": "Edytor uderzeń. {0}. Podstawowe klawisze: Lewo i Prawo przesuwają o piksel, Page Up i Page Down o takt, B stawia kreskę taktu, a N znacznik uderzenia, Spacja odtwarza lub zatrzymuje, F4 otwiera menu. Naciśnij F1, aby uzyskać pomoc.",
   "Beat marker": "Znacznik uderzenia",
   "Control Page Up and Page Down": "Control Page Up i Page Down",
   "Edited": "Edytowane",
@@ -2211,5 +2211,7 @@
   "clear the selection": "usuń zaznaczenie",
   "double time, on the selection or a part you choose": "podwójne tempo, na zaznaczeniu lub wybranej części",
   "half time, on the selection or a part you choose": "połowa tempa, na zaznaczeniu lub wybranej części",
-  "set the time signature, on the selection or a part you choose": "ustaw metrum, na zaznaczeniu lub wybranej części"
+  "set the time signature, on the selection or a part you choose": "ustaw metrum, na zaznaczeniu lub wybranej części",
+  "clear the selection; with none, the editor menu": "usuń zaznaczenie; bez zaznaczenia menu edytora",
+  "F4": "F4"
 }

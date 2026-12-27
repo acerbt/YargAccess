@@ -2037,7 +2037,7 @@
   "Beat editor": "Editor dei battiti",
   "Beat editor (advanced)": "Editor dei battiti (avanzato)",
   "Beat editor closed": "Editor dei battiti chiuso",
-  "Beat editor. {0}. Basic controls: Left and Right move by a pixel, Page Up and Page Down by bar, B drops a bar line and N a beat marker, Space plays or stops, Escape opens the menu. Press F1 for help.": "Editor dei battiti. {0}. Comandi di base: Sinistra e Destra spostano di un pixel, Pag su e Pag giù di una battuta, B inserisce una stanghetta e N un indicatore di battito, Spazio avvia o ferma, Esc apre il menu. Premi F1 per la guida.",
+  "Beat editor. {0}. Basic controls: Left and Right move by a pixel, Page Up and Page Down by bar, B drops a bar line and N a beat marker, Space plays or stops, F4 opens the menu. Press F1 for help.": "Editor dei battiti. {0}. Comandi di base: Sinistra e Destra spostano di un pixel, Pag su e Pag giù di una battuta, B inserisce una stanghetta e N un indicatore di battito, Spazio avvia o ferma, F4 apre il menu. Premi F1 per la guida.",
   "Beat marker": "Indicatore di battito",
   "Control Page Up and Page Down": "Ctrl Pag su e Pag giù",
   "Edited": "Modificato",
@@ -2211,5 +2211,7 @@
   "clear the selection": "annulla la selezione",
   "double time, on the selection or a part you choose": "tempo doppio, sulla selezione o su una parte a scelta",
   "half time, on the selection or a part you choose": "tempo dimezzato, sulla selezione o su una parte a scelta",
-  "set the time signature, on the selection or a part you choose": "imposta il tempo in chiave, sulla selezione o su una parte a scelta"
+  "set the time signature, on the selection or a part you choose": "imposta il tempo in chiave, sulla selezione o su una parte a scelta",
+  "clear the selection; with none, the editor menu": "annulla la selezione; senza selezione, il menu dell'editor",
+  "F4": "F4"
 }
