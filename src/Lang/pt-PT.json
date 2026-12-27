@@ -2215,5 +2215,13 @@
   "clear the selection; with none, the editor menu": "limpar a seleção; sem seleção, o menu do editor",
   "F4": "F4",
   "Two bars in each chart bar": "Dois compassos em cada compasso do chart",
-  "One bar in each chart bar": "Um compasso em cada compasso do chart"
+  "One bar in each chart bar": "Um compasso em cada compasso do chart",
+  "Change what?": "Alterar o quê?",
+  "Click and bar look-ahead": "Clique e antecipação por compasso",
+  "Click only": "Apenas o clique",
+  "Bar look-ahead only": "Apenas a antecipação por compasso",
+  "Remove what was set here": "Remover o que foi definido aqui",
+  "Removed": "Removido",
+  "Its own click from here, {0} over {1}": "Clique próprio a partir daqui, {0} por {1}",
+  "Its own look-ahead bars from here, {0} over {1}": "Compassos de antecipação próprios a partir daqui, {0} por {1}"
 }

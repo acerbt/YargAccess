@@ -2215,5 +2215,13 @@
   "clear the selection; with none, the editor menu": "borrar la selección; sin selección, el menú del editor",
   "F4": "F4",
   "Two bars in each chart bar": "Dos compases en cada compás del chart",
-  "One bar in each chart bar": "Un compás en cada compás del chart"
+  "One bar in each chart bar": "Un compás en cada compás del chart",
+  "Change what?": "¿Qué cambiar?",
+  "Click and bar look-ahead": "Claqueta y anticipación por compás",
+  "Click only": "Solo la claqueta",
+  "Bar look-ahead only": "Solo la anticipación por compás",
+  "Remove what was set here": "Quitar lo que se puso aquí",
+  "Removed": "Quitado",
+  "Its own click from here, {0} over {1}": "Claqueta propia a partir de aquí, {0} por {1}",
+  "Its own look-ahead bars from here, {0} over {1}": "Compases de anticipación propios a partir de aquí, {0} por {1}"
 }

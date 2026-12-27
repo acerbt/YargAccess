@@ -2215,5 +2215,13 @@
   "clear the selection; with none, the editor menu": "effacer la sélection ; sans sélection, le menu de l'éditeur",
   "F4": "F4",
   "Two bars in each chart bar": "Deux mesures dans chaque mesure du chart",
-  "One bar in each chart bar": "Une mesure dans chaque mesure du chart"
+  "One bar in each chart bar": "Une mesure dans chaque mesure du chart",
+  "Change what?": "Que modifier ?",
+  "Click and bar look-ahead": "Clic et anticipation par mesure",
+  "Click only": "Le clic seulement",
+  "Bar look-ahead only": "L'anticipation par mesure seulement",
+  "Remove what was set here": "Retirer ce qui a été défini ici",
+  "Removed": "Retiré",
+  "Its own click from here, {0} over {1}": "Clic propre à partir d'ici, {0} sur {1}",
+  "Its own look-ahead bars from here, {0} over {1}": "Mesures d'anticipation propres à partir d'ici, {0} sur {1}"
 }

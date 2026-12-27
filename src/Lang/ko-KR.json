@@ -2215,5 +2215,13 @@
   "clear the selection; with none, the editor menu": "선택 지우기, 선택이 없으면 편집기 메뉴",
   "F4": "F4",
   "Two bars in each chart bar": "차트 한 마디에 두 마디",
-  "One bar in each chart bar": "차트 한 마디에 한 마디"
+  "One bar in each chart bar": "차트 한 마디에 한 마디",
+  "Change what?": "무엇을 바꿀까요?",
+  "Click and bar look-ahead": "클릭과 마디 미리 듣기",
+  "Click only": "클릭만",
+  "Bar look-ahead only": "마디 미리 듣기만",
+  "Remove what was set here": "여기 설정 제거",
+  "Removed": "제거했습니다",
+  "Its own click from here, {0} over {1}": "여기부터 별도 클릭, {1}분의 {0}",
+  "Its own look-ahead bars from here, {0} over {1}": "여기부터 별도 미리 듣기 마디, {1}분의 {0}"
 }

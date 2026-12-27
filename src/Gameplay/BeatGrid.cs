@@ -372,18 +372,19 @@ namespace YargAccess
             try
             {
                 var edits = hash != null ? BeatOverrides.For(hash) : null;
-                if (edits == null)
-                {
-                    // Only time signatures set: the chart's own markers, read as an edited song's so that they apply.
-                    if (BeatOverrides.Sigs(hash) == null) return;
-                    edits = new List<BeatOverrides.Entry>();
-                }
+                var look = BeatOverrides.Layers(hash, true);
+                // Time signatures alone read the chart's own markers as an edited song's, so that they apply. Look-ahead
+                // stretches alone change the bars only, and leave the markers to the chart.
+                bool marked = edits != null || BeatOverrides.Sigs(hash) != null;
+                if (!marked && look == null) return;
+                if (edits == null) edits = new List<BeatOverrides.Entry>();
                 var own = Own(sync, length);
                 if (own.Count < 2) return;
                 var g = Resolve(own, edits);
                 if (g.Count < 2) return;
-                _grid = g;
-                _bars = MakeBars(g);
+                _grid = marked ? g : null;
+                _bars = MakeBars(look == null ? g : BeatFix.BarLines(g, look, Math.Max(length, g[g.Count - 1].Time + 2.0),
+                    sync.Resolution > 0 ? sync.Resolution : 480, t => CueLead.TickAt(sync, t), t => sync.TickToTime(t)));
                 MelonLoader.MelonLogger.Msg("Beat edits: using " + g.Count + " edited markers (" + _bars.Starts.Count + " bars) for this song.");
             }
             catch (Exception ex) { ModLog.Warn("BeatGrid.Load", ex); _grid = null; _bars = null; }
@@ -398,7 +399,8 @@ namespace YargAccess
         static bool SetInEditor(List<BeatFix.SigAt> set, double time)
         {
             int num, den;
-            return BeatFix.Effective(set, Ms(time), out num, out den);
+            return BeatFix.Effective(set, Ms(time), out num, out den)
+                || BeatFix.InLayer(BeatOverrides.Layers(SongKey.CurrentHash(), true), Ms(time));
         }
 
         public static Bars MakeBars(List<Mark> g)

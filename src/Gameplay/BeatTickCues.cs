@@ -77,6 +77,7 @@ namespace YargAccess
                     _stamp = BeatOverrides.Stamp;
                     var metronome = LoadSounds(_layer.Settings.BeatTickSound);
                     _ticks = Build(chart.SyncTrack, _bySignature, SongSeconds(), metronome, _layer.Settings.SignatureFromLines);
+                    OwnClick(chart.SyncTrack, _ticks, metronome, SongSeconds());
                     _trace = new List<double>(_ticks.Count);
                     foreach (var tk in _ticks) _trace.Add(tk.Time);
                     _lastTime = double.NaN;
@@ -240,6 +241,26 @@ namespace YargAccess
                 }
             }
             return list;
+        }
+
+        // The stretches given their own click in the beat editor take the place of whatever the settings would tick there.
+        static void OwnClick(SyncTrack sync, List<Tk> ticks, Metronome metronome, double length)
+        {
+            try
+            {
+                var layers = BeatOverrides.Layers(SongKey.CurrentHash(), false);
+                if (layers == null) return;
+                ticks.RemoveAll(t => BeatFix.InLayer(layers, BeatGrid.Ms(t.Time)));
+                uint res = sync.Resolution > 0 ? sync.Resolution : 480;
+                foreach (var l in layers)
+                    foreach (var c in BeatFix.Counts(l, length, res, s => CueLead.TickAt(sync, s), t => sync.TickToTime(t)))
+                    {
+                        int slot = metronome.SlotAt(l.Num, l.Den, c.Value);
+                        if (slot >= 0) ticks.Add(new Tk { Time = c.Key, Slot = slot });
+                    }
+                ticks.Sort((a, b) => a.Time.CompareTo(b.Time));
+            }
+            catch (Exception ex) { ModLog.Warn("BeatTicks.OwnClick", ex); }
         }
 
         // A bar with a time signature set in the beat editor: a tick on each of its markers, with that signature's pattern.

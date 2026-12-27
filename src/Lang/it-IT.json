@@ -2215,5 +2215,13 @@
   "clear the selection; with none, the editor menu": "annulla la selezione; senza selezione, il menu dell'editor",
   "F4": "F4",
   "Two bars in each chart bar": "Due battute in ogni battuta della chart",
-  "One bar in each chart bar": "Una battuta in ogni battuta della chart"
+  "One bar in each chart bar": "Una battuta in ogni battuta della chart",
+  "Change what?": "Cosa cambiare?",
+  "Click and bar look-ahead": "Click e anticipo a battute",
+  "Click only": "Solo il click",
+  "Bar look-ahead only": "Solo l'anticipo a battute",
+  "Remove what was set here": "Rimuovi ciò che è stato impostato qui",
+  "Removed": "Rimosso",
+  "Its own click from here, {0} over {1}": "Click proprio da qui, {0} su {1}",
+  "Its own look-ahead bars from here, {0} over {1}": "Battute di anticipo proprie da qui, {0} su {1}"
 }

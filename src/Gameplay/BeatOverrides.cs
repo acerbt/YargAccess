@@ -14,6 +14,8 @@ namespace YargAccess
     //   follow <ms>  from this time the chart's own markers are used again
     //   reset <ms>   Listen and Repeat answers on the bar that starts here (the beat editor's answer mark); not a marker
     //   sig <ms> <n> <d>  bars from here have this time signature (0 0: the chart's again); not a marker
+    //   click <ms> <to> <n> <d> <speed>  the click's own signature over a stretch; not a marker
+    //   look <ms> <to> <n> <d> <speed>   the Look-ahead's own bar lines over a stretch; not a marker
     // From the first bar, beat or start line until the next follow line, only the markers listed here count. Before it, and after
     // a follow line, the chart's own bar lines and beats do. A song can have any number of such stretches.
     public static class BeatOverrides
@@ -30,6 +32,9 @@ namespace YargAccess
         static Dictionary<string, List<int>> _resets = new Dictionary<string, List<int>>();
 
         static Dictionary<string, List<BeatFix.SigAt>> _sigs = new Dictionary<string, List<BeatFix.SigAt>>();
+
+        static Dictionary<string, List<BeatFix.Layer>> _click = new Dictionary<string, List<BeatFix.Layer>>();
+        static Dictionary<string, List<BeatFix.Layer>> _look = new Dictionary<string, List<BeatFix.Layer>>();
 
         // Changes every time a list is saved, so what was worked out from the edits is worked out again.
         public static int Stamp { get; private set; }
@@ -54,6 +59,8 @@ namespace YargAccess
                 string curHash = null;
                 _resets = new Dictionary<string, List<int>>();
                 _sigs = new Dictionary<string, List<BeatFix.SigAt>>();
+                _click = new Dictionary<string, List<BeatFix.Layer>>();
+                _look = new Dictionary<string, List<BeatFix.Layer>>();
                 foreach (var raw in File.ReadAllLines(FilePath))
                 {
                     var p = raw.Trim().Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
@@ -77,6 +84,20 @@ namespace YargAccess
                         List<BeatFix.SigAt> sl;
                         if (!_sigs.TryGetValue(curHash, out sl)) { sl = new List<BeatFix.SigAt>(); _sigs[curHash] = sl; }
                         sl.Add(new BeatFix.SigAt { Ms = ms, Num = num, Den = den });
+                        continue;
+                    }
+                    if (p[0] == "click" || p[0] == "look")
+                    {
+                        int to, num, den;
+                        double speed;
+                        if (p.Length < 6 || !int.TryParse(p[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out to)
+                            || !int.TryParse(p[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out num)
+                            || !int.TryParse(p[4], NumberStyles.Integer, CultureInfo.InvariantCulture, out den)
+                            || !double.TryParse(p[5], NumberStyles.Float, CultureInfo.InvariantCulture, out speed)) continue;
+                        var map = p[0] == "look" ? _look : _click;
+                        List<BeatFix.Layer> ll;
+                        if (!map.TryGetValue(curHash, out ll)) { ll = new List<BeatFix.Layer>(); map[curHash] = ll; }
+                        ll.Add(new BeatFix.Layer { FromMs = ms, ToMs = to, Num = num, Den = den, Speed = speed });
                         continue;
                     }
                     Kind k;
@@ -153,11 +174,49 @@ namespace YargAccess
             catch (Exception ex) { ModLog.Warn("BeatOverrides.SaveSigs", ex); return false; }
         }
 
+        // A chart's click stretches, or its Look-ahead stretches, in order; null when it has none.
+        public static List<BeatFix.Layer> Layers(string hash, bool look)
+        {
+            All();
+            List<BeatFix.Layer> l;
+            if (hash != null && (look ? _look : _click).TryGetValue(hash, out l) && l.Count > 0) return l;
+            return null;
+        }
+
+        // Saves them; an empty list removes them. False on failure.
+        public static bool SetLayers(string hash, bool look, List<BeatFix.Layer> list)
+        {
+            try
+            {
+                All();
+                var map = look ? _look : _click;
+                if (list == null || list.Count == 0) map.Remove(hash);
+                else map[hash] = new List<BeatFix.Layer>(list);
+                Write();
+                Stamp++;
+                return true;
+            }
+            catch (Exception ex) { ModLog.Warn("BeatOverrides.SaveLayers", ex); return false; }
+        }
+
+        static void AppendLayers(StringBuilder sb, string word, Dictionary<string, List<BeatFix.Layer>> map, string key)
+        {
+            List<BeatFix.Layer> list;
+            if (!map.TryGetValue(key, out list)) return;
+            foreach (var l in list)
+                sb.Append(word).Append(' ').Append(l.FromMs.ToString(CultureInfo.InvariantCulture)).Append(' ')
+                  .Append(l.ToMs.ToString(CultureInfo.InvariantCulture)).Append(' ').Append(l.Num.ToString(CultureInfo.InvariantCulture))
+                  .Append(' ').Append(l.Den.ToString(CultureInfo.InvariantCulture)).Append(' ')
+                  .Append(l.Speed.ToString("R", CultureInfo.InvariantCulture)).Append('\n');
+        }
+
         static void Write()
         {
             var keys = new List<string>(_all.Keys);
             foreach (var k in _resets.Keys) if (!keys.Contains(k)) keys.Add(k);
             foreach (var k in _sigs.Keys) if (!keys.Contains(k)) keys.Add(k);
+            foreach (var k in _click.Keys) if (!keys.Contains(k)) keys.Add(k);
+            foreach (var k in _look.Keys) if (!keys.Contains(k)) keys.Add(k);
             var sb = new StringBuilder();
             foreach (var key in keys)
             {
@@ -175,6 +234,8 @@ namespace YargAccess
                     foreach (var s in ss)
                         sb.Append("sig ").Append(s.Ms.ToString(CultureInfo.InvariantCulture)).Append(' ').Append(s.Num.ToString(CultureInfo.InvariantCulture))
                           .Append(' ').Append(s.Den.ToString(CultureInfo.InvariantCulture)).Append('\n');
+                AppendLayers(sb, "click", _click, key);
+                AppendLayers(sb, "look", _look, key);
             }
             Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
             File.WriteAllText(FilePath, sb.ToString());

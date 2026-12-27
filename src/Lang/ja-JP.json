@@ -2215,5 +2215,13 @@
   "clear the selection; with none, the editor menu": "選択を解除。選択がなければエディターのメニュー",
   "F4": "F4",
   "Two bars in each chart bar": "譜面の1小節に2小節",
-  "One bar in each chart bar": "譜面の1小節に1小節"
+  "One bar in each chart bar": "譜面の1小節に1小節",
+  "Change what?": "何を変更しますか？",
+  "Click and bar look-ahead": "クリックと小節の先読み",
+  "Click only": "クリックのみ",
+  "Bar look-ahead only": "小節の先読みのみ",
+  "Remove what was set here": "ここの設定を削除",
+  "Removed": "削除しました",
+  "Its own click from here, {0} over {1}": "ここから専用のクリック、{1}分の{0}",
+  "Its own look-ahead bars from here, {0} over {1}": "ここから専用の先読み小節、{1}分の{0}"
 }

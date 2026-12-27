@@ -141,6 +141,76 @@ namespace YargAccess
             return res;
         }
 
+        // A stretch with its own click, or its own bar lines for the Look-ahead, apart from the beat markers. Speed is how long
+        // a count is against the tempo map's for that bottom number.
+        public struct Layer
+        {
+            public int FromMs, ToMs, Num, Den; // ToMs int.MaxValue: the end of the song
+            public double Speed;
+        }
+
+        public static bool InLayer(IList<Layer> layers, int ms)
+        {
+            if (layers != null)
+                foreach (var l in layers)
+                    if (ms >= l.FromMs - 2 && (l.ToMs == int.MaxValue || ms < l.ToMs - 2)) return true;
+            return false;
+        }
+
+        // The layers with the stretch from `from` to `to` given a signature, or cleared when num is 0.
+        public static List<Layer> SetLayer(IList<Layer> layers, int from, int to, int num, int den, double speed)
+        {
+            var res = new List<Layer>();
+            foreach (var l in layers)
+            {
+                if (l.ToMs <= from || l.FromMs >= to) { res.Add(l); continue; }
+                if (l.FromMs < from) { var head = l; head.ToMs = from; res.Add(head); }
+                if (l.ToMs > to) { var tail = l; tail.FromMs = to; res.Add(tail); }
+            }
+            if (num > 0) res.Add(new Layer { FromMs = from, ToMs = to, Num = num, Den = den, Speed = speed });
+            res.Sort((a, b) => a.FromMs.CompareTo(b.FromMs));
+            return res;
+        }
+
+        // Each count of a layer up to `end` seconds: its time, and which count of its bar it is (0 the first).
+        public static List<KeyValuePair<double, int>> Counts(Layer l, double end, uint res, Func<double, uint> tickAt, Func<uint, double> time)
+        {
+            var list = new List<KeyValuePair<double, int>>();
+            double to = l.ToMs == int.MaxValue ? end : Math.Min(end, l.ToMs / 1000.0);
+            double step = Math.Max(1.0, 4.0 * res / Math.Max(1, l.Den) * l.Speed);
+            uint start = tickAt(l.FromMs / 1000.0);
+            for (int k = 0; k < 100000; k++)
+            {
+                double at = time((uint) Math.Round(start + k * step));
+                if (at >= to - Tol) break;
+                list.Add(new KeyValuePair<double, int>(at, k % Math.Max(1, l.Num)));
+            }
+            return list;
+        }
+
+        // The markers with each layer's bar lines in place of their own; the markers themselves stay.
+        public static List<BeatGrid.Mark> BarLines(List<BeatGrid.Mark> marks, IList<Layer> layers, double end, uint res, Func<double, uint> tickAt, Func<uint, double> time)
+        {
+            var result = new List<BeatGrid.Mark>(marks);
+            foreach (var l in layers)
+            {
+                double from = l.FromMs / 1000.0, to = l.ToMs == int.MaxValue ? end : Math.Min(end, l.ToMs / 1000.0);
+                for (int i = 0; i < result.Count; i++)
+                    if (result[i].Time >= from - Tol && result[i].Time < to - Tol) result[i] = new BeatGrid.Mark { Time = result[i].Time, Bar = false };
+                foreach (var c in Counts(l, end, res, tickAt, time))
+                {
+                    if (c.Value != 0) continue;
+                    int i = 0;
+                    while (i < result.Count && result[i].Time < c.Key - Tol) i++;
+                    if (i < result.Count && Math.Abs(result[i].Time - c.Key) <= Tol) result[i] = new BeatGrid.Mark { Time = result[i].Time, Bar = true };
+                    else result.Insert(i, new BeatGrid.Mark { Time = c.Key, Bar = true });
+                }
+                for (int i = 0; i < result.Count; i++)
+                    if (result[i].Time >= to - Tol) { result[i] = new BeatGrid.Mark { Time = result[i].Time, Bar = true }; break; }
+            }
+            return result;
+        }
+
         // Double time with the bar lines: the ticks are doubled and each bar becomes two of its own number of beats.
         public static List<BeatGrid.Mark> DoubleBars(List<BeatGrid.Mark> marks, double from, double to)
         {

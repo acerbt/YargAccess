@@ -2215,5 +2215,13 @@
   "clear the selection; with none, the editor menu": "usuń zaznaczenie; bez zaznaczenia menu edytora",
   "F4": "F4",
   "Two bars in each chart bar": "Dwa takty w każdym takcie charta",
-  "One bar in each chart bar": "Jeden takt w każdym takcie charta"
+  "One bar in each chart bar": "Jeden takt w każdym takcie charta",
+  "Change what?": "Co zmienić?",
+  "Click and bar look-ahead": "Klik i wyprzedzenie w taktach",
+  "Click only": "Tylko klik",
+  "Bar look-ahead only": "Tylko wyprzedzenie w taktach",
+  "Remove what was set here": "Usuń to, co tu ustawiono",
+  "Removed": "Usunięto",
+  "Its own click from here, {0} over {1}": "Od tego miejsca własny klik, {0} na {1}",
+  "Its own look-ahead bars from here, {0} over {1}": "Od tego miejsca własne takty wyprzedzenia, {0} na {1}"
 }

@@ -88,6 +88,10 @@ namespace YargAccess
                 // A signature set in the beat editor is announced as set, not as the chart's note with the bar's count.
                 int num, den;
                 bool given = BeatFix.Effective(BeatOverrides.Sigs(SongKey.CurrentHash()), BeatGrid.Ms(g.Starts[k]), out num, out den);
+                var look = BeatOverrides.Layers(SongKey.CurrentHash(), true);
+                if (look != null)
+                    foreach (var l in look)
+                        if (BeatFix.InLayer(new[] { l }, BeatGrid.Ms(g.Starts[k]))) { num = l.Num; den = l.Den; given = true; }
                 list.Add(new Change { At = g.Starts[idx], Numerator = given ? (uint) num : (uint) g.Counts[k], Denominator = given ? (uint) den : DenAt(sync, g.Starts[k]), Bars = bars });
             }
             list.Sort((a, b) => a.At.CompareTo(b.At));
