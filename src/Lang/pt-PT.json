@@ -2200,5 +2200,16 @@
   "T": "T",
   "double time from here": "tempo duplo a partir daqui",
   "half time from here": "metade do tempo a partir daqui",
-  "set the time signature from here": "definir o compasso a partir daqui"
+  "set the time signature from here": "definir o compasso a partir daqui",
+  "Selection cleared": "Seleção limpa",
+  "Selection start": "Início da seleção",
+  "Selection end": "Fim da seleção",
+  "{0} seconds selected": "{0} segundos selecionados",
+  "Comma and Period": "Vírgula e ponto",
+  "Left and Right Bracket": "Parêntese reto esquerdo e direito",
+  "set the start and the end of the selection at the cursor": "definir o início e o fim da seleção no cursor",
+  "clear the selection": "limpar a seleção",
+  "double time, on the selection or a part you choose": "tempo duplo, na seleção ou numa parte à escolha",
+  "half time, on the selection or a part you choose": "metade do tempo, na seleção ou numa parte à escolha",
+  "set the time signature, on the selection or a part you choose": "definir o compasso, na seleção ou numa parte à escolha"
 }

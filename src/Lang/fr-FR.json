@@ -2200,5 +2200,16 @@
   "T": "T",
   "double time from here": "deux fois plus vite à partir d'ici",
   "half time from here": "deux fois plus lent à partir d'ici",
-  "set the time signature from here": "définir la mesure à partir d'ici"
+  "set the time signature from here": "définir la mesure à partir d'ici",
+  "Selection cleared": "Sélection effacée",
+  "Selection start": "Début de la sélection",
+  "Selection end": "Fin de la sélection",
+  "{0} seconds selected": "{0} secondes sélectionnées",
+  "Comma and Period": "Virgule et point",
+  "Left and Right Bracket": "Crochets gauche et droit",
+  "set the start and the end of the selection at the cursor": "placer le début et la fin de la sélection au curseur",
+  "clear the selection": "effacer la sélection",
+  "double time, on the selection or a part you choose": "deux fois plus vite, sur la sélection ou une partie au choix",
+  "half time, on the selection or a part you choose": "deux fois plus lent, sur la sélection ou une partie au choix",
+  "set the time signature, on the selection or a part you choose": "définir la mesure, sur la sélection ou une partie au choix"
 }

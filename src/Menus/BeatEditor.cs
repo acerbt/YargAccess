@@ -44,6 +44,8 @@ namespace YargAccess
         static List<BeatGrid.Mark> _marks = new List<BeatGrid.Mark>();
         static double _cursor;
         static bool _dirty;
+        // The selection D, H and T work on, set with the bracket keys: seconds, NaN for an end that is not set.
+        static double _selFrom = double.NaN, _selTo = double.NaN;
         // Time signatures set here (see BeatOverrides).
         static List<BeatFix.SigAt> _sigs = new List<BeatFix.SigAt>();
         // The answer marks (milliseconds of bar starts): Listen and Repeat answers on a marked bar (see ListenRepeat.PlanBars).
@@ -91,6 +93,7 @@ namespace YargAccess
                 _cursor = _marks[0].Time;
                 _mode = Mode.Main;
                 _play = Play.Idle;
+                _selFrom = _selTo = double.NaN;
                 IsOpen = true;
                 _openedFrame = Time.frameCount;
                 var tk = Keyboard.current;
@@ -1022,6 +1025,19 @@ namespace YargAccess
             return SongSeconds() + 2.0;
         }
 
+        static bool Selected { get { return !double.IsNaN(_selFrom) || !double.IsNaN(_selTo); } }
+
+        // The bracket keys. An end that would come before the start (or a start after the end) drops the other one.
+        static void Select(bool start)
+        {
+            double t = _cursor;
+            if (start) { _selFrom = t; if (_selTo <= t + Near) _selTo = double.NaN; }
+            else { _selTo = t; if (_selFrom >= t - Near) _selFrom = double.NaN; }
+            string s = start ? Loc.T("Selection start") : Loc.T("Selection end");
+            if (!double.IsNaN(_selFrom) && !double.IsNaN(_selTo)) s += ". " + Loc.F("{0} seconds selected", Sec(_selTo - _selFrom));
+            Say(s);
+        }
+
         static void OpenSpeed(bool doubled)
         {
             _mode = Mode.Main;
@@ -1029,6 +1045,7 @@ namespace YargAccess
             var what = new[] { Loc.T("Beat ticks only"), Loc.T("Beat ticks and bar lines") };
             Pick(doubled ? Loc.T("Double what?") : Loc.T("Halve what?"), what, 0, kind =>
             {
+                if (Selected) { ChangeSpeed(doubled, kind == 1, -1); return; }
                 var items = new[] { Loc.T("This bar"), Loc.T("To the next section"), Loc.T("To the end of the song"), Loc.T("The whole song") };
                 Pick(Loc.T("Which part?"), items, 0, part => ChangeSpeed(doubled, kind == 1, part));
             });
@@ -1038,7 +1055,12 @@ namespace YargAccess
         {
             int start = CursorBar();
             double from = _marks[start].Time, to = SongSeconds() + 2.0;
-            if (part == 0)
+            if (part < 0)
+            {
+                from = double.IsNaN(_selFrom) ? 0.0 : _selFrom;
+                if (!double.IsNaN(_selTo)) to = _selTo;
+            }
+            else if (part == 0)
             {
                 // Half time with bar lines joins two bars, so "this bar" takes the one after it too.
                 int next = start + 1;
@@ -1076,8 +1098,11 @@ namespace YargAccess
             {
                 var speeds = new[] { Loc.T("At the chart's tempo"), Loc.T("Double time"), Loc.T("Half time") };
                 Pick(Loc.T("How fast?"), speeds, BeatGrid.DoubleTime(_chart.SyncTrack) ? 1 : 0, speed =>
-                    Pick(Loc.T("Which part?"), new[] { Loc.T("This bar"), Loc.T("To the next section"), Loc.T("To the end of the song") }, 0,
-                        part => WriteSignature(Signatures[sig][0], Signatures[sig][1], speed == 1 ? 0.5 : speed == 2 ? 2.0 : 1.0, part)));
+                {
+                    if (Selected) WriteSignature(Signatures[sig][0], Signatures[sig][1], speed == 1 ? 0.5 : speed == 2 ? 2.0 : 1.0, -1);
+                    else Pick(Loc.T("Which part?"), new[] { Loc.T("This bar"), Loc.T("To the next section"), Loc.T("To the end of the song") }, 0,
+                        part => WriteSignature(Signatures[sig][0], Signatures[sig][1], speed == 1 ? 0.5 : speed == 2 ? 2.0 : 1.0, part));
+                });
             });
         }
 
@@ -1090,14 +1115,16 @@ namespace YargAccess
                 int at = IndexAt(_cursor);
                 double from = at >= 0 ? _marks[at].Time : _marks.Count > 0 ? _marks[CursorBar()].Time : _cursor;
                 uint res = sync.Resolution > 0 ? sync.Resolution : 480;
+                if (part < 0) from = !double.IsNaN(_selFrom) ? _selFrom : _marks[0].Time;
                 uint tick = CueLead.TickAt(sync, from);
                 double to = part == 0 ? sync.TickToTime(tick + (uint) Math.Round(4.0 * res / den * speed * num))
-                    : part == 1 ? NextSection(from) : SongSeconds() + 2.0;
+                    : part == 1 ? NextSection(from)
+                    : part < 0 && !double.IsNaN(_selTo) ? _selTo : SongSeconds() + 2.0;
                 var made = BeatFix.Write(_marks, tick, to, num, den, speed, res, t => sync.TickToTime(t));
                 if (made.Count < 2) { Say(Loc.T("Nothing to change there")); return; }
                 Remember();
                 _marks = made;
-                _sigs = BeatFix.SetSig(_sigs, BeatGrid.Ms(from), part == 2 ? int.MaxValue : BeatGrid.Ms(to), num, den);
+                _sigs = BeatFix.SetSig(_sigs, BeatGrid.Ms(from), part == 2 || (part < 0 && double.IsNaN(_selTo)) ? int.MaxValue : BeatGrid.Ms(to), num, den);
                 _cursor = from;
                 Say(Loc.F("Time signature {0} over {1} written", num, den) + ". " + Describe());
             }
@@ -1344,12 +1371,14 @@ namespace YargAccess
                 L(Loc.T("Control G"), Loc.T("go to a bar and beat, a time or a tick"));
                 L(Loc.T("B"), Loc.T("drop a bar line at the cursor, or make the marker there a bar line"));
                 L(Loc.T("N"), Loc.T("drop a beat marker at the cursor, or make the marker there a beat marker"));
-                L(Loc.T("Comma and Period, or Left and Right Bracket"), Loc.T("move the marker at the cursor earlier or later by a pixel, with Shift by a tenth of a pixel"));
+                L(Loc.T("Comma and Period"), Loc.T("move the marker at the cursor earlier or later by a pixel, with Shift by a tenth of a pixel"));
                 L(Loc.T("Delete"), Loc.T("remove the marker at the cursor"));
                 L(Loc.T("R"), Loc.T("Listen and Repeat answers on the bar at the cursor, or take that answer mark off"));
-                L(Loc.T("D"), Loc.T("double time from here"));
-                L(Loc.T("H"), Loc.T("half time from here"));
-                L(Loc.T("T"), Loc.T("set the time signature from here"));
+                L(Loc.T("Left and Right Bracket"), Loc.T("set the start and the end of the selection at the cursor"));
+                L(Loc.T("Backslash"), Loc.T("clear the selection"));
+                L(Loc.T("D"), Loc.T("double time, on the selection or a part you choose"));
+                L(Loc.T("H"), Loc.T("half time, on the selection or a part you choose"));
+                L(Loc.T("T"), Loc.T("set the time signature, on the selection or a part you choose"));
                 L(Loc.T("P"), Loc.T("say the position in full"));
                 L(Loc.T("C"), Loc.T("turn the click on and off, a tick on every marker while playing, higher on bar lines"));
                 L(Loc.T("Space"), Loc.T("play from the cursor, or stop and return to where you started"));
@@ -1382,8 +1411,8 @@ namespace YargAccess
             if (ctrl && kb.gKey.wasPressedThisFrame) { OpenGoTo(); return; }
             if (ctrl && kb.spaceKey.wasPressedThisFrame) { CtrlSpace(); return; }
             if (kb.spaceKey.wasPressedThisFrame) { Space(); return; }
-            if (EditorNav.Rep(kb.leftBracketKey) || EditorNav.Rep(kb.commaKey)) { Nudge(-StepMs(kb)); return; }
-            if (EditorNav.Rep(kb.rightBracketKey) || EditorNav.Rep(kb.periodKey)) { Nudge(StepMs(kb)); return; }
+            if (EditorNav.Rep(kb.commaKey)) { Nudge(-StepMs(kb)); return; }
+            if (EditorNav.Rep(kb.periodKey)) { Nudge(StepMs(kb)); return; }
             if (EditorNav.Rep(kb.pageDownKey)) { if (ctrl) ByBeat(1); else ByBar(1); return; }
             if (EditorNav.Rep(kb.pageUpKey)) { if (ctrl) ByBeat(-1); else ByBar(-1); return; }
             if (ctrl && shift)
@@ -1416,6 +1445,9 @@ namespace YargAccess
                     if (kb.dKey.wasPressedThisFrame) { OpenSpeed(true); return; }
                     if (kb.hKey.wasPressedThisFrame) { OpenSpeed(false); return; }
                     if (kb.tKey.wasPressedThisFrame) { OpenSignature(); return; }
+                    if (kb.leftBracketKey.wasPressedThisFrame) { Select(true); return; }
+                    if (kb.rightBracketKey.wasPressedThisFrame) { Select(false); return; }
+                    if (kb.backslashKey.wasPressedThisFrame) { _selFrom = _selTo = double.NaN; Say(Loc.T("Selection cleared")); return; }
                     if (kb.rKey.wasPressedThisFrame) { ToggleReset(); return; }
                     if (EditorNav.Rep(kb.equalsKey) || EditorNav.Rep(kb.numpadPlusKey)) { Zoom(-1); return; }
                     if (EditorNav.Rep(kb.minusKey) || EditorNav.Rep(kb.numpadMinusKey)) { Zoom(1); return; }

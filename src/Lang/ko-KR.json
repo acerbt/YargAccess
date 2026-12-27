@@ -2200,5 +2200,16 @@
   "T": "T",
   "double time from here": "여기부터 두 배 빠르기",
   "half time from here": "여기부터 절반 빠르기",
-  "set the time signature from here": "여기부터 박자표 설정"
+  "set the time signature from here": "여기부터 박자표 설정",
+  "Selection cleared": "선택을 지웠습니다",
+  "Selection start": "선택 시작",
+  "Selection end": "선택 끝",
+  "{0} seconds selected": "{0}초 선택됨",
+  "Comma and Period": "쉼표와 마침표",
+  "Left and Right Bracket": "왼쪽과 오른쪽 대괄호",
+  "set the start and the end of the selection at the cursor": "커서 위치를 선택의 시작과 끝으로 지정",
+  "clear the selection": "선택 지우기",
+  "double time, on the selection or a part you choose": "두 배 빠르기, 선택 범위 또는 고른 부분",
+  "half time, on the selection or a part you choose": "절반 빠르기, 선택 범위 또는 고른 부분",
+  "set the time signature, on the selection or a part you choose": "박자표 설정, 선택 범위 또는 고른 부분"
 }

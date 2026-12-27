@@ -18,6 +18,8 @@ namespace YargAccess
         List<Tk> _ticks;
         bool _bySignature;
         string _sound;
+        // The beat edits the ticks were built from (BeatOverrides.Stamp): saving new ones builds them again.
+        int _stamp;
         readonly int[] _handles = new int[Metronome.Slots];
         // The resonant wave's ringing clicks: one at a time in mono, four in poly, the oldest cut off.
         readonly Queue<int> _ringing = new Queue<int>();
@@ -66,12 +68,13 @@ namespace YargAccess
                     _gm = UnityEngine.Object.FindObjectOfType<GameManager>();
                     if (_gm == null) return;
                 }
-                if (_ticks != null && (_bySignature != _layer.Settings.BeatBySignature || _sound != _layer.Settings.BeatTickSound)) _ticks = null;
+                if (_ticks != null && (_bySignature != _layer.Settings.BeatBySignature || _sound != _layer.Settings.BeatTickSound || _stamp != BeatOverrides.Stamp)) _ticks = null;
                 if (_ticks == null)
                 {
                     var chart = _gm.Chart;
                     if (chart == null) return;
                     _bySignature = _layer.Settings.BeatBySignature;
+                    _stamp = BeatOverrides.Stamp;
                     var metronome = LoadSounds(_layer.Settings.BeatTickSound);
                     _ticks = Build(chart.SyncTrack, _bySignature, SongSeconds(), metronome, _layer.Settings.SignatureFromLines);
                     _trace = new List<double>(_ticks.Count);
@@ -316,8 +319,10 @@ namespace YargAccess
                 while (ti + 1 < ts.Count && ts[ti + 1].Tick <= tick) ti++;
                 int num = ts[ti].Numerator == 0 ? 4 : (int) ts[ti].Numerator;
                 int den = ts[ti].Denominator == 0 ? 4 : (int) ts[ti].Denominator;
-                int split = typical[ti] > 0 ? Math.Max(1, (int) Math.Round(num / (double) typical[ti])) : 1;
                 int n = to - first;
+                // Only a bar that still has the chart's number of markers is split. One whose markers were added or taken away
+                // ticks on exactly what is there.
+                int split = typical[ti] > 0 && n == typical[ti] ? Math.Max(1, (int) Math.Round(num / (double) typical[ti])) : 1;
                 for (int k = first; k < to; k++)
                 {
                     double gap = k + 1 < grid.Count ? grid[k + 1].Time - grid[k].Time : (k > 0 ? grid[k].Time - grid[k - 1].Time : 0.5);

@@ -2200,5 +2200,16 @@
   "T": "T",
   "double time from here": "podwójne tempo od tego miejsca",
   "half time from here": "połowa tempa od tego miejsca",
-  "set the time signature from here": "ustaw metrum od tego miejsca"
+  "set the time signature from here": "ustaw metrum od tego miejsca",
+  "Selection cleared": "Zaznaczenie usunięte",
+  "Selection start": "Początek zaznaczenia",
+  "Selection end": "Koniec zaznaczenia",
+  "{0} seconds selected": "Zaznaczono {0} s",
+  "Comma and Period": "Przecinek i kropka",
+  "Left and Right Bracket": "Lewy i prawy nawias kwadratowy",
+  "set the start and the end of the selection at the cursor": "ustaw początek i koniec zaznaczenia w miejscu kursora",
+  "clear the selection": "usuń zaznaczenie",
+  "double time, on the selection or a part you choose": "podwójne tempo, na zaznaczeniu lub wybranej części",
+  "half time, on the selection or a part you choose": "połowa tempa, na zaznaczeniu lub wybranej części",
+  "set the time signature, on the selection or a part you choose": "ustaw metrum, na zaznaczeniu lub wybranej części"
 }

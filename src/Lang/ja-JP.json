@@ -2200,5 +2200,16 @@
   "T": "T",
   "double time from here": "ここから倍テンポ",
   "half time from here": "ここからハーフテンポ",
-  "set the time signature from here": "ここから拍子を設定"
+  "set the time signature from here": "ここから拍子を設定",
+  "Selection cleared": "選択を解除しました",
+  "Selection start": "選択の開始",
+  "Selection end": "選択の終了",
+  "{0} seconds selected": "{0}秒を選択",
+  "Comma and Period": "カンマとピリオド",
+  "Left and Right Bracket": "左右の角かっこ",
+  "set the start and the end of the selection at the cursor": "カーソル位置を選択の開始と終了にする",
+  "clear the selection": "選択を解除",
+  "double time, on the selection or a part you choose": "倍テンポ（選択範囲または選んだ部分）",
+  "half time, on the selection or a part you choose": "ハーフテンポ（選択範囲または選んだ部分）",
+  "set the time signature, on the selection or a part you choose": "拍子を設定（選択範囲または選んだ部分）"
 }
