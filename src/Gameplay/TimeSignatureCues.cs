@@ -85,7 +85,10 @@ namespace YargAccess
                 if (g.Counts[k] == g.Counts[k - 1]) continue;
                 int idx = k - 1, bars = 1;
                 while (g.Starts[k] - g.Starts[idx] < Lead && idx > 0 && g.Counts[idx - 1] == g.Counts[k - 1] && (list.Count == 0 || g.Starts[idx - 1] > list[list.Count - 1].At)) { idx--; bars++; }
-                list.Add(new Change { At = g.Starts[idx], Numerator = (uint) g.Counts[k], Denominator = DenAt(sync, g.Starts[k]), Bars = bars });
+                // A signature set in the beat editor is announced as set, not as the chart's note with the bar's count.
+                int num, den;
+                bool given = BeatFix.Effective(BeatOverrides.Sigs(SongKey.CurrentHash()), BeatGrid.Ms(g.Starts[k]), out num, out den);
+                list.Add(new Change { At = g.Starts[idx], Numerator = given ? (uint) num : (uint) g.Counts[k], Denominator = given ? (uint) den : DenAt(sync, g.Starts[k]), Bars = bars });
             }
             list.Sort((a, b) => a.At.CompareTo(b.At));
             return list;

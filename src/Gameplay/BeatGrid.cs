@@ -395,6 +395,12 @@ namespace YargAccess
         // The song's tallied bars when it has beat edits, else null.
         public static Bars BarsFor(SyncTrack sync) { Load(sync); return _bars; }
 
+        static bool SetInEditor(List<BeatFix.SigAt> set, double time)
+        {
+            int num, den;
+            return BeatFix.Effective(set, Ms(time), out num, out den);
+        }
+
         public static Bars MakeBars(List<Mark> g)
         {
             var rawT = new List<double>();
@@ -405,12 +411,14 @@ namespace YargAccess
                 if (k == 0 || g[k].Bar) { rawT.Add(g[k].Time); rawN.Add(1); rawK.Add(k); }
                 else rawN[rawN.Count - 1]++;
             }
+            // A bar given a time signature in the beat editor stays a bar of its own however short (2/4 written over 4/4).
+            var set = BeatOverrides.Sigs(SongKey.CurrentHash());
             var lines = new List<double>();
             var counts = new List<int>();
             var firsts = new List<int>();
             for (int k = 0; k < rawT.Count; k++)
             {
-                if (lines.Count == 0 || counts[counts.Count - 1] >= 3) { lines.Add(rawT[k]); counts.Add(rawN[k]); firsts.Add(rawK[k]); }
+                if (lines.Count == 0 || counts[counts.Count - 1] >= 3 || SetInEditor(set, lines[lines.Count - 1]) || SetInEditor(set, rawT[k])) { lines.Add(rawT[k]); counts.Add(rawN[k]); firsts.Add(rawK[k]); }
                 else counts[counts.Count - 1] += rawN[k];
             }
             // The last bar's length: its beats' spacing times their number, else the bar before it.
