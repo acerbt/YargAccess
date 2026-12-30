@@ -75,24 +75,34 @@ namespace YargAccess
             catch (Exception ex) { ModLog.Warn("TimeSignatureSpeech.Tick", ex); }
         }
 
-        // A song with beat edits (the beat editor): the changes are where the edited bars change their number of beats, which is
+        // A song with beat edits (the beat editor): the changes are where the edited bars change their signature, which is
         // what sets the length of a Bar Look-ahead, said with the chart's bottom number. A bar of 3 beats after 4, "3 4".
         static List<Change> PlanGrid(SyncTrack sync, BeatGrid.Bars g)
         {
             var list = new List<Change>();
-            for (int k = 1; k < g.Starts.Count && k < g.Counts.Count; k++)
+            // Each bar's signature first: a change is a different signature, not just a different number of markers, so that
+            // the short last bar of a set stretch isn't announced as the signature already playing.
+            var sigs = BeatOverrides.Sigs(SongKey.CurrentHash());
+            var look = BeatOverrides.Layers(SongKey.CurrentHash(), true);
+            var nums = new List<uint>();
+            var dens = new List<uint>();
+            for (int k = 0; k < g.Starts.Count && k < g.Counts.Count; k++)
             {
-                if (g.Counts[k] == g.Counts[k - 1]) continue;
-                int idx = k - 1, bars = 1;
-                while (g.Starts[k] - g.Starts[idx] < Lead && idx > 0 && g.Counts[idx - 1] == g.Counts[k - 1] && (list.Count == 0 || g.Starts[idx - 1] > list[list.Count - 1].At)) { idx--; bars++; }
                 // A signature set in the beat editor is announced as set, not as the chart's note with the bar's count.
                 int num, den;
-                bool given = BeatFix.Effective(BeatOverrides.Sigs(SongKey.CurrentHash()), BeatGrid.Ms(g.Starts[k]), out num, out den);
-                var look = BeatOverrides.Layers(SongKey.CurrentHash(), true);
+                bool given = BeatFix.Effective(sigs, BeatGrid.Ms(g.Starts[k]), out num, out den);
                 if (look != null)
                     foreach (var l in look)
                         if (BeatFix.InLayer(new[] { l }, BeatGrid.Ms(g.Starts[k]))) { num = l.Num; den = l.Den; given = true; }
-                list.Add(new Change { At = g.Starts[idx], Numerator = given ? (uint) num : (uint) g.Counts[k], Denominator = given ? (uint) den : DenAt(sync, g.Starts[k]), Bars = bars });
+                nums.Add(given ? (uint) num : (uint) g.Counts[k]);
+                dens.Add(given ? (uint) den : DenAt(sync, g.Starts[k]));
+            }
+            for (int k = 1; k < nums.Count; k++)
+            {
+                if (nums[k] == nums[k - 1] && dens[k] == dens[k - 1]) continue;
+                int idx = k - 1, bars = 1;
+                while (g.Starts[k] - g.Starts[idx] < Lead && idx > 0 && nums[idx - 1] == nums[k - 1] && dens[idx - 1] == dens[k - 1] && (list.Count == 0 || g.Starts[idx - 1] > list[list.Count - 1].At)) { idx--; bars++; }
+                list.Add(new Change { At = g.Starts[idx], Numerator = nums[k], Denominator = dens[k], Bars = bars });
             }
             list.Sort((a, b) => a.At.CompareTo(b.At));
             return list;
