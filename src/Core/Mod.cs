@@ -27,6 +27,9 @@ namespace YargAccess
         {
             LoggerInstance.Msg("Scene initialized: " + sceneName);
 
+            // First, so a failure further down can't leave the screen reader without the game window.
+            NvdaFocusFix.Install();
+
             PracticeAssist.Reset();
             HelpList.Reset();
             SettingsPanel.Reset();
@@ -41,8 +44,6 @@ namespace YargAccess
             MenuAnnouncer.SuppressFor(4f);
 
             DisableWrapAroundNavigation();
-
-            NvdaFocusFix.Install();
 
             PracticeDevices.CleanLeftovers();
 
