@@ -2228,5 +2228,8 @@
   "Add Microphone": "마이크 추가",
   "Remove Devices": "장치 제거",
   "Game mode, {0}, {1} to change": "게임 모드, {0}, {1}로 변경",
-  "Removed the devices from {0}": "{0}에서 장치를 제거했습니다"
+  "Removed the devices from {0}": "{0}에서 장치를 제거했습니다",
+  "{0}, ready": "{0}, 준비 완료",
+  "{0}, card closed. {1} opens it": "{0}, 카드 닫힘. {1}(으)로 엽니다",
+  "Adjusting, {0} to change": "조정 중, {0}(으)로 변경"
 }

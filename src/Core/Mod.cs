@@ -67,6 +67,7 @@ namespace YargAccess
                 catch { }
             }
             InputDriver.Tick();
+            SetupNarrator.Tick();
             SongLog.Tick();
         }
 

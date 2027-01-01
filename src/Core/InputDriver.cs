@@ -517,6 +517,7 @@ namespace YargAccess
             MenuAnnouncer.CancelSuppress();
             if (ShowPickerNavigator.IsActive) { ShowPickerNavigator.Move(-1); return; }
             if (DialogNavigator.IsActive) { DialogNavigator.Move(-1); return; }
+            if (SetupNarrator.Press("Up")) return;
             if (FileBrowserNavigator.IsActive) { FileBrowserNavigator.Move(-1); return; }
             if (PracticeSectionNavigator.IsActive) { PracticeSectionNavigator.Move(-1); return; }
             if (ScoreScreenNavigator.IsActive) { ScoreScreenNavigator.Move(-1); return; }
@@ -540,6 +541,7 @@ namespace YargAccess
             MenuAnnouncer.CancelSuppress();
             if (ShowPickerNavigator.IsActive) { ShowPickerNavigator.Move(+1); return; }
             if (DialogNavigator.IsActive) { DialogNavigator.Move(+1); return; }
+            if (SetupNarrator.Press("Down")) return;
             if (FileBrowserNavigator.IsActive) { FileBrowserNavigator.Move(+1); return; }
             if (PracticeSectionNavigator.IsActive) { PracticeSectionNavigator.Move(+1); return; }
             if (ScoreScreenNavigator.IsActive) { ScoreScreenNavigator.Move(+1); return; }
@@ -563,6 +565,7 @@ namespace YargAccess
             MenuAnnouncer.CancelSuppress();
             if (ShowPickerNavigator.IsActive) { ShowPickerNavigator.Confirm(); return; }
             if (DialogNavigator.IsActive) { DialogNavigator.Confirm(); return; }
+            if (SetupNarrator.Press("Green")) return;
             if (FileBrowserNavigator.IsActive) { FileBrowserNavigator.Confirm(); return; }
             if (PracticeSectionNavigator.IsActive) { PracticeSectionNavigator.Confirm(); return; }
             if (ScoreScreenNavigator.IsActive) { ScoreScreenNavigator.Confirm(); return; }
@@ -817,8 +820,8 @@ namespace YargAccess
             return DialogNavigator.IsActive || ProfileInfoNavigator.IsActive || InProfilesList() || CalibratorAnnouncer.IsActive || FileBrowserNavigator.IsActive;
         }
 
-        public static void SliderLeft() { if (FileBrowserNavigator.IsActive) return; if (Tutorials.Turn(-1)) return; if (ShowPickerNavigator.IsActive) { ShowPickerNavigator.SayTime(); return; } if (GameplayContext.Paused) { AdjustPaused(-1); return; } if (InProfilesList()) { ProfilesNavigator.Adjust(-1); return; } if (!AdjustCurrent(-1)) SideStep(-1); }
-        public static void SliderRight() { if (FileBrowserNavigator.IsActive) return; if (Tutorials.Turn(+1)) return; if (ShowPickerNavigator.IsActive) { ShowPickerNavigator.SayTime(); return; } if (GameplayContext.Paused) { AdjustPaused(+1); return; } if (InProfilesList()) { ProfilesNavigator.Adjust(+1); return; } if (!AdjustCurrent(+1)) SideStep(+1); }
+        public static void SliderLeft() { if (FileBrowserNavigator.IsActive) return; if (!DialogNavigator.IsActive && SetupNarrator.Press("Left")) return; if (Tutorials.Turn(-1)) return; if (ShowPickerNavigator.IsActive) { ShowPickerNavigator.SayTime(); return; } if (GameplayContext.Paused) { AdjustPaused(-1); return; } if (InProfilesList()) { ProfilesNavigator.Adjust(-1); return; } if (!AdjustCurrent(-1)) SideStep(-1); }
+        public static void SliderRight() { if (FileBrowserNavigator.IsActive) return; if (!DialogNavigator.IsActive && SetupNarrator.Press("Right")) return; if (Tutorials.Turn(+1)) return; if (ShowPickerNavigator.IsActive) { ShowPickerNavigator.SayTime(); return; } if (GameplayContext.Paused) { AdjustPaused(+1); return; } if (InProfilesList()) { ProfilesNavigator.Adjust(+1); return; } if (!AdjustCurrent(+1)) SideStep(+1); }
 
         static void AdjustPaused(int dir)
         {
@@ -911,6 +914,7 @@ namespace YargAccess
             if (!DialogNavigator.IsActive && CalibratorAnnouncer.IsActive && CalibratorAnnouncer.Back()) return;
             if (ProfileInfoNavigator.IsActive && ProfileInfoNavigator.Back()) return;
             if (InProfilesList() && ProfilesNavigator.Back()) return;
+            if (SetupNarrator.Press("Red")) return;
             if (YargInput.Invoke("Red")) return;
             try
             {

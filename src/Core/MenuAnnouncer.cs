@@ -77,6 +77,7 @@ namespace YargAccess
         static bool OwnedByCustomNavigator(NavigatableBehaviour nav)
         {
             if (ProfileInfoNavigator.IsActive) return true;
+            if (SetupNarrator.Owns(nav)) return true;
             return ProfilesNavigator.IsActive && nav.GetComponentInParent<YARG.Menu.ProfileList.ProfilesMenu>() != null;
         }
 

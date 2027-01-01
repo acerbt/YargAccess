@@ -2228,5 +2228,8 @@
   "Add Microphone": "マイクを追加",
   "Remove Devices": "デバイスを外す",
   "Game mode, {0}, {1} to change": "ゲームモード、{0}、{1}で変更",
-  "Removed the devices from {0}": "{0}からデバイスを外しました"
+  "Removed the devices from {0}": "{0}からデバイスを外しました",
+  "{0}, ready": "{0}、準備完了",
+  "{0}, card closed. {1} opens it": "{0}、カードを閉じました。{1}で開きます",
+  "Adjusting, {0} to change": "調整中、{0}で変更"
 }

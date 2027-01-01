@@ -113,7 +113,8 @@ namespace YargAccess.Patches
     [HarmonyPatch]
     static class ListenRepeatAnalyzePatch
     {
-        static MethodBase Target() => AccessTools.Method(AccessTools.TypeByName("YARG.Core.Replays.Analyzer.ReplayAnalyzer"), "AnalyzeReplay");
+        static MethodBase Target() => AccessTools.Method(AccessTools.TypeByName("YARG.Core.Replays.Analyzer.ReplayAnalyzer"), "AnalyzeReplay",
+            new[] { typeof(YARG.Core.Chart.SongChart), typeof(ReplayInfo), typeof(ReplayData), typeof(double), typeof(int) });
 
         static bool Prepare()
         {

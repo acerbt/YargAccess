@@ -1,3 +1,4 @@
+using HarmonyLib;
 using System;
 using System.Collections;
 using System.Reflection;
@@ -213,8 +214,8 @@ namespace YargAccess
                 else
                 {
                     var times = _timesField.GetValue(cal) as System.Collections.Generic.List<double>;
-                    double start = (double)_timeField.GetValue(cal);
-                    if (times != null) times.Add(Time.realtimeSinceStartupAsDouble - start);
+                    var mixer = AccessTools.Field(cal.GetType(), "_mixer")?.GetValue(cal) as YARG.Core.Audio.StemMixer;
+                    if (times != null && mixer != null) times.Add(mixer.GetPosition());
                     var tmp = _textField.GetValue(cal) as TMPro.TMP_Text;
                     if (tmp != null) { tmp.color = Color.green; tmp.text = YARG.Localization.Localize.Key("Menu.Calibrator.Detected"); }
                 }
