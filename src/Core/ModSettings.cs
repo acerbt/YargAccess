@@ -162,6 +162,13 @@ namespace YargAccess
             }
         }
         public static bool IsAdvanced(string key) { return _advanced.Contains(key); }
+
+        // A row for YARG's Settings, where an advanced one shows only while "show advanced settings" is on.
+        internal static FieldMetadata Row(string key)
+        {
+            if (!_advanced.Contains(key)) return new FieldMetadata(key);
+            return new FieldMetadata(key, visibleWhen: () => ShowAdvanced);
+        }
         // Every row id registered so far, with the "YargAccess" prefix (for SettingsRegistry.Validate).
         internal static IEnumerable<string> RegisteredKeys() { return _options.Keys; }
 
@@ -1328,7 +1335,7 @@ namespace YargAccess
             try
             {
                 var tab = new AccessTab(TabName, "Sound");
-                foreach (var key in _order) tab.Add(new FieldMetadata(key, isAdvanced: _advanced.Contains(key)));
+                foreach (var key in _order) tab.Add(Row(key));
 
                 var shown = SettingsManager.DisplayedSettingsTabs;
                 int at = shown.Count > 0 && shown[shown.Count - 1] is AllSettingsTab ? shown.Count - 1 : shown.Count;

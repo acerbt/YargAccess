@@ -110,7 +110,7 @@ namespace YargAccess
                 lock (lockObj)
                 {
                     double vol = SettingsManager.Settings.MusicPlayerVolume.Value;
-                    task = Task.Run(() => entry.LoadAudio(1f, vol, SongStem.Crowd));
+                    task = Task.Run(() => entry.LoadAudio(1f, vol, YARG.Settings.SettingsManager.Settings.CensorMatureContent.Value, SongStem.Crowd));
                     currentF.SetValue(null, task);
                 }
                 var mixer = await task;

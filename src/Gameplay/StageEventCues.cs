@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.Collections.Generic;
 using YARG.Core.Chart;
@@ -193,10 +194,10 @@ namespace YargAccess
             return Loc.F("{0} and {1}", head, names[names.Count - 1]);
         }
 
-        static string Performers(Performer flags)
+        static string Performers(HashSet<int> who)
         {
             var names = new List<string>();
-            foreach (int p in Order) if (((int) flags & p) != 0) names.Add(PerformerWord(p));
+            foreach (int p in Order) if (who.Contains(p)) names.Add(PerformerWord(p));
             return JoinNames(names);
         }
 
@@ -219,14 +220,15 @@ namespace YargAccess
                 }
                 foreach (var e in venue.Stage)
                     list.Add(new Ev { At = e.Time, Kind = Kind.Stage, Text = StageName(e.Effect) });
-                foreach (var e in venue.Performer)
+                // One event for each performer: those that start together are said in one line.
+                foreach (var g in venue.Performer.GroupBy(e => new { e.Time, e.Type }))
                 {
-                    var who = Performers(e.Performers);
+                    var who = Performers(new HashSet<int>(g.Select(e => (int) e.Performer)));
                     if (who.Length == 0) continue;
-                    if (e.Type == PerformerEventType.Spotlight)
-                        list.Add(new Ev { At = e.Time, Kind = Kind.Spotlight, Text = Loc.F("Spotlight: {0}", who) });
-                    else if (e.Type == PerformerEventType.Singalong)
-                        list.Add(new Ev { At = e.Time, Kind = Kind.Singalong, Text = Loc.F("Singing along: {0}", who) });
+                    if (g.Key.Type == PerformerEventType.Spotlight)
+                        list.Add(new Ev { At = g.Key.Time, Kind = Kind.Spotlight, Text = Loc.F("Spotlight: {0}", who) });
+                    else if (g.Key.Type == PerformerEventType.Singalong)
+                        list.Add(new Ev { At = g.Key.Time, Kind = Kind.Singalong, Text = Loc.F("Singing along: {0}", who) });
                 }
             }
             if (venue != null)

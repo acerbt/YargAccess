@@ -4,12 +4,14 @@ using MelonLoader;
 
 namespace YargAccess.Patches
 {
-    [HarmonyPatch(typeof(YARG.Menu.Persistent.ToastManager), "AddToast")]
+    [HarmonyPatch(typeof(YARG.Menu.Persistent.ToastManager), "AddToast",
+        new[] { typeof(YARG.Menu.Persistent.ToastManager.ToastType), typeof(string), typeof(Action) })]
     static class ToastPatch
     {
         public static int Count;
 
-        static bool Prepare() => AccessTools.Method(typeof(YARG.Menu.Persistent.ToastManager), "AddToast") != null;
+        static bool Prepare() => AccessTools.Method(typeof(YARG.Menu.Persistent.ToastManager), "AddToast",
+            new[] { typeof(YARG.Menu.Persistent.ToastManager.ToastType), typeof(string), typeof(Action) }) != null;
 
         static void Postfix(object type, string text)
         {

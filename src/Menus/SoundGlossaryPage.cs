@@ -74,7 +74,7 @@ namespace YargAccess
                 MenuAnnouncer.BeginBatch();
                 menu.SelectTabByName(ModSettings.TabName);
                 int row = _page != null ? ModSettings.RowIndex(_page.Row) : -1;
-                if (row >= 0) menu.SelectSettingByIndex(row);
+                if (row >= 0) SelectRow(menu, row);
                 MenuAnnouncer.DiscardBatch();
                 MenuAnnouncer.Focused("YargAccess. " + FirstRow());
             }
@@ -90,10 +90,18 @@ namespace YargAccess
             {
                 MenuAnnouncer.BeginBatch();
                 Select(menu, page.Tab);
-                if (row >= 0) menu.SelectSettingByIndex(row);
+                if (row >= 0) SelectRow(menu, row);
                 MenuAnnouncer.DiscardBatch();
             }
             catch (Exception ex) { ModLog.Warn("SoundGlossaryPage.Refresh", ex); }
+        }
+
+        // Selects a row of the tab now showing, scrolling to it.
+        static void SelectRow(SettingsMenu menu, int row)
+        {
+            var field = typeof(SettingsMenu).GetField("_settingsNavGroup", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            var group = field != null ? field.GetValue(menu) as NavigationGroup : null;
+            if (group != null) group.SelectAt(row, SelectionOrigin.Navigation);
         }
 
         public static void Leave() { _onClose = null; PopScheme(); }

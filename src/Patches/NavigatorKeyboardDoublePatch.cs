@@ -29,11 +29,10 @@ namespace YargAccess.Patches
 
                 if (player == null) return false;
 
-                var bindings = player.Bindings;
-                if (bindings == null || bindings.InputDevices == null) return true;
+                if (player.DeviceInfo == null) return true;
 
                 bool keyboard = false, gamepad = false, guitar = false;
-                foreach (var d in bindings.InputDevices)
+                foreach (var d in Binds.Devices(player))
                 {
                     if (d is Keyboard) keyboard = true;
                     else if (d is Gamepad) gamepad = true;

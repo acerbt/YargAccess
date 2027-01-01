@@ -1,3 +1,4 @@
+using YARG.Input.Bindings;
 using System;
 using System.Collections.Generic;
 using MelonLoader;
@@ -18,6 +19,7 @@ namespace YargAccess
         public static bool HasMic => _mic != null;
         static YARG.Core.Audio.MicDevice _mic;
 
+        static readonly List<IDisposable> _listeners = new List<IDisposable>();
         public static bool KeyboardKeys => !_keyboardProfile && (Keys.Current == Keys.Device.Keyboard || _subscribed.Count == 0);
 
         static int _openedFrame = -1;
@@ -55,7 +57,7 @@ namespace YargAccess
         static bool MicConnected(string name)
         {
             foreach (var p in PlayerContainer.Players)
-                if (p != null && p.Bindings != null && p.Bindings.Microphone != null && p.Bindings.Microphone.DisplayName == name) return true;
+                if (Binds.Mic(p) != null && Binds.Mic(p).DisplayName == name) return true;
             return false;
         }
 
@@ -67,15 +69,15 @@ namespace YargAccess
             {
                 foreach (var p in PlayerContainer.Players)
                 {
-                    if (p == null || p.Profile == null || p.Profile.IsBot || p.Bindings == null || !PracticeDevices.Listens(p)) continue;
+                    if (p == null || p.Profile == null || p.Profile.IsBot || p.DeviceInfo == null || !PracticeDevices.Listens(p)) continue;
                     try
                     {
-                        p.Bindings.SubscribeToGameplayInputs(GameMode.Vocals, Handler);
+                        _listeners.Add(Binds.Listen(p, GameMode.Vocals, Handler));
                         _subscribed.Add(p);
-                        foreach (var d in p.Bindings.InputDevices) if (d is Keyboard) _keyboardProfile = true;
-                        if (_mic == null && p.Bindings.Microphone != null && (PracticeDevices.MicInUse == null || p.Bindings.Microphone.DisplayName == PracticeDevices.MicInUse || !MicConnected(PracticeDevices.MicInUse)))
+                        foreach (var d in Binds.Devices(p)) if (d is Keyboard) _keyboardProfile = true;
+                        if (_mic == null && Binds.Mic(p) != null && (PracticeDevices.MicInUse == null || Binds.Mic(p).DisplayName == PracticeDevices.MicInUse || !MicConnected(PracticeDevices.MicInUse)))
                         {
-                            _mic = p.Bindings.Microphone;
+                            _mic = Binds.Mic(p);
                             _mic.ClearOutputQueue();
                             _mic.IsRecordingOutput = true;
                         }
@@ -94,10 +96,8 @@ namespace YargAccess
 
         static void Unsubscribe()
         {
-            foreach (var p in _subscribed)
-            {
-                try { p.Bindings.UnsubscribeFromGameplayInputs(GameMode.Vocals, Handler); } catch { }
-            }
+            foreach (var l in _listeners) l.Dispose();
+            _listeners.Clear();
             _subscribed.Clear();
             if (_mic != null)
             {

@@ -20,7 +20,6 @@ namespace YargAccess
         {
             public string Name;
             public InputDevice Device;
-            public int MicId;
             public string MicName;
             public YargPlayer Player;
             // The computer keyboard: the practice reads its keys directly, with no practice profile.
@@ -46,21 +45,21 @@ namespace YargAccess
                     var used = new HashSet<string>();
                     foreach (var p in PlayerContainer.Players)
                     {
-                        if (p == null || p.Bindings == null || p.Bindings.Microphone == null) continue;
-                        used.Add(p.Bindings.Microphone.DisplayName);
+                        if (Binds.Mic(p) == null) continue;
+                        used.Add(Binds.Mic(p).DisplayName);
                         if (p.Profile != null && !p.Profile.IsBot && Plays(p, mode))
-                            list.Add(new Choice { Name = Loc.F("Microphone, {0}, on {1}", p.Bindings.Microphone.DisplayName, p.Profile.Name), MicName = p.Bindings.Microphone.DisplayName, Player = p });
+                            list.Add(new Choice { Name = Loc.F("Microphone, {0}, on {1}", Binds.Mic(p).DisplayName, p.Profile.Name), MicName = Binds.Mic(p).DisplayName, Player = p });
                     }
                     foreach (var m in GlobalAudioHandler.GetAllInputDevices())
-                        if (!used.Contains(m.Item2)) list.Add(new Choice { Name = Loc.F("Microphone, {0}", m.Item2), MicId = m.Item1, MicName = m.Item2 });
+                        if (!used.Contains(m.DisplayName)) list.Add(new Choice { Name = Loc.F("Microphone, {0}", m.DisplayName), MicName = m.DisplayName });
                     return list;
                 }
                 var seen = new HashSet<InputDevice>();
                 bool keyboard = false;
                 foreach (var p in PlayerContainer.Players)
                 {
-                    if (p == null || p.Profile == null || p.Profile.IsBot || p.Bindings == null) continue;
-                    foreach (var d in p.Bindings.InputDevices)
+                    if (p == null || p.Profile == null || p.Profile.IsBot) continue;
+                    foreach (var d in Binds.Devices(p))
                     {
                         if (d is Keyboard)
                         {
@@ -74,7 +73,7 @@ namespace YargAccess
                 }
                 var free = new List<InputDevice>();
                 foreach (var d in InputSystem.devices)
-                    if (d != null && d.enabled && !seen.Contains(d) && !PlayerContainer.IsDeviceTaken(d) && FitsPractice(d, mode) && !MidiChannelDevice(d)) free.Add(d);
+                    if (d != null && d.enabled && !seen.Contains(d) && !PlayerContainer.IsControllerTaken(d) && FitsPractice(d, mode) && !MidiChannelDevice(d)) free.Add(d);
                 // A MIDI keyboard shows up as several ports and channels: it is offered once, by its own name
                 // (its main port, not "MIDIIN...", is the one lent); the practice listens to all its ports.
                 var named = new HashSet<string>();
@@ -138,9 +137,9 @@ namespace YargAccess
 
         static bool HasDevice(YargPlayer p, string mode)
         {
-            if (p.Bindings == null) return false;
-            if (mode == "vocals") return p.Bindings.Microphone != null;
-            foreach (var d in p.Bindings.InputDevices) if (Fits(d, mode)) return true;
+            if (p.DeviceInfo == null) return false;
+            if (mode == "vocals") return Binds.Mic(p) != null;
+            foreach (var d in Binds.Devices(p)) if (Fits(d, mode)) return true;
             return false;
         }
 
@@ -194,7 +193,7 @@ namespace YargAccess
                     if (m == null || m == d || MidiChannelDevice(m) || MidiBase(m) != name) continue;
                     // The lent device's own port, when the lent device is one channel of it, would double every note.
                     if (MidiChannelDevice(d) && (d.displayName ?? "").StartsWith((m.displayName ?? "").Replace(" (All Channels)", ""), StringComparison.Ordinal)) continue;
-                    if (PlayerContainer.IsDeviceTaken(m)) continue;
+                    if (PlayerContainer.IsControllerTaken(m)) continue;
                     list.Add(m);
                 }
             }
@@ -259,13 +258,12 @@ namespace YargAccess
                 else { gm = GameMode.ProKeys; inst = Instrument.ProKeys; }
                 var p = CreateTemp(gm, inst);
                 if (p == null) return "";
-                p.Bindings.AddDevice(d);
-                p.Bindings.SetDefaultBinds(d);
+                p.DeviceInfo.AddSessionController(d);
                 Device = d;
                 string dn = d is Minis.MidiDevice ? MidiBase(d) : d.displayName;
                 string text = (trying ? Loc.F("Trying the buttons on your {0}, {1}, with a practice profile that is removed afterwards.", Kind(d), dn)
                     : Loc.F("Practising on your {0}, {1}, with a practice profile that is removed afterwards.", Kind(d), dn)) + " ";
-                if (d is Minis.MidiDevice && !p.Bindings.ContainsBindingsForDevice(d))
+                if (d is Minis.MidiDevice && !Binds.HasBinds(p, d, gm))
                     text += (mode == "drums" ? Loc.T("It has no pads bound, so the practice reads it directly.") : Loc.T("It has no keys bound, so the practice reads it directly.")) + " ";
                 return text;
             }
@@ -302,13 +300,12 @@ namespace YargAccess
             var p = CreateTemp(GameMode.Vocals, Instrument.Vocals);
             if (p == null) return "";
             string text;
-            int id = -1;
             string name = null;
             if (chosen != null && chosen.MicName == "") { }
-            else if (chosen != null && chosen.MicName != null) { name = chosen.MicName; id = chosen.Player == null ? chosen.MicId : -1; }
+            else if (chosen != null && chosen.MicName != null) { name = chosen.MicName; }
             else
             {
-                foreach (var m in GlobalAudioHandler.GetAllInputDevices()) { id = m.Item1; name = m.Item2; break; }
+                foreach (var m in GlobalAudioHandler.GetAllInputDevices()) { name = m.DisplayName; break; }
             }
             bool none = chosen != null && chosen.MicName == "";
             if (name == null) text = (Tutorials.TryingButtons
@@ -318,13 +315,17 @@ namespace YargAccess
             {
                 MicInUse = name;
                 foreach (var other in PlayerContainer.Players)
-                    if (other != null && other != p && other.Bindings != null && other.Bindings.Microphone != null && other.Bindings.Microphone.DisplayName == name)
-                        SharedMic = other.Bindings.Microphone;
+                    if (other != null && other != p && Binds.Mic(other) != null && Binds.Mic(other).DisplayName == name)
+                        SharedMic = Binds.Mic(other);
                 if (SharedMic == null)
                 {
-                    if (id < 0) foreach (var m in GlobalAudioHandler.GetAllInputDevices()) if (m.Item2 == name) id = m.Item1;
-                    var mic = id >= 0 ? GlobalAudioHandler.CreateInputDevice(id, name) : null;
-                    if (mic != null) p.Bindings.AddMicrophone(mic);
+                    foreach (var m in GlobalAudioHandler.GetAllInputDevices())
+                    {
+                        if (m.DisplayName != name) continue;
+                        var mic = GlobalAudioHandler.CreateInputDevice(m);
+                        if (mic != null) p.DeviceInfo.AddMicrophone(mic);
+                        break;
+                    }
                 }
                 text = (trying ? Loc.F("Trying the buttons with your microphone, {0}, with a practice profile that is removed afterwards.", name)
                     : Loc.F("Practising with your microphone, {0}, with a practice profile that is removed afterwards.", name)) + " ";
@@ -334,8 +335,7 @@ namespace YargAccess
                 foreach (var d in InputSystem.devices)
                     if (d is Gamepad && d.enabled)
                     {
-                        p.Bindings.AddDevice(d);
-                        p.Bindings.SetDefaultBinds(d);
+                        p.DeviceInfo.AddSessionController(d);
                         Device = d;
                         break;
                     }
@@ -365,7 +365,7 @@ namespace YargAccess
             try
             {
                 if (TempPlayer != null) PlayerContainer.DisposePlayer(TempPlayer);
-                if (_tempProfile != null) { PlayerContainer.RemoveProfile(_tempProfile); ForgetBindings(_tempProfile.Id); }
+                if (_tempProfile != null) { PlayerContainer.RemoveProfile(_tempProfile); ForgetBindings(_tempProfile); }
             }
             catch (Exception ex) { ModLog.Warn("PracticeDevices.Release", ex); }
             TempPlayer = null;
@@ -385,22 +385,16 @@ namespace YargAccess
                 var player = PlayerContainer.GetPlayerFromProfile(prof);
                 if (player != null) PlayerContainer.DisposePlayer(player);
                 PlayerContainer.RemoveProfile(prof);
-                ForgetBindings(TempId);
+                ForgetBindings(prof);
                 PlayerContainer.SaveProfiles();
                 MelonLogger.Msg("Removed a leftover tutorial practice profile.");
             }
             catch (Exception ex) { ModLog.Warn("PracticeDevices.CleanLeftovers", ex); }
         }
 
-        static void ForgetBindings(Guid id)
+        static void ForgetBindings(YargProfile profile)
         {
-            try
-            {
-                var t = typeof(PlayerContainer).Assembly.GetType("YARG.Input.Bindings.BindingsContainer");
-                var f = t?.GetField("_bindings", BindingFlags.NonPublic | BindingFlags.Static);
-                var dict = f?.GetValue(null) as System.Collections.IDictionary;
-                if (dict != null && dict.Contains(id)) dict.Remove(id);
-            }
+            try { YARG.Input.Bindings.BindingsContainer.ForgetDeviceInfoForProfile(profile); }
             catch (Exception ex) { ModLog.Warn("PracticeDevices.ForgetBindings", ex); }
         }
 
@@ -412,15 +406,13 @@ namespace YargAccess
             try
             {
                 var names = new List<string>();
-                foreach (var cb in TempPlayer.Bindings[gm])
+                var set = Binds.Set(TempPlayer, Device, gm);
+                if (set == null) return null;
+                foreach (var cb in set.Bindings.Values)
                 {
                     if (cb.Action != action) continue;
-                    var list = cb.GetType().GetProperty("Bindings")?.GetValue(cb, null) as System.Collections.IEnumerable;
-                    if (list == null) continue;
-                    foreach (var single in list)
+                    foreach (var ctl in Binds.Controls(cb, Device))
                     {
-                        var ctl = single.GetType().GetProperty("Control")?.GetValue(single, null) as InputControl;
-                        if (ctl == null || ctl.device != Device) continue;
                         var n = Friendly(ctl);
                         if (!names.Contains(n)) names.Add(n);
                     }

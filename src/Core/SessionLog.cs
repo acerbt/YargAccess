@@ -72,9 +72,8 @@ namespace YargAccess
 
         public static string Devices(YARG.Player.YargPlayer p)
         {
-            var b = p.Bindings;
-            var names = b.InputDevices.Select(DeviceName).ToList();
-            if (b.Microphone != null) names.Add("microphone " + b.Microphone.DisplayName);
+            var names = Binds.Devices(p).Select(DeviceName).ToList();
+            if (Binds.Mic(p) != null) names.Add("microphone " + Binds.Mic(p).DisplayName);
             return names.Count > 0 ? string.Join(", ", names) : "none";
         }
     }

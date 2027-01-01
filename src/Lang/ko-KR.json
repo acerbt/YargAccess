@@ -2223,5 +2223,10 @@
   "Remove what was set here": "여기 설정 제거",
   "Removed": "제거했습니다",
   "Its own click from here, {0} over {1}": "여기부터 별도 클릭, {1}분의 {0}",
-  "Its own look-ahead bars from here, {0} over {1}": "여기부터 별도 미리 듣기 마디, {1}분의 {0}"
+  "Its own look-ahead bars from here, {0} over {1}": "여기부터 별도 미리 듣기 마디, {1}분의 {0}",
+  "Add Controller": "컨트롤러 추가",
+  "Add Microphone": "마이크 추가",
+  "Remove Devices": "장치 제거",
+  "Game mode, {0}, {1} to change": "게임 모드, {0}, {1}로 변경",
+  "Removed the devices from {0}": "{0}에서 장치를 제거했습니다"
 }

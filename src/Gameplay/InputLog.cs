@@ -1,3 +1,4 @@
+using YARG.Input.Bindings;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -31,7 +32,7 @@ namespace YargAccess
                 foreach (var bp in gm.Players)
                 {
                     var p = bp != null ? bp.Player : null;
-                    if (p == null || p.Profile.IsBot || p.IsReplay || p.Bindings == null) continue;
+                    if (p == null || p.Profile.IsBot || p.IsReplay || p.DeviceInfo == null) continue;
                     var w = new Watch { Player = p };
                     w.Handler = (ref GameInput input) =>
                     {
@@ -43,7 +44,7 @@ namespace YargAccess
                         }
                         else if (input.Integer != 0 || input.Axis != 0f) w.Other++;
                     };
-                    p.Bindings.SubscribeToGameplayInputs(p.Profile.GameMode, w.Handler);
+                    p.DeviceInfo.SubscribeToGameplayInputs(w.Handler);
                     _watches.Add(w);
                 }
             }
@@ -57,11 +58,11 @@ namespace YargAccess
                 try
                 {
                     var p = w.Player;
-                    p.Bindings.UnsubscribeFromGameplayInputs(p.Profile.GameMode, w.Handler);
-                    var binds = p.Bindings[p.Profile.GameMode];
+                    p.DeviceInfo.UnsubscribeFromGameplayInputs(w.Handler);
+                    var sets = Binds.Devices(p).Select(d => Binds.Set(p, d, p.Profile.GameMode)).Where(s => s != null).ToList();
                     var parts = w.Presses.OrderBy(kv => kv.Key).Select(kv =>
                     {
-                        var b = binds.TryGetBindingByAction(kv.Key);
+                        var b = sets.SelectMany(s => s.Bindings.Values).FirstOrDefault(x => x.Action == kv.Key);
                         return (b != null ? b.Name : "action " + kv.Key) + " " + kv.Value;
                     }).ToList();
                     if (w.Other > 0) parts.Add("other input changes " + w.Other);

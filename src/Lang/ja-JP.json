@@ -2223,5 +2223,10 @@
   "Remove what was set here": "ここの設定を削除",
   "Removed": "削除しました",
   "Its own click from here, {0} over {1}": "ここから専用のクリック、{1}分の{0}",
-  "Its own look-ahead bars from here, {0} over {1}": "ここから専用の先読み小節、{1}分の{0}"
+  "Its own look-ahead bars from here, {0} over {1}": "ここから専用の先読み小節、{1}分の{0}",
+  "Add Controller": "コントローラーを追加",
+  "Add Microphone": "マイクを追加",
+  "Remove Devices": "デバイスを外す",
+  "Game mode, {0}, {1} to change": "ゲームモード、{0}、{1}で変更",
+  "Removed the devices from {0}": "{0}からデバイスを外しました"
 }

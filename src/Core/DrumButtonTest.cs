@@ -1,3 +1,4 @@
+using YARG.Input.Bindings;
 using System;
 using System.Collections.Generic;
 using MelonLoader;
@@ -15,6 +16,7 @@ namespace YargAccess
     public static class DrumButtonTest
     {
         public static bool IsOpen { get; private set; }
+        static readonly List<IDisposable> _listeners = new List<IDisposable>();
         public static bool KeyboardKeys => !_keyboardProfile && (Keys.Current == Keys.Device.Keyboard || _subscribed.Count == 0);
 
         public static void PracticeKit(out bool fiveLane, out bool pro)
@@ -82,20 +84,20 @@ namespace YargAccess
             {
                 foreach (var p in PlayerContainer.Players)
                 {
-                    if (p == null || p.Profile == null || p.Profile.IsBot || p.Bindings == null || !PracticeDevices.Listens(p)) continue;
+                    if (p == null || p.Profile == null || p.Profile.IsBot || p.DeviceInfo == null || !PracticeDevices.Listens(p)) continue;
                     var inst = p.Profile.CurrentInstrument;
                     var kit = new Kit { FiveLane = inst == Instrument.FiveLaneDrums, Pro = inst == Instrument.ProDrums, Lefty = p.Profile.LeftyFlip };
                     var mode = kit.FiveLane ? GameMode.FiveLaneDrums : GameMode.FourLaneDrums;
                     try
                     {
                         _kits[p] = kit;
-                        p.Bindings.SubscribeToGameplayInputs(mode, OnInput(kit));
+                        _listeners.Add(Binds.Listen(p, mode, OnInput(kit)));
                         _subscribed.Add(new KeyValuePair<YargPlayer, GameMode>(p, mode));
-                        foreach (var d in p.Bindings.InputDevices)
+                        foreach (var d in Binds.Devices(p))
                         {
                             if (d is Keyboard) _keyboardProfile = true;
                             var midi = d as Minis.MidiDevice;
-                            if (midi != null && !p.Bindings.ContainsBindingsForDevice(d)) ListenMidi(midi, kit);
+                            if (midi != null && !Binds.HasBinds(p, d, mode)) ListenMidi(midi, kit);
                             foreach (var sib in PracticeDevices.MidiSiblings(d)) ListenMidi(sib, kit);
                         }
                     }
@@ -120,15 +122,8 @@ namespace YargAccess
 
         static void Unsubscribe()
         {
-            foreach (var s in _subscribed)
-            {
-                try
-                {
-                    Kit kit;
-                    if (_kits.TryGetValue(s.Key, out kit)) s.Key.Bindings.UnsubscribeFromGameplayInputs(s.Value, OnInput(kit));
-                }
-                catch { }
-            }
+            foreach (var l in _listeners) l.Dispose();
+            _listeners.Clear();
             _subscribed.Clear();
             _kits.Clear();
             _handlers.Clear();

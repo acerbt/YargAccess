@@ -1,3 +1,4 @@
+using YARG.Core;
 using System;
 using System.Collections.Generic;
 using System.Reflection;
@@ -117,18 +118,16 @@ namespace YargAccess
                 foreach (var player in YARG.Player.PlayerContainer.Players)
                 {
                     bool has = false;
-                    foreach (var d in player.Bindings.InputDevices) if (d == _input) { has = true; break; }
+                    foreach (var d in Binds.Devices(player)) if (d == _input) { has = true; break; }
                     if (!has) continue;
                     var names = new List<string>();
-                    foreach (var cb in player.Bindings.MenuBindings)
+                    var set = Binds.Set(player, _input, GameMode.Menu);
+                    if (set == null) continue;
+                    foreach (var cb in set.Bindings.Values)
                     {
                         if (cb.Action != (int) a) continue;
-                        var list = cb.GetType().GetProperty("Bindings")?.GetValue(cb, null) as System.Collections.IEnumerable;
-                        if (list == null) continue;
-                        foreach (var single in list)
+                        foreach (var ctl in Binds.Controls(cb, _input))
                         {
-                            var ctl = single.GetType().GetProperty("Control")?.GetValue(single, null) as InputControl;
-                            if (ctl == null || ctl.device != _input) continue;
                             var n = Friendly(string.IsNullOrEmpty(ctl.displayName) ? ctl.name : ctl.displayName);
                             if (!names.Contains(n)) names.Add(n);
                         }
@@ -490,7 +489,7 @@ namespace YargAccess
             try
             {
                 if (FiltersNavigator.IsActive) return Loc.T("Filters");
-                var popup = UnityEngine.Object.FindObjectOfType<YARG.Menu.MusicLibrary.PopupMenu>();
+                var popup = UnityEngine.Object.FindObjectOfType<YARG.Menu.MusicLibrary.MusicLibraryPopupMenu>();
                 if (popup != null && popup.gameObject.activeInHierarchy) return Loc.T("More Options");
             }
             catch { }

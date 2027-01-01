@@ -25,7 +25,7 @@ namespace YargAccess
                 foreach (var top in PresetView.TopKeys) view.Add(new FieldMetadata(top));
                 view.Add(new FieldMetadata(ModSettings.CategoryKey));
                 foreach (var key in cats[SettingsGroups.IndexOf(cats)].Keys)
-                    view.Add(new FieldMetadata(key, isAdvanced: ModSettings.IsAdvanced(key)));
+                    view.Add(ModSettings.Row(key));
                 view.BuildSettingTab(settingContainer, navGroup);
             }
             catch (Exception ex)

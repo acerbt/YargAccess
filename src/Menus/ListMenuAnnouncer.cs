@@ -52,7 +52,7 @@ namespace YargAccess
             try
             {
                 if (FiltersNavigator.IsActive) return true;
-                var popup = UnityEngine.Object.FindObjectOfType<YARG.Menu.MusicLibrary.PopupMenu>();
+                var popup = UnityEngine.Object.FindObjectOfType<YARG.Menu.MusicLibrary.MusicLibraryPopupMenu>();
                 return popup != null && popup.gameObject.activeInHierarchy;
             }
             catch { return false; }

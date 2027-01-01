@@ -77,7 +77,7 @@ namespace YargAccess
         static bool OwnedByCustomNavigator(NavigatableBehaviour nav)
         {
             if (ProfileInfoNavigator.IsActive) return true;
-            return ProfilesNavigator.IsActive && nav.GetComponentInParent<YARG.Menu.ProfileList.ProfileListMenu>() != null;
+            return ProfilesNavigator.IsActive && nav.GetComponentInParent<YARG.Menu.ProfileList.ProfilesMenu>() != null;
         }
 
         static bool IsTabHeader(NavigatableBehaviour nav)

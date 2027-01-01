@@ -844,7 +844,7 @@ namespace YargAccess
                 {
                     var song = _song;
                     double vol = YARG.Settings.SettingsManager.Settings.MusicPlayerVolume.Value;
-                    _loading = Task.Run(() => song.LoadAudio(1f, vol, SongStem.Crowd));
+                    _loading = Task.Run(() => song.LoadAudio(1f, vol, YARG.Settings.SettingsManager.Settings.CensorMatureContent.Value, SongStem.Crowd));
                     Say(Loc.T("Loading the song"));
                 }
                 return;

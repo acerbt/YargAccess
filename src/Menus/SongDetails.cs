@@ -49,7 +49,7 @@ namespace YargAccess
                 string source = "";
                 try { source = SongSources.SourceToGameName(e.Source); } catch { }
                 Add(parts, Loc.T("source {0}"), TextUtil.Clean(source));
-                parts.Add(Rating(e.SongRating));
+                parts.Add(Rating(YARG.Song.SongContainer.GetEffectiveSongRating(e)));
             }
             catch (Exception ex) { ModLog.Warn("SongDetails", ex); }
             parts.RemoveAll(string.IsNullOrEmpty);

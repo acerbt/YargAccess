@@ -1,3 +1,5 @@
+using System.Linq;
+using YARG.Core;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -489,21 +491,17 @@ namespace YargAccess
         {
             foreach (var p in YARG.Player.PlayerContainer.Players)
             {
-                if (p == null || p.Bindings == null || p.Bindings.MenuBindings == null) continue;
+                if (p == null) continue;
                 bool hasKeyboard = false;
-                if (p.Bindings.InputDevices != null)
-                    foreach (var d in p.Bindings.InputDevices) if (d is Keyboard) { hasKeyboard = true; break; }
+                foreach (var d in Binds.Devices(p)) if (d is Keyboard) { hasKeyboard = true; break; }
                 if (hasKeyboard) continue;
-                foreach (var cb in p.Bindings.MenuBindings)
+                var set = Binds.Set(p, dev, GameMode.Menu);
+                if (set == null || !Binds.Devices(p).Contains(dev)) continue;
+                foreach (var cb in set.Bindings.Values)
                 {
                     if (cb.Action != (int) YARG.Core.Input.MenuAction.Start) continue;
-                    var list = cb.GetType().GetProperty("Bindings")?.GetValue(cb, null) as System.Collections.IEnumerable;
-                    if (list == null) continue;
-                    foreach (var single in list)
-                    {
-                        var ctl = single.GetType().GetProperty("Control")?.GetValue(single, null) as InputControl;
-                        if (ctl != null && ctl.device == dev) return true;
-                    }
+                    foreach (var ctl in Binds.Controls(cb, dev))
+                        if (ctl.device == dev) return true;
                 }
             }
             return false;

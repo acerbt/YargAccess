@@ -1,3 +1,4 @@
+using YARG.Input.Bindings;
 using System;
 using System.Collections.Generic;
 using MelonLoader;
@@ -15,6 +16,7 @@ namespace YargAccess
     public static class KeysButtonTest
     {
         public static bool IsOpen { get; private set; }
+        static readonly List<IDisposable> _listeners = new List<IDisposable>();
         public static bool KeyboardKeys => !_keyboardProfile && (Keys.Current == Keys.Device.Keyboard || _subscribed.Count == 0);
 
         static int _openedFrame = -1;
@@ -58,16 +60,16 @@ namespace YargAccess
             {
                 foreach (var p in PlayerContainer.Players)
                 {
-                    if (p == null || p.Profile == null || p.Profile.IsBot || p.Bindings == null || !PracticeDevices.Listens(p)) continue;
+                    if (p == null || p.Profile == null || p.Profile.IsBot || p.DeviceInfo == null || !PracticeDevices.Listens(p)) continue;
                     try
                     {
-                        p.Bindings.SubscribeToGameplayInputs(GameMode.ProKeys, Handler);
+                        _listeners.Add(Binds.Listen(p, GameMode.ProKeys, Handler));
                         _subscribed.Add(p);
-                        foreach (var d in p.Bindings.InputDevices)
+                        foreach (var d in Binds.Devices(p))
                         {
                             if (d is Keyboard) _keyboardProfile = true;
                             var midi = d as Minis.MidiDevice;
-                            if (midi != null && !p.Bindings.ContainsBindingsForDevice(d)) ListenMidi(midi);
+                            if (midi != null && !Binds.HasBinds(p, d, GameMode.ProKeys)) ListenMidi(midi);
                             foreach (var sib in PracticeDevices.MidiSiblings(d)) ListenMidi(sib);
                         }
                     }
@@ -79,10 +81,8 @@ namespace YargAccess
 
         static void Unsubscribe()
         {
-            foreach (var p in _subscribed)
-            {
-                try { p.Bindings.UnsubscribeFromGameplayInputs(GameMode.ProKeys, Handler); } catch { }
-            }
+            foreach (var l in _listeners) l.Dispose();
+            _listeners.Clear();
             _subscribed.Clear();
             foreach (var d in _midi) MidiNotes.Stop(d);
             _midi.Clear();

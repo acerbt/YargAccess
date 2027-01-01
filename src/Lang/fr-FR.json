@@ -2223,5 +2223,10 @@
   "Remove what was set here": "Retirer ce qui a été défini ici",
   "Removed": "Retiré",
   "Its own click from here, {0} over {1}": "Clic propre à partir d'ici, {0} sur {1}",
-  "Its own look-ahead bars from here, {0} over {1}": "Mesures d'anticipation propres à partir d'ici, {0} sur {1}"
+  "Its own look-ahead bars from here, {0} over {1}": "Mesures d'anticipation propres à partir d'ici, {0} sur {1}",
+  "Add Controller": "Ajouter une manette",
+  "Add Microphone": "Ajouter un micro",
+  "Remove Devices": "Retirer les appareils",
+  "Game mode, {0}, {1} to change": "Mode de jeu, {0}, {1} pour changer",
+  "Removed the devices from {0}": "Appareils retirés de {0}"
 }

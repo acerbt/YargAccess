@@ -61,4 +61,8 @@
   <ItemGroup>
     <EmbeddedResource Include="Lang\*.json" LogicalName="YargAccess.Lang.%(Filename).json" />
   </ItemGroup>
+  <!-- YARG 0.16 rebuilt these screens; Menus/Profiles016.cs takes their place. -->
+  <ItemGroup>
+    <Compile Remove="Menus\ProfilesNavigator.cs;Menus\ProfileInfoNavigator.cs;Menus\QuickBindAnnouncer.cs;Patches\ProfileSidebarPatch.cs" />
+  </ItemGroup>
 </Project>

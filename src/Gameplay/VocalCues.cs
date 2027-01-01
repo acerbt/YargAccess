@@ -109,7 +109,7 @@ namespace YargAccess
                     Wire();
                     try { _songName = YARG.GlobalVariables.State.CurrentSong.Name + " (" + p.Player.Profile.CurrentInstrument + " part " + (part + 1) + ", " + p.Player.Profile.CurrentDifficulty + ")"; } catch { _songName = "?"; }
                     bool mic = false;
-                    try { mic = p.Player.Bindings.Microphone != null; } catch { }
+                    try { mic = Binds.Mic(p.Player) != null; } catch { }
                     MelonLogger.Msg("VocalSound: " + _notes.Count + " pitched notes, " + _perc.Count + " percussion, " + _talk.Count + " spoken, shifted " + _shift + " semitones" + (mic ? "" : ", no microphone"));
                     return true;
                 }

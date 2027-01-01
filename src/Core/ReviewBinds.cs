@@ -95,8 +95,8 @@ namespace YargAccess
             try
             {
                 var player = profile != null ? PlayerContainer.GetPlayerFromProfile(profile) : null;
-                if (player != null && player.Bindings != null && player.Bindings.InputDevices != null)
-                    foreach (var d in player.Bindings.InputDevices) if (d != null) res.Add(d);
+                if (player != null)
+                    foreach (var d in Binds.Devices(player)) if (d != null) res.Add(d);
             }
             catch { }
             return res;
@@ -113,13 +113,13 @@ namespace YargAccess
             {
                 foreach (var player in PlayerContainer.Players)
                 {
-                    if (player == null || player.Profile == null || player.Bindings == null || player.Bindings.InputDevices == null) continue;
+                    if (player == null || player.Profile == null ) continue;
                     string id = player.Profile.Id.ToString();
                     foreach (var b in _binds)
                     {
                         if (b.Profile != id) continue;
                         bool down = false;
-                        foreach (var d in player.Bindings.InputDevices)
+                        foreach (var d in Binds.Devices(player))
                             if (d != null && d.layout == b.Layout && Down(d, b)) { down = true; break; }
                         if (down && !b.Was) { b.At = b.Last = now; Fire(b.Kind); }
                         else if (down && b.Kind != Kind.All && now - b.At >= InitialDelay && now - b.Last >= RepeatInterval) { b.Last = now; Fire(b.Kind); }

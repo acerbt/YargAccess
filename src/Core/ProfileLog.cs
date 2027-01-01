@@ -1,3 +1,5 @@
+using YARG.Core;
+using YARG.Input.Bindings;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -23,12 +25,6 @@ namespace YargAccess
         {
             if (_installed) return;
             _installed = true;
-            try
-            {
-                ControlBinding.BindingAdded += (b, c) => LogBindChange("Bind added", b, c);
-                ControlBinding.BindingRemoved += (b, c) => LogBindChange("Bind removed", b, c);
-            }
-            catch (Exception ex) { ModLog.Warn("ProfileLog.Install", ex); }
             LogAll();
         }
 
@@ -54,89 +50,36 @@ namespace YargAccess
             return pr.Name + (pr.IsBot ? " (bot)" : "") + ", game mode " + pr.GameMode + ", instrument " + pr.CurrentInstrument;
         }
 
-        // The profile's game mode binds, one per line, with "none" for a control nothing is bound to.
+        // The profile's game mode binds for each of its controllers, one per line, with "none" for a control nothing is
+        // bound to.
         public static string Binds(YargPlayer p)
         {
             try
             {
-                var b = p.Bindings;
-                if (b == null) return "  binds: none";
                 var lines = new List<string>();
-                foreach (var binding in b[p.Profile.GameMode]) lines.Add("  " + binding.Name + ": " + Controls(binding));
-                int menu = 0;
-                foreach (var binding in b.MenuBindings) if (Controls(binding) != "none") menu++;
-                lines.Add("  menu binds set: " + menu);
-                return string.Join("\n", lines.ToArray());
+                foreach (var device in YargAccess.Binds.Devices(p))
+                {
+                    var set = YargAccess.Binds.Set(p, device, p.Profile.GameMode);
+                    if (set != null)
+                    {
+                        lines.Add("  " + SessionLog.DeviceName(device) + ", binds " + set.Name + ":");
+                        foreach (var binding in set.Bindings.Values) lines.Add("    " + binding.Name + ": " + Controls(binding, device));
+                    }
+                    var menu = YargAccess.Binds.Set(p, device, GameMode.Menu);
+                    if (menu != null) lines.Add("  menu binds set: " + menu.Bindings.Values.Count(b => YargAccess.Binds.Controls(b, device).Count > 0));
+                }
+                return lines.Count > 0 ? string.Join("\n", lines.ToArray()) : "  binds: none";
             }
             catch (Exception ex) { return "  binds: unknown (" + ex.GetType().Name + ")"; }
         }
 
         // "Xbox Controller A, Keyboard 1", or "none".
-        static string Controls(ControlBinding binding)
+        static string Controls(ReusableControlBinding binding, InputDevice device)
         {
-            var list = binding.GetType().GetProperty("Bindings", BindingFlags.Public | BindingFlags.Instance)?.GetValue(binding, null) as IEnumerable;
-            if (list == null) return "none";
-            var names = new List<string>();
-            foreach (var single in list)
-            {
-                var control = single?.GetType().GetProperty("Control", BindingFlags.Public | BindingFlags.Instance)?.GetValue(single, null) as InputControl;
-                if (control != null) names.Add(ControlName(control));
-            }
+            var names = YargAccess.Binds.Controls(binding, device).Select(ControlName).ToList();
             return names.Count > 0 ? string.Join(", ", names.ToArray()) : "none";
         }
 
         static string ControlName(InputControl c) { return SessionLog.DeviceName(c.device) + " " + c.displayName; }
-
-        // Only edits in the binding editor: loading profiles and setting default binds add every bind,
-        // which would fill the log (the default binds get their own line).
-        static void LogBindChange(string what, ControlBinding b, InputControl c)
-        {
-            if (Menu.CurrentName != "Profile Info") return;
-            try { MelonLogger.Msg(what + ": " + (b != null ? b.Name : "?") + " = " + (c != null ? ControlName(c) : "?")); }
-            catch (Exception ex) { ModLog.Warn("ProfileLog.LogBindChange", ex); }
-        }
-
-        public static void LogDefaultBinds(ProfileBindings bindings, InputDevice device, string kind, bool done)
-        {
-            try
-            {
-                var pr = bindings != null ? bindings.Profile : null;
-                MelonLogger.Msg("Default binds " + (done ? "set" : "not set (device not on the profile)") + " for "
-                    + (pr != null ? pr.Name : "?") + ": " + SessionLog.DeviceName(device) + (kind != null ? " as " + kind : ""));
-            }
-            catch (Exception ex) { ModLog.Warn("ProfileLog.LogDefaultBinds", ex); }
-        }
-    }
-}
-
-namespace YargAccess.Patches
-{
-    // The controller type picked for a gamepad ("Which kind of controller is this?": Gamepad, CRKD
-    // Guitar, WiitarThing Guitar and so on), which decides its default binds.
-    [HarmonyPatch]
-    static class DefaultBindsLogPatch
-    {
-        static MethodBase TargetMethod()
-        {
-            return AccessTools.GetDeclaredMethods(typeof(ProfileBindings))
-                .FirstOrDefault(m => m.Name == "SetDefaultBinds" && m.GetParameters().Length == 2);
-        }
-
-        static bool Prepare() => PatchGuard.Has(typeof(ProfileBindings), "SetDefaultBinds") && TargetMethod() != null;
-
-        static void Postfix(ProfileBindings __instance, Gamepad gamepad, object mode, bool __result)
-        {
-            ProfileLog.LogDefaultBinds(__instance, gamepad, mode != null ? mode.ToString() : null, __result);
-        }
-    }
-
-    [HarmonyPatch(typeof(ProfileBindings), nameof(ProfileBindings.SetDefaultBinds), new[] { typeof(InputDevice) })]
-    static class DefaultBindsDeviceLogPatch
-    {
-        static bool Prepare() => PatchGuard.Has(typeof(ProfileBindings), "SetDefaultBinds");
-        static void Postfix(ProfileBindings __instance, InputDevice device, bool __result)
-        {
-            ProfileLog.LogDefaultBinds(__instance, device, null, __result);
-        }
     }
 }

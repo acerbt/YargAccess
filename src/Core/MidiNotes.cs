@@ -28,6 +28,13 @@ namespace YargAccess
             if (_listeners.Count == 0 && _hooked) { InputSystem.onEvent -= OnEvent; _hooked = false; }
         }
 
+        // The note number of a key's control ("note060" is 60), or -1 for the device's other buttons.
+        static int Number(string name)
+        {
+            int n;
+            return name != null && name.StartsWith("note", StringComparison.Ordinal) && int.TryParse(name.Substring(4), out n) ? n : -1;
+        }
+
         static void OnEvent(InputEventPtr e, InputDevice device)
         {
             Action<int, float> onNote;
@@ -37,10 +44,11 @@ namespace YargAccess
                 if (!e.IsA<StateEvent>() && !e.IsA<DeltaStateEvent>()) return;
                 foreach (var c in e.EnumerateChangedControls(device))
                 {
-                    var note = c as Minis.MidiNoteControl;
-                    if (note == null) continue;
+                    var key = c as Minis.MidiButtonControl;
+                    int note = key == null ? -1 : Number(key.name);
+                    if (note < 0) continue;
                     float v;
-                    if (note.ReadValueFromEvent(e, out v) && v > 0f) onNote(note.noteNumber, v);
+                    if (key.ReadValueFromEvent(e, out v) && v > 0f) onNote(note, v);
                 }
             }
             catch (Exception ex) { ModLog.Warn("MidiNotes.OnEvent", ex); }

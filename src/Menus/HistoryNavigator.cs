@@ -457,11 +457,7 @@ namespace YargAccess
             {
                 YARG.GlobalVariables.State = YARG.PersistentState.Default;
                 var state = YARG.GlobalVariables.State;
-                state.CurrentSong = song;
-                if (state.ShowSongs == null) state.ShowSongs = new List<SongEntry>();
-                state.ShowSongs.Clear();
-                state.ShowSongs.Add(song);
-                state.PlayingAShow = false;
+                state.SetPlaybackSong(song);
                 YARG.GlobalVariables.State = state;
                 // Said after the push, so it joins the difficulty screen's line instead of being cut off by it.
                 UnityEngine.MonoSingleton<YARG.Menu.MenuManager>.Instance.PushMenu(YARG.Menu.MenuManager.Menu.DifficultySelect);
