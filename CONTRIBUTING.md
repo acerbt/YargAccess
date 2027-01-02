@@ -130,7 +130,7 @@ After any of them changes in the mod, run `tools\sync-mod-docs.ps1` and build ag
 
 | Script | What it does |
 | --- | --- |
-| `tools\package-mod.ps1 -Version <version>` | Builds the mod release zip (`Mods\YargAccess.dll`, licences and the speech DLLs) that the launcher installs. Pass the release's version number. Build the mod first. |
+| `tools\package-mod.ps1 -Version <version>` | Builds the mod release zip (`Mods\YargAccess.dll`, licences and the speech DLLs) that the launcher installs. Pass the release's version number. The zip's `yarg-version.txt` tells the launcher which YARG to install (`-YargVersion`). Build the mod first. |
 | `tools\restore-install.ps1` | Puts MelonLoader, the `Mods` and `UserLibs` folders, `Loader.cfg` and the speech DLLs back into a YARG install after a game update wiped them. `-Install` is the game folder, `-Donor` a folder with a working MelonLoader 0.7. Players should use the launcher's Repair instead. |
 | `tools\extract-strings.ps1` | Lists every `Loc.T` / `Loc.F` key in `src` into `tools\lang-keys.json`, and names calls whose text isn't a literal. |
 | `tools\check-lang.ps1 [<code>]` | Checks one language file, or all of them, against `tools\lang-keys.json`: missing and unused keys, placeholders that differ, lines still in English. |
