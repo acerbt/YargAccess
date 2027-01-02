@@ -2249,5 +2249,6 @@
   "Made your own copy, {0}": "내 사본을 만들었습니다, {0}",
   "This controller has no controls to bind.": "이 컨트롤러에는 지정할 입력이 없습니다.",
   "Press the control to add. Escape cancels.": "추가할 입력을 누르세요. Escape로 취소.",
-  "Make a copy of this set": "이 세트 복사하기"
+  "Make a copy of this set": "이 세트 복사하기",
+  "List": "목록"
 }

@@ -2249,5 +2249,6 @@
   "Made your own copy, {0}": "自分用のコピーを作りました、{0}",
   "This controller has no controls to bind.": "このコントローラーには割り当てる操作がありません。",
   "Press the control to add. Escape cancels.": "追加する操作を押してください。Escapeでキャンセル。",
-  "Make a copy of this set": "このセットのコピーを作成"
+  "Make a copy of this set": "このセットのコピーを作成",
+  "List": "リスト"
 }

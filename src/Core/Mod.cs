@@ -68,6 +68,7 @@ namespace YargAccess
             }
             InputDriver.Tick();
             SetupNarrator.Tick();
+            SettingsNarrator.Tick();
             ListMenuAnnouncer.PollCareer();
             SongLog.Tick();
         }

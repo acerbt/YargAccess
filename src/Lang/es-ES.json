@@ -2249,5 +2249,6 @@
   "Made your own copy, {0}": "Se ha creado tu copia, {0}",
   "This controller has no controls to bind.": "Este mando no tiene controles que asignar.",
   "Press the control to add. Escape cancels.": "Pulsa el control que quieras añadir. Escape cancela.",
-  "Make a copy of this set": "Hacer una copia de este conjunto"
+  "Make a copy of this set": "Hacer una copia de este conjunto",
+  "List": "Lista"
 }

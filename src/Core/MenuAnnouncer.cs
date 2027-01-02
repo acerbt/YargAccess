@@ -54,11 +54,14 @@ namespace YargAccess
 
         public static void CancelSuppress() { _suppressUntil = 0f; _graceArmed = false; DropSettle(); }
 
+        public static NavigatableBehaviour LastNav { get; private set; }
+        public static int LastNavFrame { get; private set; }
+
         public static void Announce(NavigatableBehaviour nav, bool force = false)
         {
             if (nav == null) return;
             if (!force && (DialogNavigator.IsActive || Time.unscaledTime < _suppressUntil || Time.frameCount <= _muteSelectionUntilFrame)) return;
-            if (!force && OwnedByCustomNavigator(nav)) return;
+            if (!force && (OwnedByCustomNavigator(nav) || SettingsNarrator.ListOpen || SettingsNarrator.InAnotherLevel(nav))) return;
             int id = nav.GetInstanceID();
             float now = Time.unscaledTime;
             if (!force && id == _lastId && now - _lastAt < 0.04f) return;
@@ -67,6 +70,9 @@ namespace YargAccess
 
             var text = Describer.Describe(nav);
             if (string.IsNullOrEmpty(text)) return;
+
+            LastNav = nav;
+            LastNavFrame = Time.frameCount;
 
             if (_settling && IsTabHeader(nav)) { _settleTab = Describer.GetLabel(nav.gameObject); _settleActivityFrame = Time.frameCount; return; }
             if (_batching && IsTabHeader(nav)) { _batchTab = Describer.GetLabel(nav.gameObject); return; }

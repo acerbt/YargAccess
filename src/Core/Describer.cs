@@ -74,6 +74,14 @@ namespace YargAccess
                 return TextUtil.Clean(bsb.ToString());
             }
 
+            var dropRow = SettingsNarrator.DropdownRow(nav);
+            if (dropRow != null)
+            {
+                var drop = new StringBuilder(dropRow);
+                AppendIndex(drop, nav);
+                return TextUtil.Clean(drop.ToString());
+            }
+
             var go = nav.gameObject;
             var sb2 = new StringBuilder(96);
             sb2.Append(GetLabel(go));

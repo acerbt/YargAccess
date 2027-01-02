@@ -38,7 +38,7 @@ namespace YargAccess.Patches
                     if (SettingsAccess.ToggleValue(vis)) MenuAnnouncer.Say(SettingsAccess.ValueOnly(vis));
                     return false;
                 }
-                if (SettingsAccess.IsSlider(vis) || SettingsAccess.IsDropdown(vis))
+                if (SettingsAccess.IsSlider(vis))
                 {
                     MenuAnnouncer.Say(InputDriver.LeftRightHint());
                     return false;
