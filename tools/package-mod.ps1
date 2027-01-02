@@ -1,6 +1,8 @@
 
 param(
     [string] $Version = "dev",
+    # The YARG series this build of the mod runs on. The launcher installs that one.
+    [string] $YargVersion = "0.15",
     [string] $ModDll = "$PSScriptRoot\..\bin\Release\YargAccess.dll",
     [string] $SpeechDir = "$env:LOCALAPPDATA\YARC\YARG Installs\yarg-access-stable\installation",
     [string] $OutDir = "$PSScriptRoot\..\dist"
@@ -14,6 +16,7 @@ if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 New-Item -ItemType Directory "$stage\Mods" | Out-Null
 Copy-Item $ModDll "$stage\Mods\YargAccess.dll"
 New-Item -ItemType Directory "$stage\Mods\YargAccess" | Out-Null
+Set-Content "$stage\Mods\YargAccess\yarg-version.txt" $YargVersion -Encoding ascii
 Copy-Item "$PSScriptRoot\..\LICENSE" "$stage\Mods\YargAccess\LICENSE.txt"
 Copy-Item "$PSScriptRoot\..\THIRD-PARTY-LICENSES.md" "$stage\Mods\YargAccess\THIRD-PARTY-LICENSES.md"
 foreach ($dll in @("UniversalSpeech.dll", "nvdaControllerClient.dll", "ZDSRAPI.dll")) {
