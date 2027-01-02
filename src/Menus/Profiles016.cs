@@ -26,11 +26,12 @@ namespace YargAccess
         static ProfilesMenu Menu() { return UnityEngine.Object.FindObjectOfType<ProfilesMenu>(); }
         public static bool IsActive { get { return Menu() != null; } }
 
-        public static void Reset() { _profileIdx = 0; _action = -1; _pendingDelete = null; }
-        public static bool Back() { return false; }
+        public static void Reset() { _profileIdx = 0; _action = -1; _pendingDelete = null; BindsEditor.Close(); }
+        public static bool Back() { return BindsEditor.IsActive && BindsEditor.Back(); }
 
         public static void Move(int dir)
         {
+            if (BindsEditor.IsActive) { BindsEditor.Move(dir); return; }
             _action = -1;
             _pendingDelete = null;
             var ps = ProfileViews();
@@ -41,6 +42,7 @@ namespace YargAccess
 
         public static void AnnounceCurrent()
         {
+            if (BindsEditor.IsActive) return;
             var pv = Selected();
             if (pv == null) { MenuAnnouncer.SayItem(Loc.T("No profiles. Press Tab for Add Profile or Add Bot.")); return; }
             MenuAnnouncer.Focused(ProfileText(pv), true);
@@ -48,6 +50,7 @@ namespace YargAccess
 
         public static void Tab(int dir)
         {
+            if (BindsEditor.IsActive) return;
             _pendingDelete = null;
             int n = Actions().Count;
             if (_action < 0 || _action >= n) _action = dir > 0 ? 0 : n - 1;
@@ -57,6 +60,7 @@ namespace YargAccess
 
         public static void Adjust(int dir)
         {
+            if (BindsEditor.IsActive) { BindsEditor.Adjust(dir); return; }
             var actions = Actions();
             if (_action < 0 || _action >= actions.Count) return;
             if (actions[_action] == "Game mode") CycleMode(dir);
@@ -65,6 +69,7 @@ namespace YargAccess
 
         public static void Confirm()
         {
+            if (BindsEditor.IsActive) { BindsEditor.Confirm(); return; }
             var actions = Actions();
             var pv = Selected();
             var p = pv != null ? pv.Profile : null;
@@ -80,6 +85,7 @@ namespace YargAccess
                 case "Add Bot": Menu().AddBotProfile(); Added(); break;
                 case "Connect": if (pv != null) Connect(pv); break;
                 case "Disconnect": if (pv != null) Disconnect(pv); break;
+                case "Edit Binds": if (p != null) BindsEditor.Open(GetPlayer(p)); break;
                 case "Add Controller": if (pv != null) pv.PromptAddController().Forget(); break;
                 case "Add Microphone": if (pv != null) pv.PromptAddMicrophone().Forget(); break;
                 case "Remove Devices": if (p != null) RemoveDevices(p); break;
@@ -186,7 +192,7 @@ namespace YargAccess
             if (player != null)
             {
                 list.Add("Disconnect");
-                if (!p.IsBot) { list.Add("Add Controller"); list.Add("Add Microphone"); list.Add("Remove Devices"); }
+                if (!p.IsBot) { list.Add("Edit Binds"); list.Add("Add Controller"); list.Add("Add Microphone"); list.Add("Remove Devices"); }
                 int idx = PlayerContainer.Players.ToList().IndexOf(player);
                 if (idx > 0) list.Add("Move Player Up");
                 if (idx >= 0 && idx < PlayerContainer.Players.Count - 1) list.Add("Move Player Down");
@@ -223,6 +229,7 @@ namespace YargAccess
                 case "Add Bot": return Loc.T("Add Bot");
                 case "Connect": return Loc.T("Connect");
                 case "Disconnect": return Loc.T("Disconnect");
+                case "Edit Binds": return Loc.T("Edit Binds");
                 case "Add Controller": return Loc.T("Add Controller");
                 case "Add Microphone": return Loc.T("Add Microphone");
                 case "Remove Devices": return Loc.T("Remove Devices");
@@ -332,7 +339,7 @@ namespace YargAccess
         }
     }
 
-    // YARG 0.16 edits binds on a screen of its own, which is not read yet.
+    // 0.15's profile settings screen is gone; binds are edited in BindsEditor.
     static class ProfileInfoNavigator
     {
         public static bool IsActive { get { return false; } }
@@ -349,7 +356,7 @@ namespace YargAccess
 
     static class QuickBindAnnouncer
     {
-        public static bool IsWaiting { get { return false; } }
-        public static bool Tick() { return false; }
+        public static bool IsWaiting { get { return BindsEditor.Listening; } }
+        public static bool Tick() { return BindsEditor.Tick(); }
     }
 }

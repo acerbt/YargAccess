@@ -2233,5 +2233,20 @@
   "{0}, card closed. {1} opens it": "{0}、カードを閉じました。{1}で開きます",
   "Adjusting, {0} to change": "調整中、{0}で変更",
   "Locked": "ロック中",
-  "Completed": "クリア済み"
+  "Completed": "クリア済み",
+  "Add a controller to this profile first.": "先にこのプロフィールにコントローラーを追加してください。",
+  "Binds for {0}": "{0}の割り当て",
+  "Closed binds for {0}": "{0}の割り当てを閉じました",
+  "menu controls": "メニュー操作",
+  "{0} controls": "{0}の操作",
+  "Binding set, {0}, {1} to change": "割り当てセット、{0}、{1}で変更",
+  "Built in: changing it makes your own copy": "内蔵セット：変更すると自分用のコピーを作ります",
+  "not bound": "未割り当て",
+  "{0}, add a control": "{0}、操作を追加",
+  "Remove {0}": "{0}を削除",
+  "Added {0}": "{0}を追加しました",
+  "Debounce, {0} milliseconds, {1} to change": "デバウンス、{0}ミリ秒、{1}で変更",
+  "Made your own copy, {0}": "自分用のコピーを作りました、{0}",
+  "This controller has no controls to bind.": "このコントローラーには割り当てる操作がありません。",
+  "Press the control to add. Escape cancels.": "追加する操作を押してください。Escapeでキャンセル。"
 }
