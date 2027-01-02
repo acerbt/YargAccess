@@ -183,7 +183,7 @@ namespace YargAccess
             rows.Add(new Row
             {
                 Text = () => Loc.T("Make a copy of this set"),
-                Confirm = () => { Copy(); Say(""); },
+                Confirm = () => { var made = Copy(); Say(Loc.F("Made your own copy, {0}", made.Name) + ". "); },
             });
             foreach (var key in Template())
             {
@@ -265,7 +265,10 @@ namespace YargAccess
         static ReusableBindingSet Editable()
         {
             var set = Set();
-            return set.IsHardcoded ? Copy() : set;
+            if (!set.IsHardcoded) return set;
+            var made = Copy();
+            MenuAnnouncer.SayShown(Loc.F("Made your own copy, {0}", made.Name));
+            return made;
         }
 
         // A new set with the same controls, used by this controller from now on.
@@ -276,7 +279,6 @@ namespace YargAccess
             BindingsContainer.AddBindingSet(copy);
             Assign(copy);
             Save();
-            MenuAnnouncer.SayShown(Loc.F("Made your own copy, {0}", copy.Name));
             return copy;
         }
 
