@@ -11,10 +11,45 @@ namespace YargAccess
 
         public static void ResetLast() { _last = null; }
 
-        public static bool AnnounceActive()
+        public static object FindMenu()
         {
             object menu = UnityEngine.Object.FindObjectOfType<YARG.Menu.MusicLibrary.MusicLibraryMenu>();
             if (menu == null) menu = UnityEngine.Object.FindObjectOfType<YARG.Menu.History.HistoryMenu>();
+            if (menu == null) menu = UnityEngine.Object.FindObjectOfType<YARG.Menu.Career.CareerMenu>();
+            if (menu == null) menu = UnityEngine.Object.FindObjectOfType<YARG.Menu.Career.CareerListMenu>();
+            return menu;
+        }
+
+        static float _careerAt;
+
+        // The career lists are watched instead of hooked: a row is said whenever the highlighted one changes,
+        // however it was moved.
+        public static void PollCareer()
+        {
+            if (UnityEngine.Time.unscaledTime < _careerAt) return;
+            _careerAt = UnityEngine.Time.unscaledTime + 0.1f;
+            object menu = UnityEngine.Object.FindObjectOfType<YARG.Menu.Career.CareerMenu>();
+            if (menu == null) menu = UnityEngine.Object.FindObjectOfType<YARG.Menu.Career.CareerListMenu>();
+            if (menu != null && !DialogNavigator.IsActive) Announce(menu);
+        }
+
+        // Stars, completion and locks are drawn as pictures on the row, so they are put into words.
+        static string CareerState(object row)
+        {
+            var career = row as YARG.Menu.Career.ViewType;
+            var info = career != null ? career.GetCareerInfo() : null;
+            if (info == null) return "";
+            var i = info.Value;
+            if (i.Kind == YARG.Menu.Career.ViewType.CareerRowKind.LockedTierHeader) return ", " + Loc.T("Locked");
+            var text = "";
+            if (i.Kind == YARG.Menu.Career.ViewType.CareerRowKind.Song) text += ", " + Loc.F("{0} stars", i.BestStars);
+            if (i.Completed) text += ", " + Loc.T("Completed");
+            return text;
+        }
+
+        public static bool AnnounceActive()
+        {
+            object menu = FindMenu();
             if (menu == null) return false;
             _last = null;
             _pending = null;
@@ -33,8 +68,7 @@ namespace YargAccess
 
         public static void CheckSoon()
         {
-            object menu = UnityEngine.Object.FindObjectOfType<YARG.Menu.MusicLibrary.MusicLibraryMenu>();
-            if (menu == null) menu = UnityEngine.Object.FindObjectOfType<YARG.Menu.History.HistoryMenu>();
+            object menu = FindMenu();
             if (menu != null && _pending == null) _pending = menu;
         }
 
@@ -70,8 +104,7 @@ namespace YargAccess
 
         public static string TakeActiveLine()
         {
-            object menu = UnityEngine.Object.FindObjectOfType<YARG.Menu.MusicLibrary.MusicLibraryMenu>();
-            if (menu == null) menu = UnityEngine.Object.FindObjectOfType<YARG.Menu.History.HistoryMenu>();
+            object menu = FindMenu();
             if (menu == null) return null;
             var text = Line(menu);
             if (!string.IsNullOrEmpty(text)) _last = text;
@@ -114,6 +147,7 @@ namespace YargAccess
                 if (!string.IsNullOrEmpty(sec) && !string.Equals(sec, text, StringComparison.OrdinalIgnoreCase))
                     text = string.IsNullOrEmpty(text) ? sec : (text + ", " + sec);
 
+                text += CareerState(sel);
                 var role = RoleOf(st.Name);
                 if (role == "button" && IsInertButton(sel)) role = "heading";
                 text += Keys.Role(role);

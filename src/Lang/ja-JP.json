@@ -2231,5 +2231,7 @@
   "Removed the devices from {0}": "{0}からデバイスを外しました",
   "{0}, ready": "{0}、準備完了",
   "{0}, card closed. {1} opens it": "{0}、カードを閉じました。{1}で開きます",
-  "Adjusting, {0} to change": "調整中、{0}で変更"
+  "Adjusting, {0} to change": "調整中、{0}で変更",
+  "Locked": "ロック中",
+  "Completed": "クリア済み"
 }

@@ -2231,5 +2231,7 @@
   "Removed the devices from {0}": "Dispositivos removidos de {0}",
   "{0}, ready": "{0}, pronto",
   "{0}, card closed. {1} opens it": "{0}, cartão fechado. {1} abre",
-  "Adjusting, {0} to change": "A ajustar, {0} para alterar"
+  "Adjusting, {0} to change": "A ajustar, {0} para alterar",
+  "Locked": "Bloqueado",
+  "Completed": "Concluída"
 }

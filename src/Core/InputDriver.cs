@@ -665,8 +665,7 @@ namespace YargAccess
 
         static bool ListMenuActive()
         {
-            return UnityEngine.Object.FindObjectOfType<YARG.Menu.MusicLibrary.MusicLibraryMenu>() != null
-                || UnityEngine.Object.FindObjectOfType<YARG.Menu.History.HistoryMenu>() != null;
+            return ListMenuAnnouncer.FindMenu() != null;
         }
 
         class Held { public bool down; public float at; public bool fired; }
