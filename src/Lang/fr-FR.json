@@ -2248,5 +2248,6 @@
   "Debounce, {0} milliseconds, {1} to change": "Anti-rebond, {0} millisecondes, {1} pour changer",
   "Made your own copy, {0}": "Votre copie a été créée, {0}",
   "This controller has no controls to bind.": "Cette manette n’a aucune commande à assigner.",
-  "Press the control to add. Escape cancels.": "Appuyez sur la commande à ajouter. Échap annule."
+  "Press the control to add. Escape cancels.": "Appuyez sur la commande à ajouter. Échap annule.",
+  "Make a copy of this set": "Faire une copie de cet ensemble"
 }

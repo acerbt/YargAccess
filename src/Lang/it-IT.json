@@ -2248,5 +2248,6 @@
   "Debounce, {0} milliseconds, {1} to change": "Antirimbalzo, {0} millisecondi, {1} per cambiare",
   "Made your own copy, {0}": "Creata la tua copia, {0}",
   "This controller has no controls to bind.": "Questo controller non ha comandi da assegnare.",
-  "Press the control to add. Escape cancels.": "Premi il comando da aggiungere. Esc annulla."
+  "Press the control to add. Escape cancels.": "Premi il comando da aggiungere. Esc annulla.",
+  "Make a copy of this set": "Crea una copia di questo set"
 }

@@ -119,7 +119,7 @@ namespace YargAccess
 
         static void Select(List<string> actions, string action)
         {
-            _index = Math.Max(0, actions.IndexOf(action) + 1);
+            _index = Math.Max(0, actions.IndexOf(action) + 2);   // After the set and copy rows.
             Say("");
         }
 
@@ -180,6 +180,11 @@ namespace YargAccess
                     Adjust = CycleSet,
                 }
             };
+            rows.Add(new Row
+            {
+                Text = () => Loc.T("Make a copy of this set"),
+                Confirm = () => { Copy(); Say(""); },
+            });
             foreach (var key in Template())
             {
                 var action = key;
@@ -260,10 +265,17 @@ namespace YargAccess
         static ReusableBindingSet Editable()
         {
             var set = Set();
-            if (!set.IsHardcoded) return set;
+            return set.IsHardcoded ? Copy() : set;
+        }
+
+        // A new set with the same controls, used by this controller from now on.
+        static ReusableBindingSet Copy()
+        {
+            var set = Set();
             var copy = new ReusableBindingSet(set);
             BindingsContainer.AddBindingSet(copy);
             Assign(copy);
+            Save();
             MenuAnnouncer.SayShown(Loc.F("Made your own copy, {0}", copy.Name));
             return copy;
         }

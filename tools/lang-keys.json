@@ -798,6 +798,7 @@
     "Main",
     "Main output",
     "Major",
+    "Make a copy of this set",
     "Makes Global match the chosen preset: every setting Global has takes the preset\u0027s value. Global is saved first as a backup, so Restore Global Backup, which appears once there is one, can bring it back. Press it twice.",
     "Makes a new preset from the one chosen, called Copy of and its name, and chooses it. Global can be copied too: the copy holds your settings as they are now.",
     "Marker removed",
