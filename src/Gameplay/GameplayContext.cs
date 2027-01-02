@@ -54,15 +54,20 @@ namespace YargAccess
             get { try { var pm = PauseManager; return pm != null && pm.IsOpen; } catch { return false; } }
         }
 
-        // The clock cue sounds are timed on. YARG keeps the music on SongTime = InputTime + audio
-        // calibration (plus hardware latency when that setting is on), so the cues, played on the same BASS
-        // device, come out in step with the song. A player's profile Input Calibration moves when YARG judges
-        // their presses (BasePlayer.InputCalibration = -InputCalibrationSeconds is added to the input time), so
-        // it moves their cues too: press as the cue tells you and the press lands on the note. Video
-        // calibration only moves the picture and is not used.
+        // The clock cue sounds are timed on. YARG 0.16 keeps SongTime on the music as it leaves the speakers
+        // (plus audio calibration), and feeds the music early by the output's delay to get it there. A cue
+        // started now is only heard after that same delay, so cues run that far ahead of SongTime. A player's
+        // profile Input Calibration moves when YARG judges their presses (BasePlayer.InputCalibration =
+        // -InputCalibrationSeconds is added to the input time), so it moves their cues too: press as the cue
+        // tells you and the press lands on the note. Video calibration only moves the picture and is not used.
+        static double OutputDelay(YARG.Gameplay.GameManager gm)
+        {
+            return YARG.Core.Audio.GlobalAudioHandler.PlaybackLatency / 1000.0 * gm.SongSpeed;
+        }
+
         public static double CueTime(YARG.Gameplay.GameManager gm, YARG.Gameplay.Player.BasePlayer p)
         {
-            return gm.SongTime + (p != null ? p.InputCalibration : 0);
+            return gm.SongTime + OutputDelay(gm) + (p != null ? p.InputCalibration : 0);
         }
 
         // The time YARG judges a player's input against (InputTime plus their profile's input calibration).
@@ -82,7 +87,7 @@ namespace YargAccess
                         if (p != null && ReferenceEquals(p.Player, one)) return CueTime(gm, p);
             }
             catch { }
-            return gm.SongTime;
+            return gm.SongTime + OutputDelay(gm);
         }
 
         public static NavigationGroup ActivePauseGroup()
